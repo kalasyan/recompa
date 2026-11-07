@@ -105,8 +105,17 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(asset.label, style = MaterialTheme.typography.titleSmall)
 
+            if (asset.manual) {
+                // Nothing to pick: the player follows the steps by hand.
+                asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
+                return@Column
+            }
+
             when (val current = step) {
-                AssetStep.Idle -> Text(stringResource(R.string.asset_pick_help), style = MaterialTheme.typography.bodySmall)
+                AssetStep.Idle -> {
+                    Text(stringResource(R.string.asset_pick_help), style = MaterialTheme.typography.bodySmall)
+                    asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
+                }
                 AssetStep.Working -> {
                     Text(stringResource(R.string.asset_working))
                     LinearProgressIndicator(Modifier.fillMaxWidth())

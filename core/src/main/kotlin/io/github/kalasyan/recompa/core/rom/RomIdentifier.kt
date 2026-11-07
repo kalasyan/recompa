@@ -29,10 +29,14 @@ sealed interface RomMatch {
 
 /**
  * Prepares a file the user picked for a port: unzips it when the manifest allows it,
- * converts N64 ROMs to `.z64`, and checks the SHA-1 of the result against the manifest.
+ * drops a SNES copier header when asked to, converts N64 ROMs to `.z64`, and checks the
+ * SHA-1 of the result against the manifest.
  * Works on files so large assets (hundreds of MB) never sit in memory.
  */
 object RomIdentifier {
+    // Old SNES copiers put a 512-byte header in front of the ROM, whose size is a multiple of 1 KiB.
+    private const val COPIER_HEADER = 512
+
     // A ZIP starts with a local file header, or with the end record when it is empty.
     private val ZIP_MAGICS = listOf(byteArrayOf(0x50, 0x4b, 0x03, 0x04), byteArrayOf(0x50, 0x4b, 0x05, 0x06))
 
@@ -50,6 +54,17 @@ object RomIdentifier {
                 val extracted = File(workDir, "${asset.id}.unzipped")
                 name = extractLargestEntry(current, extracted) ?: return RomMatch.BadArchive
                 current = extracted
+            }
+
+            if (asset.stripCopierHeader && current.length() % 1024 == COPIER_HEADER.toLong()) {
+                val stripped = File(workDir, "${asset.id}.unheadered")
+                current.inputStream().use { i ->
+                    var left = COPIER_HEADER.toLong()
+                    while (left > 0) left -= i.skip(left).also { if (it <= 0) throw java.io.EOFException() }
+                    stripped.outputStream().use { o -> i.copyTo(o) }
+                }
+                if (current != source) current.delete()
+                current = stripped
             }
 
             val order = N64Rom.detect(header(current))

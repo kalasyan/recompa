@@ -252,7 +252,7 @@ private fun FilesHelp(port: Port, modifier: Modifier) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            val hint = when (asset.delivery.mode) {
+            val hint = if (asset.manual) null else when (asset.delivery.mode) {
                 DeliveryMode.IN_APP_PICKER -> stringResource(R.string.asset_hint_picker)
                 DeliveryMode.SHARED_FOLDER -> asset.delivery.path?.let { stringResource(R.string.asset_hint_folder, it) }
                 DeliveryMode.INTENT -> null

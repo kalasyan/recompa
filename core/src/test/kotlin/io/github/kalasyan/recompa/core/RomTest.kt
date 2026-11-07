@@ -41,12 +41,14 @@ class RomTest {
         convertFrom: List<String> = listOf("v64", "n64"),
         zipOk: Boolean = true,
         filename: String? = null,
+        stripCopierHeader: Boolean = false,
     ) = Asset(
         id = "rom",
         label = "ROM",
         accepted = sha1.map { AcceptedFile(it) },
         convertFrom = convertFrom,
         zipOk = zipOk,
+        stripCopierHeader = stripCopierHeader,
         delivery = Delivery(DeliveryMode.IN_APP_PICKER, filename = filename),
     )
 
@@ -119,5 +121,16 @@ class RomTest {
         val data = bytes(1, 2, 3)
         val match = assertIs<RomMatch.Unverifiable>(identify(asset(filename = "Data.rsdk"), data, "x.bin"))
         assertEquals("Data.rsdk", match.fileName)
+    }
+
+    @Test
+    fun dropsASnesCopierHeaderOnlyWhenAsked() {
+        val rom = ByteArray(2048) { (it * 7).toByte() }
+        val headered = ByteArray(512) + rom
+        val sha = RomIdentifier.sha1Hex(rom)
+        val match = assertIs<RomMatch.Accepted>(identify(asset(sha, stripCopierHeader = true), headered, "sm.smc"))
+        assertContentEquals(rom, match.file.readBytes())
+        assertIs<RomMatch.Accepted>(identify(asset(sha, stripCopierHeader = true), rom, "sm.sfc"))
+        assertIs<RomMatch.WrongVersion>(identify(asset(sha), headered, "sm.smc"))
     }
 }

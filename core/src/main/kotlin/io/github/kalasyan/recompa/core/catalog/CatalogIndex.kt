@@ -198,6 +198,10 @@ data class Asset(
     val accepted: List<AcceptedFile> = emptyList(),
     @SerialName("convert_from") val convertFrom: List<String> = emptyList(),
     @SerialName("zip_ok") val zipOk: Boolean = true,
+    /** SNES ROMs: a 512-byte copier header is dropped before the hash is checked. */
+    @SerialName("strip_copier_header") val stripCopierHeader: Boolean = false,
+    /** The player sets this up by hand (a whole folder, a download in the port): there is no file to pick. */
+    val manual: Boolean = false,
     val delivery: Delivery,
     @SerialName("instructions_md") val instructionsMd: String? = null,
 ) {
