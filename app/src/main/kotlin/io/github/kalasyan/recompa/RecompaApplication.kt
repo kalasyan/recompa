@@ -4,11 +4,14 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import io.github.kalasyan.recompa.data.UserPrefs
 import io.github.kalasyan.recompa.display.SecondScreen
 import io.github.kalasyan.recompa.install.InstallManager
 import io.github.kalasyan.recompa.install.UpdateCheckWorker
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
 class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val installManager: InstallManager by lazy { InstallManager(this) }
@@ -20,7 +23,20 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
         UpdateCheckWorker.schedule(this)
     }
 
-    /** Cover art is cached on disk, so the library still has its covers offline. */
+    /**
+     * Cover art is cached on disk, so the library still has its covers offline. A short connect
+     * timeout: when a CDN is blocked (Cloudflare during football matches in Spain) the cover moves
+     * on to its next source in seconds instead of OkHttp's default ten.
+     */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader.Builder(context).crossfade(true).build()
+        ImageLoader.Builder(context)
+            .crossfade(true)
+            .components {
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(4, TimeUnit.SECONDS)
+                    .readTimeout(20, TimeUnit.SECONDS)
+                    .build()
+                add(OkHttpNetworkFetcherFactory(callFactory = client))
+            }
+            .build()
 }

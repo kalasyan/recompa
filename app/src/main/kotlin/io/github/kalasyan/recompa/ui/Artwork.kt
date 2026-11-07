@@ -57,7 +57,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlinx.coroutines.launch
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.decode.DataSource
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.ui.theme.LocalPalette
@@ -106,7 +109,8 @@ fun Modifier.keepInView(picked: Boolean): Modifier = composed {
 
 /**
  * The first of [urls] that loads: when one fails (a CDN down, a deleted image), the next is
- * tried. Nothing is drawn while none has loaded.
+ * tried. Hosts that can't be reached right now go last (see [ArtHosts]). Nothing is drawn while
+ * none has loaded.
  */
 @Composable
 fun FallbackImage(
@@ -117,15 +121,20 @@ fun FallbackImage(
     alignment: Alignment = Alignment.Center,
     onLoaded: (Boolean) -> Unit = {},
 ) {
-    var index by remember(urls) { mutableStateOf(0) }
-    val url = urls.getOrNull(index) ?: return
+    val loader = SingletonImageLoader.get(LocalPlatformContext.current)
+    val ordered = ArtHosts.order(urls, loader)
+    var index by remember(ordered) { mutableStateOf(0) }
+    val url = ordered.getOrNull(index) ?: return
     AsyncImage(
         model = url,
         contentDescription = contentDescription,
         contentScale = contentScale,
         alignment = alignment,
-        onSuccess = { onLoaded(true) },
-        onError = { onLoaded(false); index++ },
+        onSuccess = {
+            if (it.result.dataSource == DataSource.NETWORK) ArtHosts.reachable(url)
+            onLoaded(true)
+        },
+        onError = { ArtHosts.report(url, it.result.throwable); onLoaded(false); index++ },
         modifier = modifier,
     )
 }
