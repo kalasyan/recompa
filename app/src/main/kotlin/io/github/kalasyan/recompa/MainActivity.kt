@@ -1,6 +1,7 @@
 package io.github.kalasyan.recompa
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
@@ -16,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.data.AppLanguage
+import io.github.kalasyan.recompa.ui.DeepLinks
 import io.github.kalasyan.recompa.ui.ProvidePortrait
 import io.github.kalasyan.recompa.ui.RecompaApp
 import io.github.kalasyan.recompa.ui.theme.RecompaTheme
@@ -35,6 +37,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val prefs = (application as RecompaApplication).prefs
+        if (savedInstanceState == null) DeepLinks.handle(intent)
         setContent {
             // Frontend mode hides the system bars; a swipe from the edge shows them for a moment.
             val frontend by prefs.frontendMode.collectAsStateWithLifecycle()
@@ -52,6 +55,13 @@ class MainActivity : ComponentActivity() {
                 ProvidePortrait { RecompaApp() }
             }
         }
+    }
+
+    // singleTask: a link opened while Recompa runs arrives here.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        DeepLinks.handle(intent)
     }
 
     // The second screen follows the library: up while it is on screen, closed when a port runs.

@@ -35,6 +35,17 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     LaunchedEffect(language) { viewModel.setLanguage(language) }
 
     val ready = state as? CatalogState.Ready
+    // A port asked for by a link opens once the catalog is there (by its id or an old id).
+    val link by DeepLinks.portId.collectAsStateWithLifecycle()
+    LaunchedEffect(link, ready?.items) {
+        val id = link ?: return@LaunchedEffect
+        val items = ready?.items ?: return@LaunchedEffect
+        items.firstOrNull { it.port.id == id || id in it.port.aliases }?.let {
+            route = it.port.id
+            settings = false
+        }
+        DeepLinks.consume()
+    }
     val secondScreen = rememberSecondScreen()
     LaunchedEffect(ready?.items) { secondScreen.setItems(ready?.items.orEmpty()) }
     CompositionLocalProvider(

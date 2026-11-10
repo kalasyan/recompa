@@ -41,6 +41,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Abrir en Recompa" on the website: recompa://port/<id> opens that port's page. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="recompa" android:host="port" />
+            </intent-filter>
         </activity>
 
         <!-- Shows the selected port on the other screen of dual-screen devices (display/SecondScreen.kt).
