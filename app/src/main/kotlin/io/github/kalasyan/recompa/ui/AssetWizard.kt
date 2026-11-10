@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.assets.AssetFiles
 import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.DeliveryMode
@@ -50,7 +51,10 @@ private sealed interface AssetStep {
 @Composable
 fun AssetWizard(port: Port) {
     val context = LocalContext.current
-    val files = remember { AssetFiles(context.applicationContext) }
+    val files = remember {
+        val app = context.applicationContext as RecompaApplication
+        AssetFiles(app) { port -> app.storage.baseDir(app.prefs.storageFor(port.id)) }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         port.assets.forEach { AssetCard(port, it, files) }
         Text(

@@ -6,6 +6,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.UserPrefs
 import io.github.kalasyan.recompa.display.SecondScreen
 import io.github.kalasyan.recompa.install.InstallManager
@@ -14,7 +15,8 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 class RecompaApplication : Application(), SingletonImageLoader.Factory {
-    val installManager: InstallManager by lazy { InstallManager(this) }
+    val installManager: InstallManager by lazy { InstallManager(this, storage, prefs::storageFor) }
+    val storage: DownloadStorage by lazy { DownloadStorage(this) }
     val prefs: UserPrefs by lazy { UserPrefs(this) }
     val secondScreen: SecondScreen by lazy { SecondScreen(this, prefs) }
 

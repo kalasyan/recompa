@@ -7,7 +7,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
-import android.os.StatFs
 import android.provider.Settings
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
@@ -21,7 +20,9 @@ import io.github.kalasyan.recompa.core.install.PortStatusResolver
 import io.github.kalasyan.recompa.core.install.Sha256
 import io.github.kalasyan.recompa.core.install.ZipEntries
 import io.github.kalasyan.recompa.core.update.AppReleases
+import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.NightlyToken
+import io.github.kalasyan.recompa.data.StorageChoice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ sealed interface InstallError {
     data object Downgrade : InstallError
     data object Storage : InstallError
     /** Not enough free space to download and install: [needed] and [available] bytes. */
-    data class NoSpace(val needed: Long, val available: Long) : InstallError
+    data class NoSpace(val needed: Long, val available: Long, val onSdCard: Boolean = false) : InstallError
     data class Other(val message: String?) : InstallError
 }
 
@@ -88,7 +89,12 @@ data class PendingUpdate(val port: Port, val fork: Fork)
  * Downloads, verifies and installs ports with PackageInstaller sessions, and reports
  * what is installed. One install runs per port at a time.
  */
-class InstallManager(private val context: Context) {
+class InstallManager(
+    private val context: Context,
+    private val storage: DownloadStorage,
+    /** Where each port downloads, internal memory or the SD card (Settings, or the port's page). */
+    private val storageFor: (String) -> StorageChoice,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val records = InstallRecords(context)
     private val client = OkHttpClient.Builder()
@@ -404,8 +410,9 @@ class InstallManager(private val context: Context) {
     fun cancelDownload(portId: String) {
         if (phaseOf(portId) !is InstallPhase.Paused) return
         DownloadService.cancelPaused(context, portId)
+        val dir = dirOf(portId)
         requests.remove(portId)
-        listOf(apkFile(portId), zipFile(portId)).forEach { discard(it) }
+        listOf(apkFile(dir, portId), zipFile(dir, portId)).forEach { discard(it) }
         setPhase(portId, InstallPhase.Idle)
     }
 
@@ -424,17 +431,17 @@ class InstallManager(private val context: Context) {
             setPhase(port.id, InstallPhase.NeedsPermission)
             return
         }
-        val needed = spaceNeeded(release, port.id)
-        val available = runCatching { StatFs(context.cacheDir.path).availableBytes }.getOrNull()
-        if (needed != null && available != null && available < needed) {
-            setPhase(port.id, InstallPhase.Failed(InstallError.NoSpace(needed, available)))
+        // A paused download resumes where its bytes are, even if the choice changed meanwhile.
+        val dir = (requests[port.id]?.takeIf { current is InstallPhase.Paused }?.dir) ?: downloadDir(port.id)
+        noSpace(release, dir, port.id)?.let {
+            setPhase(port.id, InstallPhase.Failed(it))
             return
         }
         val held = release.tag != fork.release?.tag
         // Set before the download starts, so callers waiting on the phase see the install begin.
         setPhase(port.id, InstallPhase.Downloading((current as? InstallPhase.Paused)?.progress))
         labels[port.id] = port.name
-        val request = InstallRequest(port, fork, release, trusted)
+        val request = InstallRequest(port, fork, release, trusted, dir)
         requests[port.id] = request
         lastRequests[port.id] = request
         reinstalls.remove(port.id)
@@ -447,8 +454,8 @@ class InstallManager(private val context: Context) {
             try {
                 previous?.join()
                 val entry = release.asset.entry
-                val apk = apkFile(port.id)
-                val downloaded = download(port.id, release.asset.url, if (entry != null) zipFile(port.id) else apk)
+                val apk = apkFile(dir, port.id)
+                val downloaded = download(port.id, release.asset.url, if (entry != null) zipFile(dir, port.id) else apk)
                 // A pause that came as the last bytes arrived wins: the file stays for resume.
                 if (!startVerifying(port.id)) return@launch
                 val (sha, entrySha, info) = withContext(Dispatchers.IO) {
@@ -509,8 +516,8 @@ class InstallManager(private val context: Context) {
 
     internal fun onInstalled(portId: String) {
         synchronized(pending) { pending.remove(portId) }?.let { records.put(portId, it) }
+        apkFile(dirOf(portId), portId).delete()
         lastRequests.remove(portId)
-        apkFile(portId).delete()
         DownloadService.cancelConfirm(context, portId)
         setPhase(portId, InstallPhase.Idle)
         refresh()
@@ -518,7 +525,7 @@ class InstallManager(private val context: Context) {
 
     internal fun onFailed(portId: String, status: Int, message: String?) {
         synchronized(pending) { pending.remove(portId) }
-        apkFile(portId).delete()
+        apkFile(dirOf(portId), portId).delete()
         DownloadService.cancelConfirm(context, portId)
         val error = when (status) {
             PackageInstaller.STATUS_FAILURE_ABORTED -> InstallError.Aborted
@@ -665,27 +672,50 @@ class InstallManager(private val context: Context) {
     private fun isInstalled(pkg: String) = context.packageManager.packageInfoOrNull(pkg) != null
 
     /**
-     * Bytes still needed to install [release]: the rest of the download, the APK taken out of
-     * a ZIP, and the copy Android makes while installing. Null when the catalog has no size.
+     * The error to show when there is not room for [release]: the rest of the download and the
+     * APK taken out of a ZIP go in [dir], and Android copies the APK to internal memory while
+     * installing. When [dir] is on the SD card each storage is checked on its own. Null when it
+     * fits or the catalog has no size.
      */
-    private fun spaceNeeded(release: Release, portId: String): Long? {
+    private fun noSpace(release: Release, dir: File, portId: String): InstallError.NoSpace? {
         val download = release.asset.size ?: return null
         val apk = release.asset.entry?.size ?: download
-        val target = if (release.asset.entry != null) zipFile(portId) else apkFile(portId)
+        val target = if (release.asset.entry != null) zipFile(dir, portId) else apkFile(dir, portId)
         val done = target.length().coerceAtMost(download)
         val extracted = if (release.asset.entry != null) apk else 0L
-        return download - done + extracted + apk
+        val inDir = download - done + extracted
+        val internal = storage.freeInternalBytes()
+        if (!storage.isOnSd(dir)) {
+            return if (internal != null && internal < inDir + apk) InstallError.NoSpace(inDir + apk, internal) else null
+        }
+        val onSd = storage.freeBytes(dir)
+        if (onSd != null && onSd < inDir) return InstallError.NoSpace(inDir, onSd, onSdCard = true)
+        if (internal != null && internal < apk) return InstallError.NoSpace(apk, internal)
+        return null
     }
 
-    private fun apkFile(portId: String) = File(context.cacheDir, "apks/$portId.apk")
+    /** The folder [portId] downloads into now: on the SD card when chosen and present. */
+    private fun downloadDir(portId: String) = File(storage.baseDir(storageFor(portId)), "apks")
 
-    private fun zipFile(portId: String) = File(context.cacheDir, "apks/$portId.zip")
+    /** Where the current or last download of [portId] went. */
+    private fun dirOf(portId: String) = requests[portId]?.dir ?: lastRequests[portId]?.dir ?: downloadDir(portId)
+
+    private fun apkFile(dir: File, portId: String) = File(dir, "$portId.apk")
+
+    private fun zipFile(dir: File, portId: String) = File(dir, "$portId.zip")
 
     private fun phaseOf(portId: String) = _phases.value[portId] ?: InstallPhase.Idle
 
     private fun setPhase(portId: String, phase: InstallPhase) = _phases.update { it + (portId to phase) }
 
-    private data class InstallRequest(val port: Port, val fork: Fork, val release: Release, val trusted: Boolean = false)
+    private data class InstallRequest(
+        val port: Port,
+        val fork: Fork,
+        val release: Release,
+        val trusted: Boolean = false,
+        /** The folder the download goes to, kept so a paused one resumes in the same place. */
+        val dir: File,
+    )
 
     private companion object {
         val IDLE_PHASES = setOf(InstallPhase.Idle, InstallPhase.NeedsPermission)

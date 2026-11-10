@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The user's choices: favourite ports, the library's order, the app's style, frontend mode, the second screen and update notifications. */
+/**
+ * The user's choices: favourite ports, the library's order, the app's style, frontend mode, the
+ * second screen, update notifications and where downloads go.
+ */
 class UserPrefs(private val context: Context) {
     private val prefs = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
 
@@ -29,6 +32,16 @@ class UserPrefs(private val context: Context) {
 
     private val _updateNotifications = MutableStateFlow(prefs.getBoolean(NOTIFY, true))
     val updateNotifications: StateFlow<Boolean> = _updateNotifications.asStateFlow()
+
+    private val _downloadStorage = MutableStateFlow(StorageChoice.fromId(prefs.getString(STORAGE, null)) ?: StorageChoice.INTERNAL)
+
+    /** Where downloads go unless a port has its own choice. */
+    val downloadStorage: StateFlow<StorageChoice> = _downloadStorage.asStateFlow()
+
+    private val _portStorage = MutableStateFlow(readPortStorage())
+
+    /** Ports the user set to download somewhere else than [downloadStorage], from their page. */
+    val portStorage: StateFlow<Map<String, StorageChoice>> = _portStorage.asStateFlow()
 
     fun toggleFavorite(portId: String) {
         val updated = _favorites.value.let { if (portId in it) it - portId else it + portId }
@@ -79,6 +92,27 @@ class UserPrefs(private val context: Context) {
         _updateNotifications.value = enabled
     }
 
+    fun setDownloadStorage(choice: StorageChoice) {
+        prefs.edit().putString(STORAGE, choice.id).apply()
+        _downloadStorage.value = choice
+    }
+
+    /** Sets where [portId] downloads; the same as the general choice clears the port's own one. */
+    fun setPortStorage(portId: String, choice: StorageChoice) {
+        val updated = if (choice == _downloadStorage.value) _portStorage.value - portId else _portStorage.value + (portId to choice)
+        prefs.edit().putStringSet(PORT_STORAGE, updated.map { (id, c) -> "$id=${c.id}" }.toSet()).apply()
+        _portStorage.value = updated
+    }
+
+    /** Where [portId] downloads: its own choice, else the general one. */
+    fun storageFor(portId: String): StorageChoice = _portStorage.value[portId] ?: _downloadStorage.value
+
+    private fun readPortStorage(): Map<String, StorageChoice> =
+        prefs.getStringSet(PORT_STORAGE, emptySet()).orEmpty().mapNotNull { entry ->
+            val id = entry.substringBeforeLast('=', "")
+            StorageChoice.fromId(entry.substringAfterLast('=')).takeIf { id.isNotEmpty() }?.let { id to it }
+        }.toMap()
+
     /** Whether Recompa already asked for the notification permission, so it asks only once. */
     var askedNotificationPermission: Boolean
         get() = prefs.getBoolean(ASKED_NOTIFY, false)
@@ -91,6 +125,8 @@ class UserPrefs(private val context: Context) {
         const val SECOND_SCREEN = "second_screen"
         const val STYLE = "style"
         const val SORT = "library_sort"
+        const val STORAGE = "download_storage"
+        const val PORT_STORAGE = "port_download_storage"
         const val ASKED_NOTIFY = "asked_notification_permission"
     }
 }

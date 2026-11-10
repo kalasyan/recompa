@@ -20,10 +20,14 @@ import java.io.IOException
  * Prepares the game files a port needs (the user's own copy, never downloaded) and
  * hands them to the port in the way its manifest asks for.
  */
-class AssetFiles(private val context: Context) {
+class AssetFiles(
+    private val context: Context,
+    /** Where the port's prepared files go: its download storage, so big games can stay on the SD card. */
+    private val baseDir: (Port) -> File = { context.cacheDir },
+) {
     private val resolver get() = context.contentResolver
 
-    private fun workDir(port: Port) = File(context.cacheDir, "assets/${port.id}")
+    private fun workDir(port: Port) = File(baseDir(port), "assets/${port.id}")
 
     /** Copies the picked file, unzips and converts it, and checks it against the manifest. */
     suspend fun prepare(port: Port, asset: Asset, source: Uri): RomMatch = withContext(Dispatchers.IO) {
@@ -49,7 +53,8 @@ class AssetFiles(private val context: Context) {
     /** A share intent that sends [file] to the port's app, named [fileName]. */
     suspend fun shareIntent(port: Port, file: File, fileName: String, packageName: String?): Intent =
         withContext(Dispatchers.IO) {
-            val shared = File(workDir(port), "share/$fileName")
+            // Shared files stay in internal memory: the file provider only serves that folder.
+            val shared = File(context.cacheDir, "assets/${port.id}/share/$fileName")
             shared.parentFile?.mkdirs()
             file.copyTo(shared, overwrite = true)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", shared)

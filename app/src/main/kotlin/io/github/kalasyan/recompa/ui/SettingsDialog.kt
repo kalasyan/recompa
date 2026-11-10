@@ -97,6 +97,7 @@ import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppStyle
 import io.github.kalasyan.recompa.core.catalog.PortSort
 import io.github.kalasyan.recompa.data.NightlyToken
+import io.github.kalasyan.recompa.data.StorageChoice
 import io.github.kalasyan.recompa.data.WhatsNew
 import io.github.kalasyan.recompa.ui.theme.Accent
 import io.github.kalasyan.recompa.ui.theme.LocalAppStyle
@@ -179,6 +180,10 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val secondScreen by prefs.secondScreen.collectAsStateWithLifecycle()
     val style by prefs.style.collectAsStateWithLifecycle()
     val sort by prefs.sort.collectAsStateWithLifecycle()
+    val downloadStorage by prefs.downloadStorage.collectAsStateWithLifecycle()
+    val storage = rememberDownloadStorage()
+    val sdLabel = remember { storage.sdLabel() }
+    val hasSd = remember { storage.hasSdCard() }
     val nightlyToken by remember(context) { NightlyToken.flow(context) }.collectAsStateWithLifecycle()
     var editingToken by remember { mutableStateOf(false) }
     val whatsNew = remember(context) { WhatsNew(context) }
@@ -218,6 +223,17 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 options = sorts.map { stringResource(it.label) },
                 selected = sorts.indexOf(sort),
                 onPick = { prefs.setSort(sorts[it]) },
+            ),
+        )
+        val storages = StorageChoice.entries
+        add(
+            SettingItem.Choice(
+                "storage", stringResource(R.string.settings_storage),
+                stringResource(R.string.settings_storage_help) +
+                    if (hasSd) "" else " " + stringResource(R.string.settings_storage_no_sd),
+                options = storages.map { storageLabel(it, sdLabel) },
+                selected = storages.indexOf(downloadStorage),
+                onPick = { prefs.setDownloadStorage(storages[it]) },
             ),
         )
         add(SettingItem.Toggle("frontend", stringResource(R.string.settings_frontend), stringResource(R.string.settings_frontend_help), frontend, prefs::setFrontendMode))

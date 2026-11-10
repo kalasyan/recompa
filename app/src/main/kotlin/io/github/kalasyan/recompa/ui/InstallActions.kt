@@ -37,6 +37,8 @@ import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.data.UserPrefs
 import io.github.kalasyan.recompa.display.SecondScreen
 import io.github.kalasyan.recompa.install.InstallError
+import io.github.kalasyan.recompa.data.DownloadStorage
+import io.github.kalasyan.recompa.data.StorageChoice
 import io.github.kalasyan.recompa.install.InstallManager
 import io.github.kalasyan.recompa.install.InstallPhase
 import io.github.kalasyan.recompa.install.LinkCandidate
@@ -53,6 +55,19 @@ fun rememberInstallManager(): InstallManager {
 fun rememberUserPrefs(): UserPrefs {
     val context = LocalContext.current
     return remember { (context.applicationContext as RecompaApplication).prefs }
+}
+
+@Composable
+fun rememberDownloadStorage(): DownloadStorage {
+    val context = LocalContext.current
+    return remember { (context.applicationContext as RecompaApplication).storage }
+}
+
+/** The name of a storage on screen; the SD card goes by the name Android gives it when it has one. */
+@Composable
+internal fun storageLabel(choice: StorageChoice, sdLabel: String?): String = when (choice) {
+    StorageChoice.INTERNAL -> stringResource(R.string.storage_internal)
+    StorageChoice.SD -> sdLabel ?: stringResource(R.string.storage_sd)
 }
 
 @Composable
@@ -82,6 +97,13 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
     var mismatch by remember { mutableStateOf<LinkCandidate?>(null) }
     var confirmAnyway by remember { mutableStateOf(false) }
     var confirmReinstall by remember { mutableStateOf(false) }
+    val prefs = rememberUserPrefs()
+    val storage = rememberDownloadStorage()
+    val downloadStorage by prefs.downloadStorage.collectAsStateWithLifecycle()
+    val portStorage by prefs.portStorage.collectAsStateWithLifecycle()
+    // Checked again when the screen comes back, as the card may have been put in or taken out.
+    val hasSd = remember(revision) { storage.hasSdCard() }
+    val sdLabel = remember(hasSd) { storage.sdLabel() }
 
     // The user came back from uninstalling a build Android would not update: install the new one.
     LaunchedEffect(status) {
@@ -216,6 +238,15 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                 ) { Text(stringResource(R.string.action_uninstall_other, forkLabel(status.fork))) }
             }
         }
+        // With an SD card in, the port's page can send this port's download there or back.
+        val offersUpdate = status == PortStatus.NotInstalled || status is PortStatus.UpdateAvailable
+        if (hasSd && offersUpdate && !busy && fork.release != null) {
+            val choice = portStorage[port.id] ?: downloadStorage
+            val other = if (choice == StorageChoice.SD) StorageChoice.INTERNAL else StorageChoice.SD
+            TextButton(onClick = { prefs.setPortStorage(port.id, other) }, modifier = Modifier.focusRing()) {
+                Text(stringResource(R.string.download_to, storageLabel(choice, sdLabel)))
+            }
+        }
         when (status) {
             PortStatus.UnknownSigner ->
                 Note(stringResource(if (linked) R.string.status_linked_mismatch else R.string.status_unknown_signer))
@@ -317,7 +348,11 @@ internal fun errorText(error: InstallError): String = when (error) {
     InstallError.InvalidApk -> stringResource(R.string.error_invalid_apk)
     InstallError.Aborted -> stringResource(R.string.error_aborted)
     InstallError.Storage -> stringResource(R.string.error_storage)
-    is InstallError.NoSpace -> stringResource(R.string.error_no_space, sizeText(error.needed), sizeText(error.available))
+    is InstallError.NoSpace -> stringResource(
+        if (error.onSdCard) R.string.error_no_space_sd else R.string.error_no_space,
+        sizeText(error.needed),
+        sizeText(error.available),
+    )
     InstallError.Downgrade -> stringResource(R.string.error_downgrade)
     is InstallError.Blocked -> stringResource(R.string.error_blocked)
     is InstallError.Conflict -> stringResource(R.string.error_conflict)

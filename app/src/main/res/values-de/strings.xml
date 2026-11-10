@@ -287,4 +287,11 @@
     <string name="action_app_info">App-Info</string>
     <string name="installed_size">Die App belegt %1$s, ohne Spielstände und Spieldateien. In der App-Info siehst du alles.</string>
     <string name="error_no_space">Nicht genug Speicher: nötig sind %1$s, frei sind nur %2$s. Gib Speicher frei und versuche es erneut.</string>
+    <string name="settings_storage">Herunterladen auf</string>
+    <string name="settings_storage_help">Ports werden hier heruntergeladen, während sie geprüft werden, und hier werden die Spieldateien vorbereitet, die du hinzufügst. Android installiert die App selbst immer im internen Speicher, außer die Karte ist als interner Speicher formatiert.</string>
+    <string name="settings_storage_no_sd">Gerade ist keine SD-Karte da, deshalb landen Downloads im internen Speicher.</string>
+    <string name="storage_internal">Interner Speicher</string>
+    <string name="storage_sd">SD-Karte</string>
+    <string name="download_to">Herunterladen auf: %1$s</string>
+    <string name="error_no_space_sd">Nicht genug Speicher auf der SD-Karte: nötig sind %1$s, frei sind nur %2$s. Gib Speicher frei oder lade in den internen Speicher herunter.</string>
 </resources>
