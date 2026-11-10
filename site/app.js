@@ -755,6 +755,7 @@ function renderPortPage() {
   const files = el("section", { class: "block", id: "archivos" },
     el("h2", { text: t("port.files") }),
     p.assets?.length ? el("div", { class: "assets" }, p.assets.map((a) => assetCard(p, a)))
+      : Array.isArray(p.assets) ? el("p", { class: "muted", text: t("port.files.nothing") })
       : el("p", { class: "muted" }, t("port.files.none"), " ", el("a", { href: `https://github.com/${(p.forks.find((f) => f.release) || p.forks[0]).repo}#readme`, rel: "noopener", text: (p.forks.find((f) => f.release) || p.forks[0]).repo })));
 
   const req = p.requirements || {};
