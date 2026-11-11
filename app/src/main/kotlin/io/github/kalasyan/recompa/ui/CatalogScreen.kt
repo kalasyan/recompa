@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -469,8 +470,14 @@ private fun ClassicLibrary(ui: LibraryUi) {
                         selected,
                         ui.statuses[selected.port.id],
                         compact = false,
-                        // Portrait: the whole width, so the description isn't a narrow strip.
-                        modifier = Modifier.height(232.dp).padding(horizontal = 24.dp).fillMaxWidth(if (portrait) 1f else 0.7f),
+                        dense = portrait,
+                        // Portrait: the whole width, so the description isn't a narrow strip, and
+                        // only as tall as its few lines, so the covers keep most of the screen.
+                        modifier = if (portrait) {
+                            Modifier.heightIn(max = 150.dp).padding(horizontal = 16.dp).fillMaxWidth()
+                        } else {
+                            Modifier.height(232.dp).padding(horizontal = 24.dp).fillMaxWidth(0.7f)
+                        },
                     )
                 }
                 grid(Modifier.weight(1f), if (portrait) 100.dp else 128.dp)
@@ -708,26 +715,38 @@ private fun Chip(
 /** Logo, labels and description of the selected port. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Featured(item: PortItem, status: PortStatus?, compact: Boolean, modifier: Modifier = Modifier) {
+private fun Featured(
+    item: PortItem,
+    status: PortStatus?,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    /** Portrait: a small logo and two lines of description. */
+    dense: Boolean = false,
+) {
     val port = item.port
     // A translucent panel keeps the text readable over bright art.
     Box(modifier) {
         Column(
             Modifier
-                .padding(top = if (compact) 0.dp else 16.dp)
+                .padding(top = if (compact) 0.dp else if (dense) 8.dp else 16.dp)
                 .background(Panel, RoundedCornerShape(16.dp))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = if (dense) 12.dp else 16.dp, vertical = if (dense) 8.dp else 12.dp),
         ) {
             PortTitle(
                 port,
-                logoHeight = if (compact) 64.dp else 96.dp,
-                style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                logoHeight = if (dense) 40.dp else if (compact) 64.dp else 96.dp,
+                style = when {
+                    dense -> MaterialTheme.typography.titleLarge
+                    compact -> MaterialTheme.typography.headlineSmall
+                    else -> MaterialTheme.typography.headlineMedium
+                },
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(if (dense) 6.dp else 8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Pill(platformName(port.originalPlatform))
                 Pill(typeName(port.type))
-                port.genres.forEach { Pill(genreName(it)) }
+                // Portrait: one line of pills; the genres are on the port's page.
+                if (!dense) port.genres.forEach { Pill(genreName(it)) }
                 StatusPill(item, status)
             }
             port.description?.let {
@@ -736,7 +755,7 @@ private fun Featured(item: PortItem, status: PortStatus?, compact: Boolean, modi
                     it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    maxLines = if (compact) 5 else 3,
+                    maxLines = if (dense) 2 else if (compact) 5 else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
