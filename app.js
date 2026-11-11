@@ -1,0 +1,1199 @@
+"use strict";
+
+// The download website: a home page with the app, featured ports and shelves; the full catalog;
+// a page for each port; an in-browser ROM checker; a form to suggest a port; and a guide.
+// Each page has its own address (catalogo/, port/<id>/, comprobar/, sugerir/, guia/): build.py
+// writes a copy of index.html in each folder, with <base> pointing back at the site's root.
+
+const REPO = "kalasyan/recompa";
+const APK_URL = `https://github.com/${REPO}/releases/latest/download/recompa.apk`;
+const FEEDBACK_URL = "https://feedback.recompa.app";
+const PAGE = 60;
+
+const PLATFORMS = {
+  n64: "Nintendo 64", gamecube: "GameCube", wii: "Wii", wiiu: "Wii U", ds: "Nintendo DS",
+  switch: "Switch", snes: "Super Nintendo", genesis: "Mega Drive", nes: "NES", gb: "Game Boy",
+  gbc: "Game Boy Color", gba: "Game Boy Advance", "32x": "32X", amiga: "Amiga", ps1: "PlayStation",
+  ps2: "PlayStation 2", ps3: "PlayStation 3", psp: "PSP", xbox: "Xbox", xbox360: "Xbox 360", pc: "PC",
+};
+const GENRES = ["action", "adventure", "platform", "shooter", "rpg", "fighting", "racing", "sports",
+  "strategy", "simulation", "puzzle", "horror", "arcade", "music"];
+const TYPES = ["recomp", "decomp", "source-port", "emulator"];
+const SORTS = ["name", "added", "downloads", "rating", "updated"];
+
+const ES_HTML = {};
+const BASE = new URL(document.baseURI);
+let lang = "es";
+let release = null;
+let index = null;
+let ports = [];
+const byId = new Map();
+let platformNames = {};
+let latestDay = "";
+let route = { view: "home" };
+let catalogShown = PAGE;
+
+// ---------------------------------------------------------------- helpers
+
+function store(key, value) {
+  try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+}
+function stored(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+
+function t(key, vars) {
+  // Falls back to the Spanish text, so a missing translation never shows the key.
+  let s = (lang === "en" ? STRINGS.en[key] : undefined) ?? ES_HTML[key] ?? STRINGS.es[key] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
+  return s;
+}
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k === "html") node.innerHTML = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) node.append(c);
+  return node;
+}
+
+function svg(path, extra = "") {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("aria-hidden", "true");
+  s.innerHTML = path + extra;
+  return s;
+}
+const ICON = {
+  left: '<path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  right: '<path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  download: '<path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  check: '<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  github: '<path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7 3.6 3.6 0 0 1 .1-2.7s.8-.3 2.8 1a9.5 9.5 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/>',
+};
+
+function platformName(code) {
+  if (code === "other") return t("platform.other");
+  return platformNames[code] || PLATFORMS[code] || String(code).toUpperCase();
+}
+
+function description(p) {
+  return (lang !== "en" && p.i18n?.es?.description) || p.description || "";
+}
+
+function formatDate(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" });
+}
+function formatNumber(n) {
+  return new Intl.NumberFormat(lang).format(n);
+}
+function formatSize(bytes) {
+  if (bytes >= 1073741824) return `${(bytes / 1073741824).toFixed(1)} GB`;
+  if (bytes >= 1048576) return `${Math.round(bytes / 1048576)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+const ANDROID = { 21: "5.0", 22: "5.1", 23: "6.0", 24: "7.0", 25: "7.1", 26: "8.0", 27: "8.1", 28: "9", 29: "10", 30: "11", 31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16" };
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/** The little Markdown the catalog's instructions use: paragraphs, lists, bold, code and links. */
+function markdown(text) {
+  const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" rel="noopener">$1</a>');
+  const out = [];
+  for (const block of String(text || "").trim().split(/\n\s*\n/)) {
+    const lines = block.split("\n");
+    if (lines.every((l) => /^\s*([-*]|\d+\.)\s+/.test(l))) {
+      const ordered = /^\s*\d+\./.test(lines[0]);
+      const items = lines.map((l) => `<li>${inline(l.replace(/^\s*([-*]|\d+\.)\s+/, ""))}</li>`).join("");
+      out.push(ordered ? `<ol>${items}</ol>` : `<ul>${items}</ul>`);
+    } else {
+      out.push(`<p>${lines.map(inline).join("<br>")}</p>`);
+    }
+  }
+  return out.join("");
+}
+
+// ---------------------------------------------------------------- catalog data
+
+const ARTICLES = ["the ", "a ", "an ", "el ", "la ", "los ", "las ", "le ", "les ", "l'", "der ", "die ", "das ", "o ", "os "];
+/** Alphabetical key, as the app sorts: sort_name or game, no accents, no leading article. */
+function sortKey(p) {
+  const plain = (p.sort_name || p.game || p.name).trim().normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
+  const article = ARTICLES.find((a) => plain.startsWith(a) && plain.length > a.length);
+  return article ? plain.slice(article.length).trimStart() : plain;
+}
+function reportTotals(list) {
+  const s = { great: 0, playable: 0, broken: 0, total: 0 };
+  for (const r of list || []) {
+    s.great += r.great || 0; s.playable += r.playable || 0; s.broken += r.broken || 0;
+  }
+  s.total = s.great + s.playable + s.broken;
+  return s;
+}
+/** Share of reports that say it works, smoothed like the app's; -1 when nobody reported. */
+function rating(p) {
+  const s = reportTotals(p.reports);
+  return s.total ? (s.great + s.playable + 1) / (s.total + 2) : -1;
+}
+function worksWell(p) {
+  const s = reportTotals(p.reports);
+  return s.total > 0 && s.great + s.playable > s.broken;
+}
+function lastRelease(p) {
+  return p.forks.map((f) => f.release?.published_at).filter(Boolean).sort().pop() || "";
+}
+function isNew(p) {
+  return latestDay && (p.added_at || "").slice(0, 10) === latestDay;
+}
+const byName = (a, b) => sortKey(a).localeCompare(sortKey(b), lang);
+const COMPARATORS = {
+  name: byName,
+  added: (a, b) => (b.added_at || "").localeCompare(a.added_at || "") || byName(a, b),
+  downloads: (a, b) => (b.downloads || 0) - (a.downloads || 0) || byName(a, b),
+  rating: (a, b) => rating(b) - rating(a) || reportTotals(b.reports).total - reportTotals(a.reports).total || byName(a, b),
+  updated: (a, b) => lastRelease(b).localeCompare(lastRelease(a)) || byName(a, b),
+};
+function sorted(list, sort) {
+  return [...list].sort(COMPARATORS[sort] || byName);
+}
+
+function portHref(p) {
+  return `port/${encodeURIComponent(p.id)}/`;
+}
+
+/** A cover image that falls back to IGDB's cover, then to the game's name. */
+function coverImage(p, cls = "cover") {
+  const box = el("div", { class: cls });
+  const sources = [p.art?.cover, p.art?.igdb_cover].filter(Boolean);
+  const placeholder = () => box.replaceChildren(el("span", { text: p.game || p.name }));
+  if (!sources.length) { placeholder(); return box; }
+  const img = el("img", { alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+  let i = 0;
+  img.addEventListener("error", () => { i += 1; if (i < sources.length) img.src = sources[i]; else placeholder(); });
+  img.src = sources[0];
+  box.append(img);
+  return box;
+}
+
+function heroImage(p) {
+  return p.art?.hero || p.art?.screenshots?.[0] || "";
+}
+
+function portCard(p) {
+  const cover = coverImage(p);
+  if (isNew(p)) cover.append(el("span", { class: "badge new", text: t("badge.new") }));
+  return el("a", { class: "port", href: portHref(p), "data-link": true, title: p.name },
+    cover,
+    el("div", { class: "name", text: p.name }),
+    el("div", { class: "plat", text: platformName(p.original_platform) }));
+}
+
+async function loadCatalog() {
+  try {
+    const res = await fetch(new URL("index.json", BASE), { cache: "no-cache" });
+    if (!res.ok) throw new Error(res.status);
+    index = await res.json();
+    platformNames = Object.fromEntries((index.platforms || []).map((p) => [p.id, p.name]));
+    ports = index.ports.filter((p) => p.forks.some((f) => f.release));
+    for (const p of ports) {
+      byId.set(p.id, p);
+      for (const alias of p.aliases || []) if (!byId.has(alias)) byId.set(alias, p);
+    }
+    latestDay = ports.map((p) => (p.added_at || "").slice(0, 10)).sort().pop() || "";
+    document.getElementById("stat-ports").textContent = ports.length;
+    document.getElementById("stat-platforms").textContent = new Set(ports.map((p) => p.original_platform)).size;
+  } catch (e) {
+    console.error(e);
+    index = { error: true };
+  }
+  render({ keepScroll: true });
+}
+const catalogReady = () => index && !index.error;
+
+function catalogError(box) {
+  box.replaceChildren(el("p", { class: "empty", text: index ? t("catalog.error") : t("catalog.loading") }));
+}
+
+// ---------------------------------------------------------------- language
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.getElementById("lang").textContent = lang === "en" ? "ES" : "EN";
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach((n) => { n.innerHTML = t(n.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-alt]").forEach((n) => { n.alt = t(n.dataset.i18nAlt); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((n) => { n.setAttribute("aria-label", t(n.dataset.i18nAria)); });
+  renderVersion();
+  render({ keepScroll: true });
+}
+
+function setupLang() {
+  // Keep the Spanish text that is in the HTML so the page can switch back to it.
+  document.querySelectorAll("[data-i18n]").forEach((n) => { ES_HTML[n.dataset.i18n] = n.textContent; });
+  document.querySelectorAll("[data-i18n-html]").forEach((n) => { ES_HTML[n.dataset.i18nHtml] = n.innerHTML; });
+  document.querySelectorAll("[data-i18n-alt]").forEach((n) => { ES_HTML[n.dataset.i18nAlt] = n.alt; });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { ES_HTML[n.dataset.i18nPlaceholder] = n.placeholder; });
+  const browser = (navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en";
+  lang = stored("lang") || browser;
+  document.getElementById("lang").addEventListener("click", () => {
+    lang = lang === "en" ? "es" : "en";
+    store("lang", lang);
+    applyLang();
+  });
+  if (lang !== "es") applyLang();
+}
+
+// ---------------------------------------------------------------- app release and download
+
+function renderVersion() {
+  const node = document.getElementById("version");
+  if (!release) { node.textContent = t("hero.meta"); return; }
+  const parts = [release.tag_name];
+  const apk = (release.assets || []).find((a) => a.name === "recompa.apk");
+  if (apk) parts.push(`${(apk.size / 1048576).toFixed(1)} MB`);
+  if (release.published_at) parts.push(formatDate(release.published_at));
+  parts.push(t("hero.meta"));
+  node.textContent = parts.join(" · ");
+}
+
+async function loadRelease() {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
+    if (!res.ok) return;
+    release = await res.json();
+    renderVersion();
+  } catch (e) { /* the button works without it */ }
+}
+
+// Downloads through dl.recompa.app are counted (anonymously, by the feedback Worker).
+// The buttons keep their direct GitHub link until the Worker answers. Every request to the
+// Worker counts toward its daily limit, so a browser asks at most every few hours, and
+// crawlers never do (they don't download anything).
+let downloadUrl = APK_URL;
+const COUNTED_URL = "https://dl.recompa.app/download?from=web";
+const COUNTED_CHECK = "recompa-dl-checked";
+const COUNTED_EVERY = 6 * 3600 * 1000;
+async function useCountedDownload() {
+  const use = () => {
+    downloadUrl = COUNTED_URL;
+    document.querySelectorAll(".download-link").forEach((a) => { a.href = downloadUrl; });
+  };
+  let checked = 0;
+  try { checked = Number(localStorage.getItem(COUNTED_CHECK)) || 0; } catch (e) { /* no storage */ }
+  if (Date.now() - checked < COUNTED_EVERY) return use();
+  if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)) return;
+  try {
+    const res = await fetch("https://dl.recompa.app/", { signal: AbortSignal.timeout(4000) });
+    if (res.ok && (await res.json()).ok) {
+      try { localStorage.setItem(COUNTED_CHECK, String(Date.now())); } catch (e) { /* no storage */ }
+      use();
+    }
+  } catch (e) { /* not deployed yet, or blocked: GitHub's link works */ }
+}
+
+// ---------------------------------------------------------------- router
+
+const VIEWS = { "": "home", "catalogo/": "catalog", "comprobar/": "check", "sugerir/": "suggest", "guia/": "guide" };
+
+function parseRoute(url) {
+  let path = url.pathname;
+  if (!path.startsWith(BASE.pathname)) return { view: "missing" };
+  path = decodeURIComponent(path.slice(BASE.pathname.length)).replace(/index\.html$/, "");
+  if (path && !path.endsWith("/")) path += "/";
+  const port = /^port\/([^/]+)\/$/.exec(path);
+  if (port) return { view: "port", id: port[1] };
+  return { view: VIEWS[path] ?? "missing" };
+}
+
+function navigate(href, { replace = false } = {}) {
+  const url = new URL(href, BASE);
+  if (url.origin !== location.origin) { location.href = url.href; return; }
+  const same = url.pathname === location.pathname && url.search === location.search;
+  history[replace ? "replaceState" : "pushState"](null, "", url.href);
+  render({ keepScroll: same && !url.hash });
+}
+
+function setMeta(title, desc) {
+  document.title = title;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", desc);
+}
+
+function render({ keepScroll = false } = {}) {
+  const previous = route;
+  route = parseRoute(location);
+  document.querySelectorAll(".view").forEach((v) => { v.hidden = v.dataset.view !== route.view; });
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    if (a.dataset.nav === route.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  document.body.dataset.view = route.view;
+  const defaultTitle = "Recompa · " + (lang === "en" ? "Native game ports for Android" : "Ports nativos de juegos para Android");
+  switch (route.view) {
+    case "home": setMeta(defaultTitle, t("hero.lead")); renderHome(); break;
+    case "catalog": setMeta(`${t("catalog.title")} · Recompa`, t("catalog.sub")); renderCatalogPage(previous.view !== "catalog"); break;
+    case "port": renderPortPage(); break;
+    case "check": setMeta(`${t("check.title")} · Recompa`, t("check.sub")); renderCheck(); break;
+    case "suggest": setMeta(`${t("suggest.title")} · Recompa`, t("suggest.sub")); renderSuggest(); break;
+    case "guide": setMeta(`${t("guide.title")} · Recompa`, t("guide.sub")); break;
+    default: setMeta(`${t("missing.title")} · Recompa`, t("missing.d"));
+  }
+  if (keepScroll) return;
+  if (location.hash) {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) { target.scrollIntoView(); return; }
+  }
+  if (previous.view !== route.view || previous.id !== route.id) window.scrollTo(0, 0);
+}
+
+function setupRouter() {
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-link]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.target && a.target !== "_self") return;
+    e.preventDefault();
+    navigate(a.getAttribute("href"));
+  });
+  window.addEventListener("popstate", () => render());
+  // Old links to the catalog section of the home page.
+  if (parseRoute(location).view === "home" && location.hash === "#catalog") {
+    history.replaceState(null, "", new URL("catalogo/", BASE).href);
+  }
+}
+
+// ---------------------------------------------------------------- search box in the header
+
+function setupSearch() {
+  const form = document.getElementById("top-search");
+  const input = document.getElementById("top-q");
+  const go = () => {
+    const q = input.value.trim();
+    if (route.view === "catalog") {
+      document.getElementById("search").value = q;
+      catalogChanged();
+    } else {
+      navigate(`catalogo/${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+    }
+  };
+  form.addEventListener("submit", (e) => { e.preventDefault(); go(); });
+  let timer;
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { if (input.value.trim() || route.view === "catalog") go(); }, 250); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+    e.preventDefault();
+    const box = route.view === "catalog" ? document.getElementById("search") : input;
+    if (getComputedStyle(form).display === "none") { navigate("catalogo/?buscar=1"); return; }
+    box.focus();
+  });
+}
+
+// ---------------------------------------------------------------- home: featured carousel and shelves
+
+let carouselTimer = null;
+let homeRenderedFor = "";
+
+function featuredPorts() {
+  const withHero = ports.filter((p) => heroImage(p) && description(p));
+  const picks = [];
+  const add = (list, n) => { for (const p of list) { if (n <= 0) break; if (!picks.includes(p)) { picks.push(p); n -= 1; } } };
+  add(sorted(withHero, "downloads"), 3);
+  add(sorted(withHero, "added"), 3);
+  add(sorted(withHero.filter((p) => reportTotals(p.reports).total >= 3), "rating"), 2);
+  return picks;
+}
+
+function renderHome() {
+  if (!catalogReady()) { catalogError(document.getElementById("shelves")); return; }
+  const key = `${lang}:${ports.length}`;
+  if (homeRenderedFor === key) return;
+  homeRenderedFor = key;
+  renderCarousel();
+  renderShelves();
+}
+
+function renderCarousel() {
+  const section = document.getElementById("featured");
+  const box = document.getElementById("carousel");
+  const list = featuredPorts();
+  section.hidden = !list.length;
+  clearInterval(carouselTimer);
+  if (!list.length) return;
+  const track = el("div", { class: "slides" });
+  list.forEach((p, i) => {
+    const logo = p.art?.logo
+      ? el("img", { class: "logo", src: p.art.logo, alt: p.name, referrerpolicy: "no-referrer", onerror: (e) => e.target.replaceWith(el("h2", { text: p.name })) })
+      : el("h2", { text: p.name });
+    const bg = el("img", { class: "bg", src: heroImage(p), alt: "", loading: i ? "lazy" : "eager", referrerpolicy: "no-referrer" });
+    const fallbacks = [p.art?.screenshots?.[0]].filter((s) => s && s !== bg.src);
+    bg.addEventListener("error", () => { const next = fallbacks.shift(); if (next) bg.src = next; else bg.remove(); });
+    track.append(el("article", { class: "slide", "aria-roledescription": "diapositiva", "aria-label": `${i + 1} / ${list.length}` },
+      bg,
+      el("div", { class: "slide-body" },
+        el("div", { class: "tags" },
+          el("span", { class: "tag", text: platformName(p.original_platform) }),
+          el("span", { class: "tag", text: t(`type.${p.type}`) }),
+          isNew(p) ? el("span", { class: "tag new", text: t("badge.new") }) : null),
+        logo,
+        el("p", { text: description(p) }),
+        el("a", { class: "btn primary", href: portHref(p), "data-link": true }, el("span", { text: t("featured.open") }), svg(ICON.right)))));
+  });
+  const dots = el("div", { class: "dots" });
+  list.forEach((_, i) => dots.append(el("button", { type: "button", "aria-label": t("featured.go", { n: i + 1 }), onclick: () => go(i) })));
+  const prev = el("button", { type: "button", class: "arrow prev", "aria-label": t("featured.prev"), onclick: () => go(current - 1) }, svg(ICON.left));
+  const next = el("button", { type: "button", class: "arrow next", "aria-label": t("featured.next"), onclick: () => go(current + 1) }, svg(ICON.right));
+  box.replaceChildren(track, prev, next, dots);
+  let current = 0;
+  const mark = () => [...dots.children].forEach((d, i) => d.setAttribute("aria-current", String(i === current)));
+  function go(i) {
+    current = (i + list.length) % list.length;
+    track.scrollTo({ left: current * track.clientWidth, behavior: "smooth" });
+    mark();
+  }
+  track.addEventListener("scroll", () => {
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    if (i !== current) { current = i; mark(); }
+  }, { passive: true });
+  mark();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let paused = false;
+  box.addEventListener("pointerenter", () => { paused = true; });
+  box.addEventListener("pointerleave", () => { paused = false; });
+  box.addEventListener("focusin", () => { paused = true; });
+  box.addEventListener("focusout", () => { paused = false; });
+  if (!reduced) {
+    carouselTimer = setInterval(() => {
+      if (!paused && route.view === "home" && !document.hidden) go(current + 1);
+    }, 7000);
+  }
+}
+
+function shelf(title, list, moreHref) {
+  const row = el("div", { class: "shelf-row" }, list.map(portCard));
+  const scroll = (dir) => row.scrollBy({ left: dir * row.clientWidth * 0.85, behavior: "smooth" });
+  return el("section", { class: "shelf" },
+    el("div", { class: "shelf-head" },
+      el("h2", { text: title }),
+      el("div", { class: "shelf-tools" },
+        moreHref ? el("a", { href: moreHref, "data-link": true, text: t("shelf.all") }) : null,
+        el("button", { type: "button", class: "arrow", "aria-label": t("shelf.prev"), onclick: () => scroll(-1) }, svg(ICON.left)),
+        el("button", { type: "button", class: "arrow", "aria-label": t("shelf.next"), onclick: () => scroll(1) }, svg(ICON.right)))),
+    row);
+}
+
+function renderShelves() {
+  const box = document.getElementById("shelves");
+  const N = 18;
+  const rated = ports.filter((p) => reportTotals(p.reports).total >= 2);
+  const counts = {};
+  ports.forEach((p) => { counts[p.original_platform] = (counts[p.original_platform] || 0) + 1; });
+  const top = Object.keys(counts).filter((c) => c !== "other").sort((a, b) => counts[b] - counts[a]).slice(0, 4);
+  box.replaceChildren(
+    shelf(t("shelf.new"), sorted(ports, "added").slice(0, N), "catalogo/?orden=added"),
+    shelf(t("shelf.downloads"), sorted(ports, "downloads").slice(0, N), "catalogo/?orden=downloads"),
+    rated.length >= 6 ? shelf(t("shelf.rating"), sorted(rated, "rating").slice(0, N), "catalogo/?orden=rating") : null,
+    shelf(t("shelf.updated"), sorted(ports, "updated").slice(0, N), "catalogo/?orden=updated"),
+    ...top.map((c) => shelf(t("shelf.platform", { p: platformName(c) }),
+      sorted(ports.filter((p) => p.original_platform === c), "downloads").slice(0, N),
+      `catalogo/?plataforma=${encodeURIComponent(c)}`)),
+  );
+}
+
+// ---------------------------------------------------------------- full catalog
+
+const filters = { q: "", platform: "", genre: "", type: "", sort: "name", works: false };
+
+function readFilters() {
+  const s = new URLSearchParams(location.search);
+  filters.q = s.get("q") || "";
+  filters.platform = s.get("plataforma") || "";
+  filters.genre = s.get("genero") || "";
+  filters.type = s.get("tipo") || "";
+  filters.sort = SORTS.includes(s.get("orden")) ? s.get("orden") : "name";
+  filters.works = s.get("funcionan") === "1";
+}
+
+function writeFilters() {
+  const s = new URLSearchParams();
+  if (filters.q) s.set("q", filters.q);
+  if (filters.platform) s.set("plataforma", filters.platform);
+  if (filters.genre) s.set("genero", filters.genre);
+  if (filters.type) s.set("tipo", filters.type);
+  if (filters.sort !== "name") s.set("orden", filters.sort);
+  if (filters.works) s.set("funcionan", "1");
+  const query = s.toString();
+  history.replaceState(null, "", new URL(`catalogo/${query ? `?${query}` : ""}`, BASE).href);
+}
+
+function fillSelect(select, options, value) {
+  select.replaceChildren(...options.map(([v, label]) => el("option", { value: v, text: label })));
+  select.value = value;
+}
+
+function filteredPorts({ ignorePlatform = false } = {}) {
+  const q = filters.q.trim().toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "");
+  return ports.filter((p) =>
+    (ignorePlatform || !filters.platform || p.original_platform === filters.platform) &&
+    (!filters.genre || (p.genres || []).includes(filters.genre)) &&
+    (!filters.type || p.type === filters.type) &&
+    (!filters.works || worksWell(p)) &&
+    (!q || `${p.name} ${p.game} ${(p.forks || []).map((f) => f.repo).join(" ")}`.toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").includes(q)));
+}
+
+function renderChips() {
+  const counts = {};
+  filteredPorts({ ignorePlatform: true }).forEach((p) => { counts[p.original_platform] = (counts[p.original_platform] || 0) + 1; });
+  const codes = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  if (filters.platform && !codes.includes(filters.platform)) codes.push(filters.platform);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const chip = (code, label) => el("button", {
+    type: "button", class: "chip", "aria-pressed": String(filters.platform === code), text: label,
+    onclick: () => { filters.platform = code; catalogChanged(); },
+  });
+  document.getElementById("chips").replaceChildren(
+    chip("", `${t("catalog.all")} · ${total}`),
+    ...codes.map((c) => chip(c, `${platformName(c)} · ${counts[c] || 0}`)));
+}
+
+let catalogWired = false;
+function renderCatalogPage(entering) {
+  const box = document.getElementById("ports");
+  if (entering) { readFilters(); catalogShown = PAGE; }
+  if (!catalogWired) {
+    catalogWired = true;
+    const search = document.getElementById("search");
+    search.addEventListener("input", () => { filters.q = search.value; catalogShown = PAGE; catalogChanged(); });
+    document.getElementById("f-genre").addEventListener("change", (e) => { filters.genre = e.target.value; catalogChanged(); });
+    document.getElementById("f-type").addEventListener("change", (e) => { filters.type = e.target.value; catalogChanged(); });
+    document.getElementById("f-sort").addEventListener("change", (e) => { filters.sort = e.target.value; catalogChanged(); });
+    document.getElementById("f-works").addEventListener("change", (e) => { filters.works = e.target.checked; catalogChanged(); });
+  }
+  const search = document.getElementById("search");
+  if (document.activeElement !== search) search.value = filters.q;
+  fillSelect(document.getElementById("f-genre"), [["", t("filter.allGenres")], ...GENRES.map((g) => [g, t(`genre.${g}`)])], filters.genre);
+  fillSelect(document.getElementById("f-type"), [["", t("filter.allTypes")], ...TYPES.map((x) => [x, t(`type.${x}`)])], filters.type);
+  fillSelect(document.getElementById("f-sort"), SORTS.map((x) => [x, t(`sort.${x}`)]), filters.sort);
+  document.getElementById("f-works").checked = filters.works;
+  if (entering && new URLSearchParams(location.search).get("buscar") === "1") setTimeout(() => search.focus(), 0);
+  if (!catalogReady()) { catalogError(box); return; }
+  renderChips();
+  renderCatalogList();
+}
+
+function catalogChanged() {
+  catalogShown = PAGE;
+  writeFilters();
+  renderChips();
+  renderCatalogList();
+}
+
+function renderCatalogList() {
+  const box = document.getElementById("ports");
+  const list = sorted(filteredPorts(), filters.sort);
+  document.getElementById("count").textContent = list.length === 1 ? t("catalog.count1") : t("catalog.count", { n: formatNumber(list.length) });
+  box.replaceChildren(...list.slice(0, catalogShown).map(portCard));
+  if (!list.length) box.append(el("p", { class: "empty", text: t("catalog.none") }));
+  document.querySelector(".catalog .more")?.remove();
+  if (list.length > catalogShown) {
+    box.after(el("div", { class: "more" }, el("button", {
+      type: "button", class: "btn", text: t("catalog.more", { n: list.length - catalogShown }),
+      onclick: () => { catalogShown += PAGE * 2; renderCatalogList(); },
+    })));
+  }
+}
+
+// ---------------------------------------------------------------- a port's page
+
+function assetText(p, a) {
+  const es = lang !== "en" ? p.i18n?.es?.assets?.[a.id] : null;
+  return {
+    label: es?.label || a.label,
+    instructions: es?.instructions_md || a.instructions_md || "",
+    accepted: (a.accepted || []).map((v, i) => ({ ...v, label: es?.accepted?.[i] || v.label })),
+  };
+}
+
+function reportBar(s) {
+  const bar = el("div", { class: "bar", role: "img", "aria-label": `${t("report.great")}: ${s.great}, ${t("report.playable")}: ${s.playable}, ${t("report.broken")}: ${s.broken}` });
+  for (const k of ["great", "playable", "broken"]) {
+    if (s[k]) bar.append(el("span", { class: k, style: `flex:${s[k]}` }));
+  }
+  return bar;
+}
+
+function reportLegend(s) {
+  return el("ul", { class: "legend" },
+    ["great", "playable", "broken"].map((k) => el("li", { class: k }, el("i"), `${t(`report.${k}`)}: ${s[k]}`)));
+}
+
+function forkCard(p, f) {
+  const owner = f.repo.split("/")[0];
+  const s = reportTotals(f.reports);
+  const rel = f.release;
+  const badges = [];
+  if (f.channel === "beta" || rel?.prerelease) badges.push(el("span", { class: "tag", text: f.channel === "beta" ? "Beta" : t("port.prerelease") }));
+  if (f.official) badges.push(el("span", { class: "tag", text: lang === "en" ? "Official" : "Oficial" }));
+  if (f.verified && f.tested_on?.length) badges.push(el("span", { class: "tag ok", text: (lang === "en" ? "Tested on " : "Probado en ") + f.tested_on.join(", ") }));
+  if (f.type && f.type !== p.type) badges.push(el("span", { class: "tag", text: t(`type.${f.type}`) }));
+  const facts = [];
+  if (rel) {
+    facts.push(t("port.release", { tag: rel.tag }));
+    if (rel.published_at) facts.push(t("port.released", { date: formatDate(rel.published_at) }));
+    if (rel.asset?.size) facts.push(t("port.size", { size: formatSize(rel.asset.size) }));
+  } else {
+    facts.push(t("port.noRelease"));
+  }
+  if (f.downloads) facts.push(t("port.downloads", { n: formatNumber(f.downloads) }));
+  return el("article", { class: "fork" },
+    el("img", { class: "avatar", src: `https://github.com/${owner}.png?size=80`, alt: "", loading: "lazy", width: 40, height: 40, onerror: (e) => e.target.remove() }),
+    el("div", { class: "fork-body" },
+      el("div", { class: "fork-title" }, el("strong", { text: f.name || p.name }), ...badges),
+      el("a", { class: "repo", href: `https://github.com/${f.repo}`, rel: "noopener" }, svg(ICON.github), f.repo),
+      el("p", { class: "facts", text: facts.join(" · ") }),
+      s.total ? el("div", { class: "fork-reports" }, reportBar(s), el("span", { text: s.total === 1 ? t("port.reports.summary1") : t("port.reports.summary", { n: s.total }) })) : null));
+}
+
+function assetCard(p, a) {
+  const text = assetText(p, a);
+  const notes = [];
+  if (a.manual) notes.push(t("port.files.manual"));
+  else if (a.delivery?.mode === "shared_folder" && a.delivery.path) notes.push(t("port.files.folder", { path: a.delivery.path }));
+  else if (a.delivery?.mode === "in_app_picker") notes.push(t("port.files.picker"));
+  if (a.zip_ok) notes.push(t("port.files.zip"));
+  if (a.convert_from?.length) notes.push(t("port.files.convert", { f: a.convert_from.map((x) => `.${x}`).join(", ") }));
+  const accepted = text.accepted.length
+    ? el("div", { class: "accepted" },
+      el("span", { text: t("port.files.accepted") }),
+      el("ul", {}, text.accepted.map((v) => el("li", {}, el("strong", { text: v.label }), v.format ? ` · .${v.format}` : "", el("code", { class: "sha", title: "SHA-1", text: v.sha1.slice(0, 12) + "…" })))))
+    : el("p", { class: "muted", text: t("port.files.any") });
+  return el("article", { class: "asset" },
+    el("h3", { text: text.label }),
+    accepted,
+    notes.length ? el("p", { class: "muted", text: notes.join(" ") }) : null,
+    text.instructions ? el("div", { class: "md", html: markdown(text.instructions) }) : null,
+    text.accepted.length ? el("a", { class: "btn small", href: `comprobar/?port=${encodeURIComponent(p.id)}&archivo=${encodeURIComponent(a.id)}`, "data-link": true }, svg(ICON.check), t("port.files.check")) : null);
+}
+
+function gallery(p) {
+  const shots = (p.art?.screenshots || []).slice(0, 8);
+  if (!shots.length) return null;
+  const dialog = el("dialog", { class: "lightbox" });
+  const big = el("img", { alt: "", referrerpolicy: "no-referrer" });
+  let i = 0;
+  const show = (n) => { i = (n + shots.length) % shots.length; big.src = shots[i]; };
+  dialog.append(big,
+    el("button", { type: "button", class: "arrow prev", "aria-label": t("shelf.prev"), onclick: () => show(i - 1) }, svg(ICON.left)),
+    el("button", { type: "button", class: "arrow next", "aria-label": t("shelf.next"), onclick: () => show(i + 1) }, svg(ICON.right)),
+    el("button", { type: "button", class: "close", "aria-label": "×", text: "×", onclick: () => dialog.close() }));
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show(i - 1); if (e.key === "ArrowRight") show(i + 1); });
+  const row = el("div", { class: "thumbs" }, shots.map((src, n) => el("button", { type: "button", onclick: () => { show(n); dialog.showModal(); } },
+    el("img", { src, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => { const sec = e.target.closest("section"); e.target.closest("button").remove(); if (sec && !sec.querySelector(".thumbs button")) sec.remove(); } }))));
+  return el("section", { class: "block" }, el("h2", { text: t("port.gallery") }), row, dialog);
+}
+
+function isAndroid() {
+  return /android/i.test(navigator.userAgent);
+}
+
+function renderPortPage() {
+  const box = document.getElementById("port-page");
+  if (!catalogReady()) { box.replaceChildren(el("section", { class: "page" }, el("p", { class: "empty", text: index ? t("catalog.error") : t("catalog.loading") }))); return; }
+  const p = byId.get(route.id);
+  if (!p) {
+    setMeta(`${t("missing.port")} · Recompa`, t("missing.d"));
+    box.replaceChildren(el("section", { class: "page narrow" },
+      el("h1", { text: t("missing.port") }), el("p", { class: "sub", text: t("missing.d") }),
+      el("p", { style: "margin-top:24px" }, el("a", { class: "btn", href: "catalogo/", "data-link": true, text: t("hero.browse") }))));
+    return;
+  }
+  if (p.id !== route.id) { history.replaceState(null, "", new URL(portHref(p), BASE).href); route.id = p.id; }
+  setMeta(`${p.name} · Recompa`, description(p));
+
+  const hero = heroImage(p);
+  const backdrop = el("div", { class: "backdrop" });
+  if (hero) backdrop.append(el("img", { src: hero, alt: "", referrerpolicy: "no-referrer", onerror: (e) => e.target.remove() }));
+
+  const tags = el("div", { class: "tags" },
+    el("a", { class: "tag", href: `catalogo/?plataforma=${encodeURIComponent(p.original_platform)}`, "data-link": true, text: platformName(p.original_platform) }),
+    el("a", { class: "tag", href: `catalogo/?tipo=${encodeURIComponent(p.type)}`, "data-link": true, text: t(`type.${p.type}`) }),
+    ...(p.genres || []).map((g) => el("a", { class: "tag soft", href: `catalogo/?genero=${encodeURIComponent(g)}`, "data-link": true, text: t(`genre.${g}`) })),
+    isNew(p) ? el("span", { class: "tag new", text: t("badge.new") }) : null);
+
+  const shareBtn = el("button", { type: "button", class: "btn", onclick: async (e) => {
+    const url = new URL(portHref(p), BASE).href;
+    try {
+      if (navigator.share && isAndroid()) await navigator.share({ title: p.name, url });
+      else { await navigator.clipboard.writeText(url); e.currentTarget.querySelector("span").textContent = t("port.copied"); }
+    } catch (err) { /* cancelled */ }
+  } }, svg(ICON.link), el("span", { text: t("port.share") }));
+
+  const actions = el("div", { class: "cta" },
+    el("a", { class: "btn primary download-link", href: downloadUrl }, svg(ICON.download), el("span", { text: t("port.getApp") })),
+    isAndroid() ? el("a", { class: "btn", href: `recompa://port/${encodeURIComponent(p.id)}` }, svg(ICON.open), el("span", { text: t("port.openApp") })) : null,
+    shareBtn);
+
+  const stats = [];
+  if (p.downloads) stats.push(t("port.downloads", { n: formatNumber(p.downloads) }));
+  if (p.added_at) stats.push(t("port.added", { date: formatDate(p.added_at) }));
+
+  const head = el("section", { class: "port-head" },
+    coverImage(p, "cover big"),
+    el("div", { class: "port-info" },
+      tags,
+      el("h1", { text: p.name }),
+      p.game && p.game !== p.name ? el("p", { class: "game", text: p.game }) : null,
+      el("p", { class: "lead", text: description(p) }),
+      actions,
+      stats.length ? el("p", { class: "meta", text: stats.join(" · ") }) : null));
+
+  const forks = el("section", { class: "block" },
+    el("h2", { text: t("port.versions") }),
+    p.forks.length > 1 ? el("p", { class: "muted", text: t("port.versions.d") }) : null,
+    el("div", { class: "forks" }, p.forks.filter((f) => f.release).map((f) => forkCard(p, f))));
+
+  const files = el("section", { class: "block", id: "archivos" },
+    el("h2", { text: t("port.files") }),
+    p.assets?.length ? el("div", { class: "assets" }, p.assets.map((a) => assetCard(p, a)))
+      : Array.isArray(p.assets) ? el("p", { class: "muted", text: t("port.files.nothing") })
+      : el("p", { class: "muted" }, t("port.files.none"), " ", el("a", { href: `https://github.com/${(p.forks.find((f) => f.release) || p.forks[0]).repo}#readme`, rel: "noopener", text: (p.forks.find((f) => f.release) || p.forks[0]).repo })));
+
+  const req = p.requirements || {};
+  const reqs = el("section", { class: "block side" },
+    el("h2", { text: t("port.reqs") }),
+    el("ul", { class: "plain" },
+      req.min_sdk ? el("li", { text: t("port.req.android", { v: ANDROID[req.min_sdk] || `API ${req.min_sdk}` }) }) : null,
+      req.abi?.length ? el("li", { text: t("port.req.abi", { abi: req.abi.join(", ") }) }) : null,
+      req.vulkan ? el("li", { text: t("port.req.vulkan") }) : null));
+
+  const s = reportTotals(p.reports);
+  const devices = [...(p.reports || [])].sort((a, b) => (b.great + b.playable + b.broken) - (a.great + a.playable + a.broken)).slice(0, 12);
+  const reports = el("section", { class: "block side" },
+    el("h2", { text: t("port.reports") }),
+    s.total
+      ? [el("p", { class: "muted", text: s.total === 1 ? t("port.reports.summary1") : t("port.reports.summary", { n: s.total }) }),
+        reportBar(s), reportLegend(s),
+        el("table", { class: "devices" },
+          el("thead", {}, el("tr", {}, el("th", { text: t("port.device") }), el("th", { title: t("report.great"), class: "great" }, el("i")), el("th", { title: t("report.playable"), class: "playable" }, el("i")), el("th", { title: t("report.broken"), class: "broken" }, el("i")))),
+          el("tbody", {}, devices.map((d) => el("tr", {}, el("td", { text: d.device }), el("td", { text: d.great }), el("td", { text: d.playable }), el("td", { text: d.broken })))))]
+      : el("p", { class: "muted", text: t("port.reports.none") }));
+
+  const links = el("section", { class: "block side" },
+    el("ul", { class: "plain links" },
+      p.upstream ? el("li", {}, el("a", { href: p.upstream, rel: "noopener" }, svg(ICON.open), t("port.upstream"))) : null));
+
+  const related = sorted(ports.filter((x) => x.original_platform === p.original_platform && x !== p), "downloads").slice(0, 18);
+
+  box.replaceChildren(
+    backdrop,
+    el("div", { class: "port-page" },
+      el("a", { class: "back", href: "catalogo/", "data-link": true, onclick: (e) => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); e.stopPropagation(); history.back(); } } }, svg(ICON.left), t("port.back")),
+      head,
+      el("div", { class: "port-grid" },
+        el("div", { class: "main-col" }, forks, files, gallery(p)),
+        el("aside", { class: "side-col" }, reqs, reports, p.upstream ? links : null)),
+      related.length ? shelf(t("port.related", { p: platformName(p.original_platform) }), related, `catalogo/?plataforma=${encodeURIComponent(p.original_platform)}`) : null));
+}
+
+// ---------------------------------------------------------------- ROM checker
+
+/** SHA-1 that takes the data in pieces, so files of any size are hashed without loading them whole. */
+class Sha1 {
+  constructor() {
+    this.h = new Uint32Array([0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0]);
+    this.block = new Uint8Array(64);
+    this.used = 0;
+    this.length = 0;
+    this.w = new Uint32Array(80);
+  }
+  update(data) {
+    let i = 0;
+    this.length += data.length;
+    if (this.used) {
+      const take = Math.min(64 - this.used, data.length);
+      this.block.set(data.subarray(0, take), this.used);
+      this.used += take; i = take;
+      if (this.used < 64) return;
+      this.compress(this.block, 0); this.used = 0;
+    }
+    for (; i + 64 <= data.length; i += 64) this.compress(data, i);
+    if (i < data.length) { this.block.set(data.subarray(i), 0); this.used = data.length - i; }
+  }
+  compress(b, o) {
+    const w = this.w;
+    for (let j = 0; j < 16; j++) w[j] = (b[o + j * 4] << 24) | (b[o + j * 4 + 1] << 16) | (b[o + j * 4 + 2] << 8) | b[o + j * 4 + 3];
+    for (let j = 16; j < 80; j++) { const x = w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16]; w[j] = (x << 1) | (x >>> 31); }
+    let [a, bb, c, d, e] = this.h;
+    for (let j = 0; j < 80; j++) {
+      let f, k;
+      if (j < 20) { f = (bb & c) | (~bb & d); k = 0x5A827999; }
+      else if (j < 40) { f = bb ^ c ^ d; k = 0x6ED9EBA1; }
+      else if (j < 60) { f = (bb & c) | (bb & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = bb ^ c ^ d; k = 0xCA62C1D6; }
+      const tmp = (((a << 5) | (a >>> 27)) + f + e + k + w[j]) >>> 0;
+      e = d; d = c; c = (bb << 30) | (bb >>> 2); bb = a; a = tmp;
+    }
+    this.h[0] += a; this.h[1] += bb; this.h[2] += c; this.h[3] += d; this.h[4] += e;
+  }
+  hex() {
+    const bits = this.length * 8;
+    const pad = new Uint8Array(((this.used < 56 ? 56 : 120) - this.used) + 8);
+    pad[0] = 0x80;
+    const view = new DataView(pad.buffer);
+    view.setUint32(pad.length - 8, Math.floor(bits / 0x100000000));
+    view.setUint32(pad.length - 4, bits >>> 0);
+    const length = this.length;
+    this.update(pad);
+    this.length = length;
+    return [...this.h].map((x) => x.toString(16).padStart(8, "0")).join("");
+  }
+}
+
+const N64_MAGIC = { z64: [0x80, 0x37, 0x12, 0x40], v64: [0x37, 0x80, 0x40, 0x12], n64: [0x40, 0x12, 0x37, 0x80] };
+
+/** Hashes a stream three ways at once: as is, as .z64 (for .v64/.n64 ROMs), and without a SNES copier header. */
+async function hashStream(stream, size, onProgress) {
+  const raw = new Sha1();
+  let format = null;
+  let swapped = null;
+  let carry = new Uint8Array(0);
+  const stripped = size % 1024 === 512 ? new Sha1() : null;
+  let offset = 0;
+  const reader = stream.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (offset === 0 && value.length >= 4) {
+      const head = [...value.subarray(0, 4)];
+      format = Object.keys(N64_MAGIC).find((k) => N64_MAGIC[k].every((b, i) => b === head[i])) || null;
+      if (format === "v64" || format === "n64") swapped = new Sha1();
+    }
+    raw.update(value);
+    if (stripped) {
+      const skip = Math.max(0, 512 - offset);
+      if (skip < value.length) stripped.update(value.subarray(skip));
+    }
+    if (swapped) {
+      const data = new Uint8Array(carry.length + value.length);
+      data.set(carry); data.set(value, carry.length);
+      const whole = data.length - (data.length % 4);
+      const out = new Uint8Array(whole);
+      for (let i = 0; i < whole; i += 4) {
+        if (format === "v64") { out[i] = data[i + 1]; out[i + 1] = data[i]; out[i + 2] = data[i + 3]; out[i + 3] = data[i + 2]; }
+        else { out[i] = data[i + 3]; out[i + 1] = data[i + 2]; out[i + 2] = data[i + 1]; out[i + 3] = data[i]; }
+      }
+      swapped.update(out);
+      carry = data.slice(whole);
+    }
+    offset += value.length;
+    onProgress?.(offset);
+  }
+  return { raw: raw.hex(), swapped: swapped?.hex() || null, stripped: stripped?.hex() || null, format };
+}
+
+/** The files inside a ZIP (no ZIP64), read from its central directory. */
+async function zipEntries(file) {
+  const tailSize = Math.min(file.size, 65557);
+  const tail = new DataView(await file.slice(file.size - tailSize).arrayBuffer());
+  let eocd = -1;
+  for (let i = tailSize - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("zip");
+  const count = tail.getUint16(eocd + 10, true);
+  const cdSize = tail.getUint32(eocd + 12, true);
+  const cdOffset = tail.getUint32(eocd + 16, true);
+  if (cdOffset === 0xFFFFFFFF) throw new Error("zip64");
+  const cd = new DataView(await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer());
+  const entries = [];
+  let p = 0;
+  for (let n = 0; n < count && p + 46 <= cd.byteLength; n++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) break;
+    const method = cd.getUint16(p + 10, true);
+    const compressed = cd.getUint32(p + 20, true);
+    const size = cd.getUint32(p + 24, true);
+    const nameLen = cd.getUint16(p + 28, true);
+    const extraLen = cd.getUint16(p + 30, true);
+    const commentLen = cd.getUint16(p + 32, true);
+    const local = cd.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nameLen));
+    if (!name.endsWith("/") && !name.startsWith("__MACOSX/") && (method === 0 || method === 8)) entries.push({ name, method, compressed, size, local });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return entries;
+}
+
+async function zipStream(file, entry) {
+  const head = new DataView(await file.slice(entry.local, entry.local + 30).arrayBuffer());
+  const start = entry.local + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+  const data = file.slice(start, start + entry.compressed).stream();
+  return entry.method === 8 ? data.pipeThrough(new DecompressionStream("deflate-raw")) : data;
+}
+
+/** sha1 -> what accepts it: [{ port, asset, version }]. */
+function acceptedHashes() {
+  const map = new Map();
+  for (const p of ports) {
+    for (const a of p.assets || []) {
+      const text = assetText(p, a);
+      (a.accepted || []).forEach((v, i) => {
+        const key = v.sha1.toLowerCase();
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push({ port: p, asset: a, label: text.label, version: text.accepted[i].label, format: v.format });
+      });
+    }
+  }
+  return map;
+}
+
+let checkWired = false;
+function renderCheck() {
+  const result = document.getElementById("check-result");
+  const params = new URLSearchParams(location.search);
+  const target = byId.get(params.get("port") || "");
+  const targetAsset = target?.assets?.find((a) => a.id === params.get("archivo")) || target?.assets?.[0];
+  if (!checkWired) {
+    checkWired = true;
+    const input = document.getElementById("rom-file");
+    const drop = document.getElementById("drop");
+    input.addEventListener("change", () => { if (input.files[0]) checkFile(input.files[0]); input.value = ""; });
+    ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", (e) => { const f = e.dataTransfer?.files?.[0]; if (f) checkFile(f); });
+  }
+  if (!result.dataset.busy && !result.dataset.done) {
+    result.replaceChildren(target && targetAsset
+      ? el("p", { class: "for" }, svg(ICON.check), t("check.for", { label: `${assetText(target, targetAsset).label} · ${target.name}` }))
+      : "");
+  }
+}
+
+async function checkFile(file) {
+  const result = document.getElementById("check-result");
+  result.dataset.busy = "1";
+  delete result.dataset.done;
+  const status = el("p", { class: "status", text: t("check.reading", { name: file.name }) });
+  const progress = el("progress", { max: 100, value: 0 });
+  result.replaceChildren(status, progress);
+  try {
+    while (!index) await new Promise((r) => setTimeout(r, 200));
+    if (!catalogReady()) throw new Error("catalog");
+    const map = acceptedHashes();
+    let candidates = [{ name: file.name, size: file.size, open: async () => file.stream(), zipped: false }];
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04) {
+      let entries;
+      try { entries = await zipEntries(file); } catch (e) { throw new Error("zip"); }
+      if (!entries.length || typeof DecompressionStream === "undefined") throw new Error("zip");
+      candidates = entries.slice(0, 8).map((en) => ({ name: en.name, size: en.size, open: () => zipStream(file, en), zipped: true }));
+    }
+    const found = [];
+    const notes = [];
+    const total = candidates.reduce((s, c) => s + c.size, 0) || 1;
+    let before = 0;
+    for (const c of candidates) {
+      status.textContent = t("check.hashing");
+      const h = await hashStream(await c.open(), c.size, (n) => { progress.value = Math.min(100, ((before + n) / total) * 100); });
+      before += c.size;
+      const add = (sha, check, note) => {
+        for (const m of map.get(sha) || []) {
+          if (c.zipped && !m.asset.zip_ok) continue;
+          if (check && !check(m)) continue;
+          if (!found.some((x) => x.port === m.port && x.asset === m.asset)) found.push({ ...m, file: c.name, sha });
+          if (note && !notes.includes(note)) notes.push(note);
+          if (c.zipped) { const z = t("check.zip", { name: c.name }); if (!notes.includes(z)) notes.push(z); }
+        }
+      };
+      add(h.raw);
+      if (h.swapped) add(h.swapped, (m) => (m.asset.convert_from || []).includes(h.format), t("check.converted", { from: `.${h.format}` }));
+      if (h.stripped) add(h.stripped, (m) => m.asset.strip_copier_header, t("check.header"));
+      if (!found.length && candidates.length === 1) notes.push(`SHA-1: ${h.swapped || h.raw}`);
+    }
+    result.dataset.done = "1";
+    const again = el("label", { class: "btn small", for: "rom-file" }, t("check.another"));
+    if (found.length) {
+      result.replaceChildren(el("div", { class: "verdict ok" },
+        el("h2", { text: t("check.match") }),
+        el("p", { text: t("check.match.d") }),
+        el("ul", { class: "matches" }, found.map((m) => el("li", {},
+          coverImage(m.port, "cover tiny"),
+          el("div", {},
+            el("a", { href: portHref(m.port), "data-link": true, text: m.port.name }),
+            el("span", { text: `${m.label} · ${t("check.version", { label: m.version })}` }))))),
+        notes.map((n) => el("p", { class: "muted", text: n })),
+        again));
+    } else {
+      result.replaceChildren(el("div", { class: "verdict bad" },
+        el("h2", { text: t("check.nomatch") }),
+        el("p", { text: t("check.nomatch.d") }),
+        notes.map((n) => el("p", { class: "muted mono", text: n })),
+        again));
+    }
+  } catch (e) {
+    result.dataset.done = "1";
+    result.replaceChildren(el("div", { class: "verdict bad" }, el("p", { text: e.message === "zip" || e.message === "zip64" ? t("check.zip.error") : e.message === "catalog" ? t("catalog.error") : t("check.error") })));
+  } finally {
+    delete result.dataset.busy;
+  }
+}
+
+// ---------------------------------------------------------------- suggest a port
+
+const REPO_RE = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?(?:[/?#].*)?$/i;
+const SHORT_RE = /^([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)$/;
+function repoOf(text) {
+  const m = REPO_RE.exec(text.trim()) || SHORT_RE.exec(text.trim());
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+function catalogPortFor(repo) {
+  const r = repo.toLowerCase();
+  return ports.find((p) => p.forks.some((f) => f.repo.toLowerCase() === r));
+}
+
+let suggestWired = false;
+let previewFor = "";
+const repoInfo = new Map();
+function renderSuggest() {
+  if (suggestWired) { updatePreview(); return; }
+  suggestWired = true;
+  const form = document.getElementById("suggest-form");
+  const repoInput = document.getElementById("sg-repo");
+  const game = document.getElementById("sg-game");
+  let timer;
+  repoInput.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(updatePreview, 450); });
+  game.addEventListener("input", () => updatePreview());
+  form.addEventListener("submit", sendSuggestion);
+  updatePreview();
+}
+
+async function fetchRepoInfo(repo) {
+  if (repoInfo.has(repo)) return repoInfo.get(repo);
+  const info = { repo };
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}`);
+    if (res.status === 404) info.missing = true;
+    else if (res.ok) {
+      const data = await res.json();
+      Object.assign(info, { name: data.full_name, description: data.description, stars: data.stargazers_count, avatar: data.owner?.avatar_url });
+      const rel = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
+      if (rel.status === 404) info.release = "none";
+      else if (rel.ok) {
+        const r = await rel.json();
+        info.release = (r.assets || []).some((a) => /\.(apk|zip)$/i.test(a.name)) ? "apk" : "noapk";
+        info.tag = r.tag_name;
+      }
+    }
+  } catch (e) { /* offline or rate limited: the preview just says less */ }
+  repoInfo.set(repo, info);
+  return info;
+}
+
+async function updatePreview() {
+  const box = document.getElementById("sg-preview");
+  const text = document.getElementById("sg-repo").value;
+  const game = document.getElementById("sg-game").value.trim();
+  const repo = repoOf(text);
+  const card = (cover, title, sub, extra) => el("div", { class: "preview-card" },
+    el("div", { class: "port" }, el("div", { class: "cover" }, cover), el("div", { class: "name", text: title }), el("div", { class: "plat", text: sub })),
+    el("div", { class: "preview-info" }, extra));
+  if (!repo) {
+    box.replaceChildren(card(el("span", { text: game || "?" }), game || "—", "", el("p", { class: "muted", text: text.trim() ? t("suggest.bad") : t("suggest.preview.empty") })));
+    return;
+  }
+  const existing = catalogReady() ? catalogPortFor(repo) : null;
+  if (existing) {
+    box.replaceChildren(el("div", { class: "preview-card" }, portCard(existing),
+      el("div", { class: "preview-info" }, el("p", { text: t("suggest.exists") }), el("a", { href: portHref(existing), "data-link": true, text: existing.name }))));
+    return;
+  }
+  previewFor = repo;
+  if (!repoInfo.has(repo)) box.replaceChildren(card(el("span", { text: game || repo }), game || repo, repo, el("p", { class: "muted", text: t("suggest.preview.loading") })));
+  const info = await fetchRepoInfo(repo);
+  if (previewFor !== repo) return;
+  if (info.missing) {
+    box.replaceChildren(card(el("span", { text: game || repo }), game || repo, repo, el("p", { class: "warn", text: t("suggest.preview.missing") })));
+    return;
+  }
+  const cover = info.avatar ? el("img", { src: info.avatar, alt: "" }) : el("span", { text: game || repo });
+  const releaseText = info.release === "apk" ? t("suggest.preview.apk", { tag: info.tag })
+    : info.release === "noapk" ? t("suggest.preview.noapk")
+      : info.release === "none" ? t("suggest.preview.norelease") : t("suggest.preview.unknown");
+  box.replaceChildren(card(cover, game || info.name || repo, info.name || repo,
+    [el("a", { class: "repo", href: `https://github.com/${repo}`, rel: "noopener" }, svg(ICON.github), info.name || repo),
+      info.description ? el("p", { text: info.description }) : null,
+      info.stars != null ? el("p", { class: "muted", text: t("suggest.preview.stars", { n: formatNumber(info.stars) }) }) : null,
+      el("p", { class: info.release === "apk" ? "ok" : "warn", text: releaseText })]));
+}
+
+function githubSuggestionUrl(repo, game, notes) {
+  const q = new URLSearchParams({ template: "port.yml", title: `[port] ${game || repo}`, repo: `https://github.com/${repo}`, game, notes });
+  return `https://github.com/${REPO}/issues/new?${q}`;
+}
+
+async function sendSuggestion(e) {
+  e.preventDefault();
+  const msg = document.getElementById("sg-msg");
+  const button = document.getElementById("sg-send");
+  const repo = repoOf(document.getElementById("sg-repo").value);
+  const game = document.getElementById("sg-game").value.trim();
+  const notes = document.getElementById("sg-notes").value.trim();
+  msg.className = "form-msg";
+  if (!repo) { msg.textContent = t("suggest.bad"); msg.classList.add("warn"); return; }
+  const existing = catalogReady() ? catalogPortFor(repo) : null;
+  if (existing) {
+    msg.replaceChildren(t("suggest.exists"), " ", el("a", { href: portHref(existing), "data-link": true, text: existing.name }));
+    return;
+  }
+  button.disabled = true;
+  msg.textContent = t("suggest.sending");
+  const fallback = () => el("a", { href: githubSuggestionUrl(repo, game, notes), rel: "noopener", text: t("suggest.err.github") });
+  try {
+    const res = await fetch(`${(index && index.feedback_url) || FEEDBACK_URL}/suggestion`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ repo: `https://github.com/${repo}`, game, notes, app: "web" }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      msg.classList.add("ok");
+      msg.replaceChildren(t("suggest.sent"), " ", data.url ? el("a", { href: data.url, rel: "noopener", text: t("suggest.sent.link") }) : "");
+      document.getElementById("suggest-form").reset();
+      updatePreview();
+    } else if (res.status === 422) {
+      msg.classList.add("warn");
+      msg.textContent = t("suggest.err.repo");
+    } else if (res.status === 429) {
+      msg.classList.add("warn");
+      msg.textContent = t("suggest.err.many");
+    } else {
+      throw new Error(String(res.status));
+    }
+  } catch (err) {
+    msg.classList.add("warn");
+    msg.replaceChildren(t("suggest.err.other"), " ", fallback());
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------- start
+
+setupLang();
+setupRouter();
+setupSearch();
+render();
+loadRelease();
+useCountedDownload();
+loadCatalog();
