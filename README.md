@@ -109,19 +109,6 @@ Only stable versions are published. See [RELEASING.md](RELEASING.md) for how the
 - **A port missing from the catalog:** use **Suggest a port** in the library, or open a [port suggestion](https://github.com/kalasyan/recompa/issues/new?template=port.yml).
 - **Problems with Recompa itself:** open an [issue](https://github.com/kalasyan/recompa/issues).
 
-## 👩‍💻 Development
-
-Requirements: JDK 17 and the Android SDK.
-
-```bash
-./gradlew :core:test          # logic tests
-./gradlew :app:assembleDebug  # debug APK
-```
-
-The port catalog is managed in a private repository and published at <https://recompa.app/index.json>.
-
-The download website lives in `site/` and is published next to the catalog on GitHub Pages (`python site/build.py OUT_DIR` builds it; needs Pillow).
-
 ## 🤖 Use of AI
 
 This project was built with the help of AI tools (Claude, by Anthropic) for research, design and part of the code.
