@@ -24,6 +24,7 @@
     <string name="fork_recommended">Recomendado</string>
     <string name="fork_official">Oficial</string>
     <string name="fork_tested_on">Testado em %1$s</string>
+    <string name="dual_screen">Tela dupla</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Abrir o repositório no navegador</string>
     <string name="files_disclaimer">O Recompa não inclui nem baixa jogos. Você precisa da sua própria cópia legítima.</string>
@@ -118,6 +119,7 @@
     <string name="welcome_start">Começar</string>
     <string name="welcome_later">Agora não</string>
     <string name="filter_favorites">Favoritos</string>
+    <string name="filter_dual_screen">Tela dupla</string>
     <string name="update_all">Atualizar %1$d</string>
     <string name="updating_all">Atualizando…</string>
     <string name="search">Buscar</string>

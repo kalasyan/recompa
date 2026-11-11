@@ -63,7 +63,7 @@ internal class LibraryUi(
     val favorites: Set<String>,
     val newIds: Set<String>,
     val filter: Filter,
-    /** The filters on offer: New is left out when the catalog has no dates. */
+    /** The filters on offer: New and Dual screen are left out when no port has them (see availableFilters). */
     val filters: List<Filter>,
     /** How many ports of the whole catalog each filter has. */
     val filterCounts: Map<Filter, Int>,
@@ -126,12 +126,13 @@ internal fun LibraryUi.badge(item: PortItem): Pair<String, Color>? {
     }
 }
 
-/** Platform, type, first genre and whether the port runs here, in one line. */
+/** Platform, type, first genre, dual screen and whether the port runs here, in one line. */
 @Composable
 internal fun portFacts(item: PortItem): String = listOfNotNull(
     platformName(item.port.originalPlatform),
     typeName(item.port.type),
     item.port.genres.firstOrNull()?.let { genreName(it) },
+    if (item.port.dualScreen) stringResource(R.string.dual_screen) else null,
     when {
         item.port.recommendedFork == null -> stringResource(R.string.no_release)
         !item.compatible -> stringResource(R.string.not_compatible)

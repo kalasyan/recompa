@@ -120,6 +120,7 @@ internal enum class Filter(val label: Int) {
     COMPATIBLE(R.string.filter_compatible),
     INSTALLED(R.string.filter_installed),
     FAVORITES(R.string.filter_favorites),
+    DUAL_SCREEN(R.string.filter_dual_screen),
 }
 
 @Composable
@@ -222,6 +223,7 @@ private fun Library(
             Filter.COMPATIBLE -> item.compatible && item.port.recommendedFork != null
             Filter.INSTALLED -> statuses[item.port.id] != PortStatus.NotInstalled
             Filter.FAVORITES -> item.port.id in favorites
+            Filter.DUAL_SCREEN -> item.port.dualScreen
         }
     }
     // Compatible ports first, then the chosen order (the sort is stable).
@@ -267,7 +269,8 @@ private fun Library(
             runCatching { focusTarget.requestFocus() }
         }
     }
-    val filters = Filter.entries.filter { newIds.isNotEmpty() || it != Filter.NEW }
+    val hasDual = remember(state.items) { state.items.any { it.port.dualScreen } }
+    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual)
 
     val ui = LibraryUi(
         items = visible,
@@ -347,8 +350,8 @@ private fun Library(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key.nativeKeyCode) {
-                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> filter = filter.cycle(-1, newIds.isNotEmpty())
-                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> filter = filter.cycle(1, newIds.isNotEmpty())
+                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> filter = filter.cycle(-1, filters)
+                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> filter = filter.cycle(1, filters)
                 AndroidKeyEvent.KEYCODE_BUTTON_L2, AndroidKeyEvent.KEYCODE_BUTTON_R2 -> {
                     val options = listOf(null) + platforms.map { it.first }
                     val step = if (event.key.nativeKeyCode == AndroidKeyEvent.KEYCODE_BUTTON_L2) -1 else 1
@@ -427,7 +430,7 @@ private fun ClassicLibrary(ui: LibraryUi) {
         Column(Modifier.fillMaxSize()) {
             TopBar(
                 ui.filter,
-                hasNew = ui.newIds.isNotEmpty(),
+                filters = ui.filters,
                 onFilter = ui.onFilter,
                 offline = ui.offline,
                 onDiagnostics = ui.onDiagnostics,
@@ -486,16 +489,24 @@ private fun ClassicLibrary(ui: LibraryUi) {
     }
 }
 
-/** The next filter in [step]'s direction; New is left out when the catalog has no dates. */
-internal fun Filter.cycle(step: Int, hasNew: Boolean): Filter {
-    val options = Filter.entries.filter { hasNew || it != Filter.NEW }
+/**
+ * The filters on offer: New is left out when the catalog has no dates, and Dual screen when no
+ * port says it uses a second screen (catalogs older than the field, or none marked yet).
+ */
+internal fun availableFilters(hasNew: Boolean, hasDual: Boolean): List<Filter> = Filter.entries.filter {
+    (hasNew || it != Filter.NEW) && (hasDual || it != Filter.DUAL_SCREEN)
+}
+
+/** The next filter of [options] in [step]'s direction. */
+internal fun Filter.cycle(step: Int, options: List<Filter>): Filter {
+    if (options.isEmpty()) return this
     return options[(options.indexOf(this) + step).mod(options.size)]
 }
 
 @Composable
 private fun TopBar(
     filter: Filter?,
-    hasNew: Boolean = false,
+    filters: List<Filter> = emptyList(),
     onFilter: (Filter) -> Unit,
     offline: Boolean,
     onDiagnostics: () -> Unit,
@@ -516,7 +527,7 @@ private fun TopBar(
             modifier = modifier.horizontalScroll(rememberScrollState()),
         ) {
             filter?.let { current ->
-                Filter.entries.filter { hasNew || it != Filter.NEW }.forEach { option ->
+                filters.forEach { option ->
                     val reveal = remember { BringIntoViewRequester() }
                     if (option == current) LaunchedEffect(current) { reveal.bringIntoView() }
                     Chip(

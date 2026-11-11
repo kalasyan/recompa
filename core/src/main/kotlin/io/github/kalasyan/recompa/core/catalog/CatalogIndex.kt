@@ -59,6 +59,9 @@ data class Port(
 
     fun fork(repo: String?): Fork? = forks.firstOrNull { it.repo == repo }
 
+    /** Whether any version that can be installed uses a second screen on dual-screen handhelds. */
+    val dualScreen: Boolean get() = forks.any { it.dualScreen && it.release != null }
+
     /** This port with its texts in [language] when the catalog has them, in English otherwise. */
     fun localized(language: String): Port {
         val texts = i18n[language] ?: return this
@@ -104,6 +107,8 @@ data class Fork(
     @SerialName("signer_sha256") val signerSha256: String? = null,
     val verified: Boolean = false,
     @SerialName("tested_on") val testedOn: List<String> = emptyList(),
+    /** True when this version uses a second screen on dual-screen handhelds (AYN Thor...): a map, an inventory or a menu there. */
+    @SerialName("dual_screen") val dualScreen: Boolean = false,
     val release: Release? = null,
     /** Earlier releases that can still be installed, newest first. */
     val history: List<Release> = emptyList(),

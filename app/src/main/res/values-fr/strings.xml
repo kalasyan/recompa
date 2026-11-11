@@ -24,6 +24,7 @@
     <string name="fork_recommended">Recommandé</string>
     <string name="fork_official">Officiel</string>
     <string name="fork_tested_on">Testé sur %1$s</string>
+    <string name="dual_screen">Double écran</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Ouvrir le dépôt dans le navigateur</string>
     <string name="files_disclaimer">Recompa n\'inclut ni ne télécharge aucun jeu. Vous avez besoin de votre propre copie légitime.</string>
@@ -118,6 +119,7 @@
     <string name="welcome_start">Commencer</string>
     <string name="welcome_later">Pas maintenant</string>
     <string name="filter_favorites">Favoris</string>
+    <string name="filter_dual_screen">Double écran</string>
     <string name="update_all">Mettre à jour %1$d</string>
     <string name="updating_all">Mise à jour…</string>
     <string name="search">Rechercher</string>

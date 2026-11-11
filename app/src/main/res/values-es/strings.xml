@@ -24,6 +24,7 @@
     <string name="fork_recommended">Recomendada</string>
     <string name="fork_official">Oficial</string>
     <string name="fork_tested_on">Probado en %1$s</string>
+    <string name="dual_screen">Doble pantalla</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Abrir el repositorio en el navegador</string>
     <string name="files_disclaimer">Recompa no incluye ni descarga juegos. Necesitas tu propia copia legítima.</string>
@@ -118,6 +119,7 @@
     <string name="welcome_start">Empezar</string>
     <string name="welcome_later">Ahora no</string>
     <string name="filter_favorites">Favoritos</string>
+    <string name="filter_dual_screen">Doble pantalla</string>
     <string name="update_all">Actualizar %1$d</string>
     <string name="updating_all">Actualizando…</string>
     <string name="search">Buscar</string>

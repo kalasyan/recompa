@@ -56,6 +56,16 @@ class CatalogParserTest {
     }
 
     @Test
+    fun dualScreenCountsOnlyVersionsWithARelease() {
+        assertEquals(false, CatalogParser.parse(sample).ports.single().dualScreen)
+        val onOld = CatalogParser.parse(sample.replace("{\"repo\": \"a/old\",", "{\"repo\": \"a/old\", \"dual_screen\": true,"))
+        assertEquals(true, onOld.ports.single().forks.first().dualScreen)
+        assertEquals(false, onOld.ports.single().dualScreen)
+        val onNew = CatalogParser.parse(sample.replace("{\"repo\": \"izzy2lost/Starship\",", "{\"repo\": \"izzy2lost/Starship\", \"dual_screen\": true,"))
+        assertEquals(true, onNew.ports.single().dualScreen)
+    }
+
+    @Test
     fun recommendedForkSkipsForksWithoutRelease() {
         val port = CatalogParser.parse(sample).ports.single()
         assertEquals("izzy2lost/Starship", port.recommendedFork?.repo)

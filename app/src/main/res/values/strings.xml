@@ -25,6 +25,7 @@
     <string name="fork_recommended">Recommended</string>
     <string name="fork_official">Official</string>
     <string name="fork_tested_on">Tested on %1$s</string>
+    <string name="dual_screen">Dual screen</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Open the repository in the browser</string>
     <string name="files_disclaimer">Recompa does not include or download games. You need your own legitimate copy.</string>
@@ -119,6 +120,7 @@
     <string name="welcome_start">Get started</string>
     <string name="welcome_later">Not now</string>
     <string name="filter_favorites">Favorites</string>
+    <string name="filter_dual_screen">Dual screen</string>
     <string name="update_all">Update %1$d</string>
     <string name="updating_all">Updating…</string>
     <string name="search">Search</string>
