@@ -637,7 +637,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () ->
             unfocusedContainerColor = Panel,
             focusedBorderColor = Accent,
         ),
-        modifier = modifier.focusRequester(focus).freesSecondScreen(),
+        modifier = modifier.focusRequester(focus),
     )
 }
 

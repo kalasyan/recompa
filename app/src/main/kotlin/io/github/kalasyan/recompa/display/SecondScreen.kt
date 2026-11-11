@@ -100,22 +100,10 @@ class SecondScreen(private val context: Context, private val prefs: UserPrefs) {
         close()
     }
 
-    /** Text fields with focus ([hold]): the keyboard may be pinned to the other screen. */
-    private val holds = mutableSetOf<Any>()
-
-    /**
-     * Steps aside while [key] (a text field) has focus, so a keyboard shown on the other display
-     * isn't hidden behind the second screen, and comes back once no text field has focus.
-     */
-    fun hold(key: Any, on: Boolean) {
-        val changed = if (on) holds.add(key) else holds.remove(key)
-        if (changed) update()
-    }
-
     /** Re-checks where the second screen belongs, as displays come, go or the library moves. */
     fun update() {
         val host = host ?: return
-        val target = if (prefs.secondScreen.value && holds.isEmpty()) otherDisplay(host) else null
+        val target = if (prefs.secondScreen.value) otherDisplay(host) else null
         if (companionDisplay == target?.displayId) return
         close()
         if (target != null && start(host, target)) companionDisplay = target.displayId

@@ -76,7 +76,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
                     isError = problem != null,
                     supportingText = problem?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = game,
@@ -84,14 +84,14 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
                     singleLine = true,
                     label = { Text(stringResource(R.string.suggest_game)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text(stringResource(R.string.suggest_notes)) },
                     minLines = 2,
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 if (feedbackUrl == null) {
                     Text(

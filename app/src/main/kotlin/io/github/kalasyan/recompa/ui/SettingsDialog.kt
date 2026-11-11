@@ -321,7 +321,7 @@ private fun NightlyTokenDialog(saved: Boolean, onSave: (String?) -> Unit, onDism
                     label = { Text(stringResource(R.string.settings_nightly_token_field)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },

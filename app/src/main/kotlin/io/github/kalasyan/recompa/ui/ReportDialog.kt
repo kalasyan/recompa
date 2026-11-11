@@ -104,7 +104,7 @@ fun ReportDialog(
                     label = { Text(stringResource(R.string.report_device)) },
                     isError = tried && model.isBlank(),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = version,
@@ -112,7 +112,7 @@ fun ReportDialog(
                     singleLine = true,
                     label = { Text(stringResource(R.string.report_version)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = notes,
@@ -120,7 +120,7 @@ fun ReportDialog(
                     label = { Text(stringResource(R.string.report_notes)) },
                     placeholder = { Text(stringResource(R.string.report_notes_hint)) },
                     minLines = 2,
-                    modifier = Modifier.fillMaxWidth().freesSecondScreen(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 failure?.let { message ->
                     Text(message, color = MaterialTheme.colorScheme.error)
