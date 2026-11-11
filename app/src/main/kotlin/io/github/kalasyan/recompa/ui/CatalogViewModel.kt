@@ -93,12 +93,15 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * Fetches the reports as the feedback endpoint counts them now, so a report shows up in
-     * minutes instead of at the next catalog build. At most every 30 seconds unless [force].
+     * minutes instead of at the next catalog build. Every request to the endpoint counts toward
+     * its daily limit (shared by every player), so at most every [REPORTS_EVERY] ms when a port
+     * opens, and every [REPORTS_FORCED_EVERY] ms when the catalog loads ([force]).
      */
     fun refreshReports(force: Boolean = false) {
         val url = feedbackUrl() ?: return
         val now = System.currentTimeMillis()
-        if (!force && now - liveAt < 30_000) return
+        val every = if (force) REPORTS_FORCED_EVERY else REPORTS_EVERY
+        if (now - liveAt < every) return
         liveAt = now
         viewModelScope.launch {
             val fresh = FeedbackClient(url).reports() ?: return@launch
@@ -117,7 +120,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             forkFallback = port?.fork(fork)?.reports.orEmpty(),
         )
         // The endpoint caches its answer for a couple of minutes: don't overwrite this with it yet.
-        liveAt = System.currentTimeMillis() + 90_000
+        liveAt = System.currentTimeMillis()
         loaded?.let { _state.value = ready(it) }
     }
 
@@ -151,5 +154,12 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             feedbackUrl = feedbackUrl(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
         )
+    }
+
+    private companion object {
+        /** When a port opens: the endpoint's answer is only a few minutes newer than the catalog's. */
+        const val REPORTS_EVERY = 15 * 60_000L
+        /** When the catalog loads: the endpoint caches its answer for 2 minutes anyway. */
+        const val REPORTS_FORCED_EVERY = 2 * 60_000L
     }
 }

@@ -281,14 +281,27 @@ async function loadRelease() {
 }
 
 // Downloads through dl.recompa.app are counted (anonymously, by the feedback Worker).
-// The buttons keep their direct GitHub link until the Worker answers.
+// The buttons keep their direct GitHub link until the Worker answers. Every request to the
+// Worker counts toward its daily limit, so a browser asks at most every few hours, and
+// crawlers never do (they don't download anything).
 let downloadUrl = APK_URL;
+const COUNTED_URL = "https://dl.recompa.app/download?from=web";
+const COUNTED_CHECK = "recompa-dl-checked";
+const COUNTED_EVERY = 6 * 3600 * 1000;
 async function useCountedDownload() {
+  const use = () => {
+    downloadUrl = COUNTED_URL;
+    document.querySelectorAll(".download-link").forEach((a) => { a.href = downloadUrl; });
+  };
+  let checked = 0;
+  try { checked = Number(localStorage.getItem(COUNTED_CHECK)) || 0; } catch (e) { /* no storage */ }
+  if (Date.now() - checked < COUNTED_EVERY) return use();
+  if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)) return;
   try {
     const res = await fetch("https://dl.recompa.app/", { signal: AbortSignal.timeout(4000) });
     if (res.ok && (await res.json()).ok) {
-      downloadUrl = "https://dl.recompa.app/download?from=web";
-      document.querySelectorAll(".download-link").forEach((a) => { a.href = downloadUrl; });
+      try { localStorage.setItem(COUNTED_CHECK, String(Date.now())); } catch (e) { /* no storage */ }
+      use();
     }
   } catch (e) { /* not deployed yet, or blocked: GitHub's link works */ }
 }
