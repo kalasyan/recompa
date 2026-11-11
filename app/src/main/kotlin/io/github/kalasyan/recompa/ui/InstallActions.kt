@@ -350,7 +350,7 @@ private fun String.withSystemMessage(message: String?): String =
 internal fun errorText(error: InstallError): String = when (error) {
     InstallError.Network -> stringResource(R.string.error_download)
     InstallError.InvalidApk -> stringResource(R.string.error_invalid_apk)
-    InstallError.Aborted -> stringResource(R.string.error_aborted)
+    is InstallError.Aborted -> stringResource(R.string.error_aborted).withSystemMessage(error.message)
     InstallError.Storage -> stringResource(R.string.error_storage)
     is InstallError.NoSpace -> stringResource(
         if (error.onSdCard) R.string.error_no_space_sd else R.string.error_no_space,

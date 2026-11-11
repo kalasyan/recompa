@@ -8,6 +8,7 @@ import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.Release
@@ -67,7 +68,7 @@ sealed interface InstallError {
 
     /** The system refused the install, for example because of developer verification. */
     data class Blocked(val message: String?) : InstallError
-    data object Aborted : InstallError
+    data class Aborted(val message: String? = null) : InstallError
     data class Conflict(val message: String?) : InstallError
     data class Incompatible(val message: String?) : InstallError
 
@@ -524,11 +525,12 @@ class InstallManager(
     }
 
     internal fun onFailed(portId: String, status: Int, message: String?) {
+        Log.w(TAG, "Install of $portId failed: status $status, $message")
         synchronized(pending) { pending.remove(portId) }
         apkFile(dirOf(portId), portId).delete()
         DownloadService.cancelConfirm(context, portId)
         val error = when (status) {
-            PackageInstaller.STATUS_FAILURE_ABORTED -> InstallError.Aborted
+            PackageInstaller.STATUS_FAILURE_ABORTED -> InstallError.Aborted(message)
             PackageInstaller.STATUS_FAILURE_BLOCKED -> InstallError.Blocked(message)
             PackageInstaller.STATUS_FAILURE_CONFLICT -> InstallError.Conflict(message)
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> InstallError.Incompatible(message)
@@ -539,7 +541,7 @@ class InstallManager(
         // A port the user cancelled just goes back to idle. Recompa's own update says so instead,
         // since some phones report an update the user accepted as cancelled, and the banner then
         // offers the website download.
-        val idle = error == InstallError.Aborted && portId != SELF_ID
+        val idle = error is InstallError.Aborted && portId != SELF_ID
         setPhase(portId, if (idle) InstallPhase.Idle else InstallPhase.Failed(error))
         refresh()
     }
@@ -727,5 +729,6 @@ class InstallManager(
         /** Recompa's own update goes through this manager too (see AppUpdater.UPDATE_ID). */
         const val SELF_ID = "recompa"
         private const val RECOVERY_PREFS = "record_recovery"
+        const val TAG = "Recompa"
     }
 }
