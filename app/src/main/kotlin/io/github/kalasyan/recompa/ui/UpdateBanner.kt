@@ -1,5 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.update.AppRelease
 import io.github.kalasyan.recompa.data.AppUpdater
@@ -74,7 +77,17 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 is InstallPhase.Paused -> Text(stringResource(R.string.phase_paused))
                 InstallPhase.NeedsPermission -> Text(stringResource(R.string.needs_permission))
-                is InstallPhase.Failed -> Text(errorText(phase.error), color = MaterialTheme.colorScheme.error)
+                is InstallPhase.Failed -> {
+                    Text(errorText(phase.error), color = MaterialTheme.colorScheme.error)
+                    // Some phones refuse an app that updates itself; the browser hands the APK to
+                    // the system installer instead. Nightlies live in a private repo it can't open.
+                    if (!BuildConfig.DEBUG) {
+                        Text(stringResource(R.string.update_failed_hint), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = {
+                            context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkUrl)))
+                        }) { Text(stringResource(R.string.update_download_web)) }
+                    }
+                }
                 InstallPhase.Idle -> Unit
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

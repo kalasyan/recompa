@@ -536,7 +536,11 @@ class InstallManager(
             PackageInstaller.STATUS_FAILURE_STORAGE -> InstallError.Storage
             else -> InstallError.Other(message)
         }
-        setPhase(portId, if (error == InstallError.Aborted) InstallPhase.Idle else InstallPhase.Failed(error))
+        // A port the user cancelled just goes back to idle. Recompa's own update says so instead,
+        // since some phones report an update the user accepted as cancelled, and the banner then
+        // offers the website download.
+        val idle = error == InstallError.Aborted && portId != SELF_ID
+        setPhase(portId, if (idle) InstallPhase.Idle else InstallPhase.Failed(error))
         refresh()
     }
 

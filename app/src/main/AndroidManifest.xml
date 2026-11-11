@@ -82,6 +82,15 @@
             android:name=".install.DownloadActionReceiver"
             android:exported="false" />
 
+        <!-- Tells the user that Recompa was updated, since Android closes it to do so. -->
+        <receiver
+            android:name=".install.AppUpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".install.DownloadService"
             android:exported="false"

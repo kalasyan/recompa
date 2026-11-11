@@ -111,6 +111,10 @@
     <string name="update_available">Une nouvelle version de Recompa est disponible : %1$s</string>
     <string name="update_install">Mettre à jour</string>
     <string name="update_later">Plus tard</string>
+    <string name="update_download_web">Télécharger depuis le site</string>
+    <string name="update_failed_hint">Si elle ne s\'installe pas d\'ici, téléchargez-la depuis le site et ouvrez le fichier.</string>
+    <string name="update_done">Recompa a été mise à jour en %1$s</string>
+    <string name="update_done_text">Touchez pour l\'ouvrir.</string>
     <string name="update_notification_text">Ouvrez Recompa pour l\'installer.</string>
     <string name="welcome_title">Bienvenue dans Recompa</string>
     <string name="welcome_what">Recompa installe des ports natifs de jeux pour Android et les tient à jour. Il télécharge chaque port depuis la page de son auteur et vérifie sa signature avant de l\'installer.</string>

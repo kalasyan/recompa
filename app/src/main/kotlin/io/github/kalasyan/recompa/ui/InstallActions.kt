@@ -342,6 +342,10 @@ private fun Note(text: String) {
     )
 }
 
+/** Android's own words on why it refused, which help when Recompa's guess is not the cause. */
+private fun String.withSystemMessage(message: String?): String =
+    if (message.isNullOrBlank()) this else "$this\n($message)"
+
 @Composable
 internal fun errorText(error: InstallError): String = when (error) {
     InstallError.Network -> stringResource(R.string.error_download)
@@ -354,9 +358,9 @@ internal fun errorText(error: InstallError): String = when (error) {
         sizeText(error.available),
     )
     InstallError.Downgrade -> stringResource(R.string.error_downgrade)
-    is InstallError.Blocked -> stringResource(R.string.error_blocked)
-    is InstallError.Conflict -> stringResource(R.string.error_conflict)
-    is InstallError.Incompatible -> stringResource(R.string.error_incompatible)
+    is InstallError.Blocked -> stringResource(R.string.error_blocked).withSystemMessage(error.message)
+    is InstallError.Conflict -> stringResource(R.string.error_conflict).withSystemMessage(error.message)
+    is InstallError.Incompatible -> stringResource(R.string.error_incompatible).withSystemMessage(error.message)
     is InstallError.Other -> stringResource(R.string.error_other, error.message.orEmpty())
     is InstallError.Check -> when (val result = error.result) {
         ApkCheckResult.HashUnavailable -> stringResource(R.string.error_hash_unavailable)
