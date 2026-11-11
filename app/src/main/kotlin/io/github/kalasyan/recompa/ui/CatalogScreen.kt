@@ -438,7 +438,7 @@ private fun ClassicLibrary(ui: LibraryUi) {
                 onUpdateAll = ui.onUpdateAll,
             )
             ui.searchBar(Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.6f))
-            // The order sits beside the platforms: in the top bar it left no room for the filters.
+            // The order and the genre sit beside the platforms: in the top bar they left no room for the filters.
             // In portrait the order is just its icon: its name ("Actualizados recientemente") took
             // half the line from the platforms. Its menu and Settings still say which one it is.
             Row(
@@ -449,6 +449,7 @@ private fun ClassicLibrary(ui: LibraryUi) {
                     PlatformBar(ui.platforms, ui.platform, total = ui.listCount, onPlatform = ui.onPlatform)
                 }
                 SortButton(ui.sort, ui.onSort, iconOnly = portrait)
+                if (ui.genres.isNotEmpty() || ui.genre != null) GenreButton(ui, iconOnly = portrait)
             }
             if (side) {
                 Row(Modifier.weight(1f)) {
