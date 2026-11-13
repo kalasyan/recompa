@@ -57,6 +57,9 @@ data class Port(
     /** The version to suggest: the best rated by players, else the first one (see [ForkRanking]). */
     val recommendedFork: Fork? get() = ForkRanking.best(forks)
 
+    /** The files to ask the player for when they use [fork]: its own, else the port's. */
+    fun assetsFor(fork: Fork): List<Asset> = fork.assets.ifEmpty { assets }
+
     fun fork(repo: String?): Fork? = forks.firstOrNull { it.repo == repo }
 
     /** Whether any version that can be installed uses a second screen on dual-screen handhelds. */
@@ -118,6 +121,8 @@ data class Fork(
     val reports: List<DeviceReport> = emptyList(),
     /** How many times this version's APKs were downloaded from GitHub; null in older catalogs. */
     val downloads: Long? = null,
+    /** The files this version asks for when they differ from the port's own (a launcher that takes the game another way). */
+    val assets: List<Asset> = emptyList(),
 ) {
     fun blockedReason(tag: String?): BlockedRelease? = blocked.firstOrNull { it.tag == tag }
 

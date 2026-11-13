@@ -125,8 +125,9 @@ private fun Showcase(item: PortItem, open: Boolean) {
         PortBackdrop(port, Modifier.fillMaxSize())
         val screenshots = port.art?.screenshots.orEmpty()
         val side: (@Composable (Modifier) -> Unit) = { modifier ->
+            val assets = port.assetsFor(pickedFork(port))
             when {
-                open && port.assets.isNotEmpty() -> FilesHelp(port, modifier)
+                open && assets.isNotEmpty() -> FilesHelp(assets, modifier)
                 open && screenshots.isNotEmpty() -> Screenshots(screenshots, modifier)
                 else -> Reports(port, modifier)
             }
@@ -225,7 +226,7 @@ private fun Reports(port: Port, modifier: Modifier) {
 
 /** What the files the port needs are and where they go, while the player picks them on the main screen. */
 @Composable
-private fun FilesHelp(port: Port, modifier: Modifier) {
+private fun FilesHelp(assets: List<io.github.kalasyan.recompa.core.catalog.Asset>, modifier: Modifier) {
     Column(
         modifier
             .background(Panel, RoundedCornerShape(16.dp))
@@ -239,7 +240,7 @@ private fun FilesHelp(port: Port, modifier: Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        port.assets.forEach { asset ->
+        assets.forEach { asset ->
             Spacer(Modifier.height(4.dp))
             Text(asset.label, style = MaterialTheme.typography.titleSmall)
             asset.accepted.forEach { file ->

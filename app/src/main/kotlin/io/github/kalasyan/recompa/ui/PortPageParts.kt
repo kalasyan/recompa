@@ -36,7 +36,8 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         if (screenshots.isNotEmpty()) {
             add(PortTab(stringResource(R.string.section_gallery)) { ScreenshotRow(screenshots, port.game, height = galleryHeight) })
         }
-        if (port.assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files)) { AssetWizard(port) })
+        val assets = port.assetsFor(fork)
+        if (assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files)) { AssetWizard(port, assets) })
         add(
             PortTab(stringResource(R.string.section_requirements)) {
                 Text(stringResource(R.string.req_abi, port.requirements.abi.joinToString()))

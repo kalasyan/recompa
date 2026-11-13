@@ -49,14 +49,14 @@ private sealed interface AssetStep {
 
 /** Lets the user pick their own copy of each file a port needs, checks it and hands it to the port. */
 @Composable
-fun AssetWizard(port: Port) {
+fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
     val context = LocalContext.current
     val files = remember {
         val app = context.applicationContext as RecompaApplication
         AssetFiles(app) { port -> app.storage.baseDir(app.prefs.storageFor(port.id)) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        port.assets.forEach { AssetCard(port, it, files) }
+        assets.forEach { AssetCard(port, it, files) }
         Text(
             stringResource(R.string.files_disclaimer),
             style = MaterialTheme.typography.bodySmall,
