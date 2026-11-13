@@ -31,6 +31,17 @@ class CatalogParserTest {
     """.trimIndent()
 
     @Test
+    fun hidesRecompaItself() {
+        val withSelf = sample.replace(
+            "\"ports\": [{",
+            "\"ports\": [{\"id\": \"recompa-app\", \"name\": \"Recompa\", \"game\": \"Recompa\", " +
+                "\"original_platform\": \"other\", \"type\": \"source-port\", \"forks\": [], " +
+                "\"requirements\": {\"abi\": [], \"min_sdk\": 26}}, {",
+        )
+        assertEquals(listOf("starship"), CatalogParser.parse(withSelf).ports.map { it.id })
+    }
+
+    @Test
     fun parsesIndexAndIgnoresUnknownFields() {
         val port = CatalogParser.parse(sample).ports.single()
         assertEquals("Star Fox 64", port.game)

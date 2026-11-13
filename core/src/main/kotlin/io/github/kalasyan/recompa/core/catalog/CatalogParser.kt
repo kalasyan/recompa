@@ -7,6 +7,13 @@ object CatalogParser {
     /** Highest `schema_version` this build understands. */
     const val SUPPORTED_SCHEMA_VERSION = 1
 
+    /**
+     * Ids of catalog entries this build never shows. `recompa-app` is Recompa itself, listed
+     * only so that apps up to 0.4.2 (which find updates on GitHub alone) see it as an installed
+     * port with an update; newer builds update themselves from recompa.app's version.json.
+     */
+    val HIDDEN_PORT_IDS = setOf("recompa-app")
+
     private val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -25,7 +32,7 @@ object CatalogParser {
         if (index.schemaVersion > SUPPORTED_SCHEMA_VERSION) {
             throw UnsupportedCatalogException(index.schemaVersion)
         }
-        return index
+        return index.copy(ports = index.ports.filterNot { it.id in HIDDEN_PORT_IDS })
     }
 }
 
