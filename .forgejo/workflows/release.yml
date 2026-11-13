@@ -106,8 +106,9 @@ jobs:
           if [ -z "${GH_TOKEN:-}" ]; then echo "No GH_RELEASE_TOKEN; skipping GitHub."; exit 0; fi
           notes="docs/release-notes/$version.md"
           if [ -f "$notes" ]; then body=$(jq -Rs . < "$notes"); else body=null; fi
-          payload=$(jq -n --arg tag "v$version" --arg name "Recompa $version" \
-            --argjson body "$body" '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:false}')
+          payload=$(jq -n --arg tag "v$version" --arg name "Recompa $version" --arg sha "$GITHUB_SHA" \
+            --argjson body "$body" \
+            '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:false,target_commitish:$sha}')
           resp=$(curl -sS --max-time 30 -X POST -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/kalasyan/recompa/releases -d "$payload" || true)
