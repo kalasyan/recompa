@@ -20,16 +20,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v4
+      # Forgejo ignores GITHUB_* written to GITHUB_ENV: pass the number to
+      # Gradle here and keep it in a file for the upload step.
       - name: Test, lint and build
         run: |
-          echo "GITHUB_RUN_NUMBER=$((1000 + ${GITHUB_RUN_NUMBER:-0}))" >> "$GITHUB_ENV"
-          ./gradlew :core:test :app:lintDebug :app:assembleDebug
+          set -euo pipefail
+          n=$((1000 + ${GITHUB_RUN_NUMBER:-0}))
+          printf '%s' "$n" > "${RUNNER_TEMP:-/tmp}/nightly-number"
+          GITHUB_RUN_NUMBER="$n" ./gradlew :core:test :app:lintDebug :app:assembleDebug
       - name: Publish to R2 and keep the last five
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
-          n="$GITHUB_RUN_NUMBER"
+          n=$(cat "${RUNNER_TEMP:-/tmp}/nightly-number")
           apk=$(ls app/build/outputs/apk/debug/*.apk)
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
           size=$(wc -c < "$apk")
