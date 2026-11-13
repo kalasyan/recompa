@@ -1,0 +1,125 @@
+name: Release
+
+# Builds Recompa with the private release key, checks its signature, uploads it to
+# the recompa-files R2 bucket and, best effort, creates the GitHub release (old
+# versions of the app only look there). Run by hand with the version to publish.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, without the v (0.4.3 or 0.4.3-rc1)"
+        required: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decode the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RECOMPA_KEYSTORE_BASE64 }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::Missing RECOMPA_KEYSTORE_BASE64 secret; see RELEASING.md"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP:-/tmp}/release.jks"
+          echo "RECOMPA_KEYSTORE=${RUNNER_TEMP:-/tmp}/release.jks" >> "$GITHUB_ENV"
+          if [ -n "${INPUT_VERSION:-}" ]; then version="${INPUT_VERSION#v}"; else version="${GITHUB_REF_NAME#v}"; fi
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Version '$version' is not X.Y.Z or X.Y.Z-suffix"
+            exit 1
+          fi
+          echo "RECOMPA_VERSION=$version" >> "$GITHUB_ENV"
+          # versionCode above 0.4.2 (which was 5), growing with every run.
+          echo "GITHUB_RUN_NUMBER=$((1000 + ${GITHUB_RUN_NUMBER:-0}))" >> "$GITHUB_ENV"
+
+      - name: Test, lint and build the release APK
+        env:
+          RECOMPA_KEYSTORE_PASSWORD: ${{ secrets.RECOMPA_KEYSTORE_PASSWORD }}
+          RECOMPA_KEY_ALIAS: ${{ secrets.RECOMPA_KEY_ALIAS }}
+          RECOMPA_KEY_PASSWORD: ${{ secrets.RECOMPA_KEY_PASSWORD }}
+        run: ./gradlew :core:test :app:lintRelease :app:assembleRelease
+
+      - name: Check the signature and the versionCode
+        run: |
+          set -euo pipefail
+          apk=$(ls app/build/outputs/apk/release/*.apk)
+          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          certs=$("$build_tools/apksigner" verify --print-certs "$apk")
+          echo "$certs"
+          digest=$(echo "$certs" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr 'A-F' 'a-f' | tr -d ':')
+          if [ "$digest" != "ece8e1f6600132283a734b03dfe3880fe555561afe1b7e1d1a0adc7235204203" ]; then
+            echo "::error::The APK is not signed with the Recompa release key ($digest)"
+            exit 1
+          fi
+          version_code=$("$build_tools/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          if [ "${version_code:-0}" -le 5 ]; then
+            echo "::error::versionCode ${version_code:-?} is not above 0.4.2's 5"
+            exit 1
+          fi
+          echo "versionCode=$version_code"
+          cp "$apk" "recompa-$RECOMPA_VERSION.apk"
+
+      - name: Upload to R2 (versioned APK, then recompa.apk, then version.json)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          wrangler r2 object put "recompa-files/recompa-$RECOMPA_VERSION.apk" \
+            --file "recompa-$RECOMPA_VERSION.apk" \
+            --content-type application/vnd.android.package-archive --remote
+          # A pre-release (0.4.3-rc1) stops here: it must not become the stable download.
+          case "$RECOMPA_VERSION" in *-*) exit 0 ;; esac
+          cp "recompa-$RECOMPA_VERSION.apk" recompa.apk
+          bash tools/version-json.sh recompa.apk "$RECOMPA_VERSION" > version.json
+          wrangler r2 object put recompa-files/recompa.apk \
+            --file recompa.apk --content-type application/vnd.android.package-archive --remote
+          wrangler r2 object put recompa-files/version.json \
+            --file version.json --content-type application/json --cache-control "max-age=300" --remote
+
+      # Old app versions (up to 0.4.2) only check GitHub. The account is flagged, so
+      # this must never fail the release: R2 already has everything by now.
+      - name: Create the GitHub release (best effort)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+        run: |
+          set -uo pipefail
+          case "$RECOMPA_VERSION" in *-*) echo "Pre-release; skipping GitHub."; exit 0 ;; esac
+          if [ -z "${GH_TOKEN:-}" ]; then echo "No GH_RELEASE_TOKEN; skipping GitHub."; exit 0; fi
+          notes="docs/release-notes/$RECOMPA_VERSION.md"
+          if [ -f "$notes" ]; then body=$(jq -Rs . < "$notes"); else body=null; fi
+          payload=$(jq -n --arg tag "v$RECOMPA_VERSION" --arg name "Recompa $RECOMPA_VERSION" \
+            --argjson body "$body" '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:false}')
+          resp=$(curl -sS --max-time 30 -X POST -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/kalasyan/recompa/releases -d "$payload" || true)
+          upload=$(echo "$resp" | jq -r '.upload_url // empty' 2>/dev/null || true)
+          if [ -z "$upload" ]; then
+            echo "GitHub did not create the release: $(echo "$resp" | head -c 300)"
+            exit 0
+          fi
+          curl -sS --max-time 120 -X POST -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @recompa.apk "${upload%%\{*}?name=recompa.apk" > /dev/null || \
+            echo "Could not upload the APK to GitHub."
+          exit 0
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "${RUNNER_TEMP:-/tmp}/release.jks"

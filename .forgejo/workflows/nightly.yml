@@ -1,0 +1,56 @@
+name: Nightly
+
+# Every push to main builds a debug-signed APK and keeps the last five in the
+# private recompa-nightlies bucket (no public domain; the feedback Worker serves
+# them with a token). Not the stable download.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+      - name: Test, lint and build
+        run: |
+          echo "GITHUB_RUN_NUMBER=$((1000 + ${GITHUB_RUN_NUMBER:-0}))" >> "$GITHUB_ENV"
+          ./gradlew :core:test :app:lintDebug :app:assembleDebug
+      - name: Publish to R2 and keep the last five
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          n="$GITHUB_RUN_NUMBER"
+          apk=$(ls app/build/outputs/apk/debug/*.apk)
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          size=$(wc -c < "$apk")
+          wrangler r2 object put "recompa-nightlies/$n.apk" --file "$apk" \
+            --content-type application/vnd.android.package-archive --remote
+          index='[]'
+          if wrangler r2 object get recompa-nightlies/index.json --file /tmp/nightly-index.json --remote >/dev/null 2>&1; then
+            index=$(cat /tmp/nightly-index.json)
+          fi
+          new=$(jq -c --argjson n "$n" '. + [$n] | unique | sort | .[-5:]' <<< "$index")
+          for old in $(jq -r '.[]' <<< "$index"); do
+            if ! jq -e --argjson x "$old" 'index($x)' <<< "$new" >/dev/null; then
+              wrangler r2 object delete "recompa-nightlies/$old.apk" --remote || true
+            fi
+          done
+          printf '%s' "$new" > /tmp/nightly-index.json
+          wrangler r2 object put recompa-nightlies/index.json --file /tmp/nightly-index.json \
+            --content-type application/json --remote
+          jq -n --argjson n "$n" --arg sha "$sha" --argjson size "$size" \
+            --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{number:$n, version:"nightly-\($n)", apk:"\($n).apk", sha256:$sha, size:$size, built_at:$at}' \
+            > /tmp/latest.json
+          wrangler r2 object put recompa-nightlies/latest.json --file /tmp/latest.json \
+            --content-type application/json --remote
