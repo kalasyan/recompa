@@ -166,7 +166,6 @@
     <string name="reports_playable">Spielbar · %1$d</string>
     <string name="reports_broken">Läuft nicht · %1$d</string>
     <string name="reports_add">Berichten, wie er läuft</string>
-    <string name="reports_help">Öffnet ein GitHub-Formular, in dem Port und Gerät schon ausgefüllt sind. Du brauchst ein GitHub-Konto.</string>
     <string name="downloads_channel">Downloads</string>
     <string name="downloads_more">und %1$d weitere</string>
     <string name="confirm_channel">Ausstehende Installationen</string>
@@ -181,7 +180,7 @@
     <string name="suggest_url">GitHub-Repository</string>
     <string name="suggest_game">Spiel (optional)</string>
     <string name="suggest_notes">Anmerkungen (optional)</string>
-    <string name="suggest_github_note">GitHub öffnet sich mit dem schon ausgefüllten Vorschlag: Du musst ihn nur absenden. Du brauchst ein GitHub-Konto.</string>
+    <string name="suggest_web_note">Recompas Vorschlagsseite öffnet sich mit den Angaben im Browser.</string>
     <string name="suggest_send">Weiter auf GitHub</string>
     <string name="suggest_bad_url">Das sieht nicht nach einem GitHub-Repository aus. Nutze einen Link wie https://github.com/autor/repository.</string>
     <string name="suggest_already">Schon im Katalog: %1$s.</string>
@@ -204,7 +203,7 @@
     <string name="feedback_sending">Wird gesendet…</string>
     <string name="feedback_failed">Senden fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="feedback_too_many">Zu viele Meldungen von dieser Verbindung. Versuche es in einer Minute erneut.</string>
-    <string name="feedback_on_github">Stattdessen über GitHub senden</string>
+    <string name="feedback_retry">Erneut versuchen</string>
     <string name="settings_second_screen">Zweiten Bildschirm nutzen</string>
     <string name="settings_second_screen_help">Auf Geräten mit zwei Bildschirmen wie dem AYN Thor zeigt der andere Bildschirm den gewählten Port, deine Downloads und Hilfe zu seinen Dateien, und im Leerlauf Bilder aus dem Katalog.</string>
     <string name="second_screen_files_help">Wähle deine Kopie auf dem Hauptbildschirm. Recompa prüft, ob es eine dieser Versionen ist.</string>

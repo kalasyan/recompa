@@ -1,6 +1,5 @@
 package io.github.kalasyan.recompa.ui
 
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,8 +35,8 @@ import io.github.kalasyan.recompa.data.FeedbackResult
 import kotlinx.coroutines.launch
 
 /**
- * The catalog's feedback endpoint, or null when reports and suggestions still go through the
- * GitHub issue forms (the player needs an account there).
+ * The catalog's feedback endpoint, or null while the catalog has not loaded yet (the
+ * website then opens for reports and suggestions).
  */
 val LocalFeedbackUrl = staticCompositionLocalOf<String?> { null }
 
@@ -73,6 +72,25 @@ fun ReportDialog(
     var tried by rememberSaveable { mutableStateOf(false) }
     val sentText = stringResource(R.string.report_sent)
     val messages = feedbackMessages()
+
+    fun send() {
+        val picked = result ?: return
+        if (model.isBlank()) return
+        sending = true
+        failure = null
+        scope.launch {
+            val sent = FeedbackClient(feedbackUrl)
+                .sendReport(port.id, fork.repo, model.trim(), version.trim().ifEmpty { null }, picked, notes.trim())
+            sending = false
+            if (sent == FeedbackResult.Sent) {
+                onSent(picked, model.trim(), version.trim().ifEmpty { null })
+                Toast.makeText(context, sentText, Toast.LENGTH_LONG).show()
+                onDismiss()
+            } else {
+                failure = messages(sent)
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = { if (!sending) onDismiss() },
@@ -125,12 +143,9 @@ fun ReportDialog(
                 failure?.let { message ->
                     Text(message, color = MaterialTheme.colorScheme.error)
                     TextButton(
-                        onClick = {
-                            context.startSafely(Intent(Intent.ACTION_VIEW, reportUrl(port, fork, model.trim(), version.trim().ifEmpty { null })))
-                            onDismiss()
-                        },
+                        onClick = { send() },
                         modifier = Modifier.focusRing(),
-                    ) { Text(stringResource(R.string.feedback_on_github)) }
+                    ) { Text(stringResource(R.string.feedback_retry)) }
                 }
             }
         },
@@ -139,22 +154,7 @@ fun ReportDialog(
                 enabled = !sending,
                 onClick = {
                     tried = true
-                    val picked = result ?: return@TextButton
-                    if (model.isBlank()) return@TextButton
-                    sending = true
-                    failure = null
-                    scope.launch {
-                        val sent = FeedbackClient(feedbackUrl)
-                            .sendReport(port.id, fork.repo, model.trim(), version.trim().ifEmpty { null }, picked, notes.trim())
-                        sending = false
-                        if (sent == FeedbackResult.Sent) {
-                            onSent(picked, model.trim(), version.trim().ifEmpty { null })
-                            Toast.makeText(context, sentText, Toast.LENGTH_LONG).show()
-                            onDismiss()
-                        } else {
-                            failure = messages(sent)
-                        }
-                    }
+                    send()
                 },
                 modifier = Modifier.focusRing(),
             ) { Text(stringResource(if (sending) R.string.feedback_sending else R.string.feedback_send)) }

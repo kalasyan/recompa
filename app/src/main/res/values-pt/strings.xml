@@ -166,7 +166,6 @@
     <string name="reports_playable">Jogável · %1$d</string>
     <string name="reports_broken">Não funciona · %1$d</string>
     <string name="reports_add">Relatar como roda</string>
-    <string name="reports_help">Abre um formulário do GitHub com o port e seu dispositivo já preenchidos. Você precisa de uma conta no GitHub.</string>
     <string name="downloads_channel">Downloads</string>
     <string name="downloads_more">e mais %1$d</string>
     <string name="confirm_channel">Instalações pendentes</string>
@@ -181,7 +180,7 @@
     <string name="suggest_url">Repositório no GitHub</string>
     <string name="suggest_game">Jogo (opcional)</string>
     <string name="suggest_notes">Observações (opcional)</string>
-    <string name="suggest_github_note">O GitHub vai abrir com a sugestão já preenchida: é só enviar. Você precisa de uma conta no GitHub.</string>
+    <string name="suggest_web_note">A página de sugestões da Recompa vai abrir no navegador com os dados já preenchidos.</string>
     <string name="suggest_send">Continuar no GitHub</string>
     <string name="suggest_bad_url">Isso não parece um repositório do GitHub. Use um link como https://github.com/autor/repositorio.</string>
     <string name="suggest_already">Já está no catálogo: %1$s.</string>
@@ -204,7 +203,7 @@
     <string name="feedback_sending">Enviando…</string>
     <string name="feedback_failed">Não foi possível enviar. Verifique a conexão e tente de novo.</string>
     <string name="feedback_too_many">Envios demais a partir desta conexão. Tente de novo em um minuto.</string>
-    <string name="feedback_on_github">Enviar pelo GitHub</string>
+    <string name="feedback_retry">Tentar novamente</string>
     <string name="settings_second_screen">Usar a segunda tela</string>
     <string name="settings_second_screen_help">Em aparelhos com duas telas, como o AYN Thor, a outra tela mostra o port selecionado, seus downloads e a ajuda com os arquivos dele, e a arte do catálogo quando parado.</string>
     <string name="second_screen_files_help">Escolha sua cópia na tela principal. O Recompa verifica se é uma destas versões.</string>

@@ -167,7 +167,6 @@
     <string name="reports_playable">Playable · %1$d</string>
     <string name="reports_broken">Broken · %1$d</string>
     <string name="reports_add">Report how it runs</string>
-    <string name="reports_help">Opens a GitHub form with the port and your device filled in. You need a GitHub account.</string>
     <string name="downloads_channel">Downloads</string>
     <string name="downloads_more">and %1$d more</string>
     <string name="confirm_channel">Pending installs</string>
@@ -182,7 +181,7 @@
     <string name="suggest_url">GitHub repository</string>
     <string name="suggest_game">Game (optional)</string>
     <string name="suggest_notes">Notes (optional)</string>
-    <string name="suggest_github_note">GitHub will open with the suggestion filled in: you only have to submit it. You need a GitHub account.</string>
+    <string name="suggest_web_note">Recompa\'s suggestion page will open in your browser with the details filled in.</string>
     <string name="suggest_send">Continue on GitHub</string>
     <string name="suggest_bad_url">That doesn\'t look like a GitHub repository. Use a link like https://github.com/owner/repository.</string>
     <string name="suggest_already">Already in the catalog: %1$s.</string>
@@ -205,7 +204,7 @@
     <string name="feedback_sending">Sending…</string>
     <string name="feedback_failed">Couldn\'t send it. Check your connection and try again.</string>
     <string name="feedback_too_many">Too many messages from this connection. Try again in a minute.</string>
-    <string name="feedback_on_github">Send it on GitHub instead</string>
+    <string name="feedback_retry">Try again</string>
     <string name="settings_second_screen">Use the second screen</string>
     <string name="settings_second_screen_help">On devices with two screens, like the AYN Thor, the other screen shows the selected port, your downloads and help with its files, and the catalog\'s art when idle.</string>
     <string name="second_screen_files_help">Pick your copy on the main screen. Recompa checks that it is one of these versions.</string>

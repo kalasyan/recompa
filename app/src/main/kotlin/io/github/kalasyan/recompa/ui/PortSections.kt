@@ -1,7 +1,5 @@
 package io.github.kalasyan.recompa.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.widget.Toast
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
@@ -177,28 +176,15 @@ fun ReportsSection(port: Port, fork: Fork) {
     }
     OutlinedButton(
         onClick = {
-            if (feedbackUrl != null) {
-                reporting = true
-            } else {
-                context.startSafely(Intent(Intent.ACTION_VIEW, reportUrl(port, fork, device, manager.installedTag(port, fork))))
-            }
+            if (feedbackUrl != null) reporting = true
+            else Toast.makeText(context, R.string.feedback_failed, Toast.LENGTH_SHORT).show()
         },
         modifier = Modifier.padding(top = 8.dp).focusRing(),
     ) { Text(stringResource(R.string.reports_add)) }
     Text(
-        stringResource(if (feedbackUrl != null) R.string.reports_help_direct else R.string.reports_help),
+        stringResource(R.string.reports_help_direct),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
-/** The compatibility issue form (.github/ISSUE_TEMPLATE/compat.yml), filled in as far as possible. */
-internal fun reportUrl(port: Port, fork: Fork, device: String, tag: String?): Uri =
-    Uri.parse("https://github.com/kalasyan/recompa/issues/new").buildUpon()
-        .appendQueryParameter("template", "compat.yml")
-        .appendQueryParameter("title", "[compat] ${port.name}${fork.name?.let { " ($it)" }.orEmpty()} · $device")
-        .appendQueryParameter("port", port.id)
-        .appendQueryParameter("fork", fork.repo)
-        .appendQueryParameter("device", device)
-        .apply { if (tag != null) appendQueryParameter("version", tag) }
-        .build()

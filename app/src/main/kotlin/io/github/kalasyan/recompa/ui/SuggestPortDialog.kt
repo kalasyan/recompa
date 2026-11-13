@@ -61,6 +61,27 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
         else -> null
     }
 
+    fun send() {
+        if (repo == null || existing != null) return
+        if (feedbackUrl == null) {
+            context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://recompa.app/sugerir/")))
+            onDismiss()
+            return
+        }
+        sending = true
+        failure = null
+        scope.launch {
+            val sent = FeedbackClient(feedbackUrl).sendSuggestion(repo, game.trim(), notes.trim())
+            sending = false
+            if (sent == FeedbackResult.Sent) {
+                Toast.makeText(context, sentText, Toast.LENGTH_LONG).show()
+                onDismiss()
+            } else {
+                failure = messages(sent)
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = { if (!sending) onDismiss() },
         title = { Text(stringResource(R.string.suggest_title)) },
@@ -95,7 +116,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
                 )
                 if (feedbackUrl == null) {
                     Text(
-                        stringResource(R.string.suggest_github_note),
+                        stringResource(R.string.suggest_web_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -104,12 +125,9 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
                     Text(message, color = MaterialTheme.colorScheme.error)
                     if (repo != null) {
                         TextButton(
-                            onClick = {
-                                context.startSafely(Intent(Intent.ACTION_VIEW, suggestionUrl(repo, game.trim(), notes.trim())))
-                                onDismiss()
-                            },
+                            onClick = { send() },
                             modifier = Modifier.focusRing(),
-                        ) { Text(stringResource(R.string.feedback_on_github)) }
+                        ) { Text(stringResource(R.string.feedback_retry)) }
                     }
                 }
             }
@@ -119,24 +137,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
                 enabled = !sending,
                 onClick = {
                     tried = true
-                    if (repo == null || existing != null) return@TextButton
-                    if (feedbackUrl == null) {
-                        context.startSafely(Intent(Intent.ACTION_VIEW, suggestionUrl(repo, game.trim(), notes.trim())))
-                        onDismiss()
-                        return@TextButton
-                    }
-                    sending = true
-                    failure = null
-                    scope.launch {
-                        val sent = FeedbackClient(feedbackUrl).sendSuggestion(repo, game.trim(), notes.trim())
-                        sending = false
-                        if (sent == FeedbackResult.Sent) {
-                            Toast.makeText(context, sentText, Toast.LENGTH_LONG).show()
-                            onDismiss()
-                        } else {
-                            failure = messages(sent)
-                        }
-                    }
+                    send()
                 },
                 modifier = Modifier.focusRing(),
             ) {
@@ -159,12 +160,3 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
     )
 }
 
-/** The suggestion issue form, filled in. The admin panel reads the same field labels. */
-private fun suggestionUrl(repo: String, game: String, notes: String): Uri =
-    Uri.parse("https://github.com/kalasyan/recompa/issues/new").buildUpon()
-        .appendQueryParameter("template", "port.yml")
-        .appendQueryParameter("title", "[port] ${game.ifEmpty { repo }}")
-        .appendQueryParameter("repo", "https://github.com/$repo")
-        .apply { if (game.isNotEmpty()) appendQueryParameter("game", game) }
-        .apply { if (notes.isNotEmpty()) appendQueryParameter("notes", notes) }
-        .build()
