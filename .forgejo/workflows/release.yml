@@ -27,6 +27,36 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check the keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RECOMPA_KEYSTORE_BASE64 }}
+          RECOMPA_KEYSTORE_PASSWORD: ${{ secrets.RECOMPA_KEYSTORE_PASSWORD }}
+          RECOMPA_KEY_ALIAS: ${{ secrets.RECOMPA_KEY_ALIAS }}
+          RECOMPA_KEY_PASSWORD: ${{ secrets.RECOMPA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ks="${RUNNER_TEMP:-/tmp}/check.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
+          echo "keystore bytes: $(wc -c < "$ks")"
+          if ! keytool -list -keystore "$ks" -storepass "$RECOMPA_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            echo "::error::The keystore does not open: wrong base64 or store password"
+            exit 1
+          fi
+          echo "store password OK"
+          if ! keytool -list -keystore "$ks" -storepass "$RECOMPA_KEYSTORE_PASSWORD" -alias "$RECOMPA_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::The alias in RECOMPA_KEY_ALIAS is not in the keystore"
+            exit 1
+          fi
+          echo "alias present"
+          if ! keytool -certreq -alias "$RECOMPA_KEY_ALIAS" -keystore "$ks" \
+              -storepass "$RECOMPA_KEYSTORE_PASSWORD" -keypass "$RECOMPA_KEY_PASSWORD" \
+              -file "${RUNNER_TEMP:-/tmp}/req.csr" >/dev/null 2>&1; then
+            echo "::error::RECOMPA_KEY_PASSWORD does not unlock the key"
+            exit 1
+          fi
+          echo "key password OK"
+          rm -f "$ks" "${RUNNER_TEMP:-/tmp}/req.csr"
+
       # Forgejo ignores GITHUB_* written to GITHUB_ENV, so the number is passed
       # straight to Gradle here and the version kept in a file for later steps.
       - name: Test, lint and build the release APK
