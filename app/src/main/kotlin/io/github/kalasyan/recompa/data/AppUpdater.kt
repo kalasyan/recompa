@@ -18,8 +18,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Looks for a newer version of Recompa. Stable builds read version.json on recompa.app's
  * servers first and GitHub's latest release in the public repo when none of those answer. Debug builds (the nightlies) are signed with another key and can only
- * update to a newer nightly, which lives in a private repo: they look there, and only when
- * the user saved a token for it (see [NightlyToken]).
+ * update to a newer nightly, which Recompa serves from its own server: they look there, and
+ * only when the user saved the nightly token (see [NightlyToken]).
  */
 class AppUpdater(
     private val context: Context,
@@ -33,7 +33,7 @@ class AppUpdater(
         runCatching {
             if (BuildConfig.DEBUG) {
                 val token = NightlyToken.get(context) ?: return@runCatching null
-                fetch(AppReleases.NIGHTLY_RELEASES_URL, token)?.let(AppReleases::parseNewestNightly)
+                fetch(AppReleases.NIGHTLY_LATEST_URL, token)?.let(AppReleases::parseNightly)
                     ?.takeIf { (AppReleases.nightlyNumber(it.tag) ?: 0) > BuildConfig.VERSION_CODE }
             } else {
                 latestStable()?.takeIf { AppReleases.isNewer(it.version, BuildConfig.VERSION_NAME) }
@@ -55,7 +55,7 @@ class AppUpdater(
     private fun fetch(url: String, token: String? = null): String? {
         val request = Request.Builder()
             .url(url)
-            .header("Accept", "application/vnd.github+json")
+            .header("Accept", "application/json")
             .apply { token?.let { header("Authorization", "Bearer $it") } }
             .build()
         return client.newCall(request).execute().use { response ->

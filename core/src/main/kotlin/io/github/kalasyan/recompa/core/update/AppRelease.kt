@@ -27,12 +27,9 @@ object AppReleases {
     const val LATEST_URL = "https://api.github.com/repos/kalasyan/recompa/releases/latest"
     const val APK_NAME = "recompa.apk"
 
-    /** Nightlies live in a private repo; nightly builds read it with the user's own token. */
-    const val NIGHTLY_REPO = "kalasyan/recompa-nightlies"
-    const val NIGHTLY_RELEASES_URL = "https://api.github.com/repos/$NIGHTLY_REPO/releases?per_page=30"
-
-    /** Download URLs of nightly APKs: the API's asset URLs, which take the token. */
-    const val NIGHTLY_ASSET_PREFIX = "https://api.github.com/repos/$NIGHTLY_REPO/releases/assets/"
+    /** Nightlies live in a private bucket; the feedback Worker serves them with a token. */
+    const val NIGHTLY_LATEST_URL = "https://feedback.recompa.app/nightly/latest.json"
+    const val NIGHTLY_APK_PREFIX = "https://feedback.recompa.app/nightly/"
 
     private val nightlyTag = Regex("""nightly-(\d+)""")
 
@@ -50,10 +47,16 @@ object AppReleases {
     private data class GitHubAsset(
         val name: String,
         @SerialName("browser_download_url") val url: String,
-        /** The API's URL for the asset, which downloads a private repo's file with a token. */
-        @SerialName("url") val apiUrl: String? = null,
         val size: Long? = null,
         val digest: String? = null,
+    )
+
+    @Serializable
+    private data class NightlyFile(
+        val number: Int,
+        val apk: String? = null,
+        val size: Long? = null,
+        val sha256: String? = null,
     )
 
     @Serializable
@@ -92,25 +95,30 @@ object AppReleases {
     }
 
     /**
-     * The newest nightly build in the private nightlies repo's releases list, or null when
-     * there is none with the APK. Its APK URL is the API's, since the repo is private.
+     * Parses the nightly server's latest.json
+     * (`{"number": 1005, "apk": "1005.apk", "sha256": "…"}`); null when it names no build.
      */
-    fun parseNewestNightly(body: String): AppRelease? =
-        json.decodeFromString<List<GitHubRelease>>(body)
-            .filter { !it.draft }
-            .mapNotNull { release -> nightlyNumber(release.tagName)?.let { it to release } }
-            .sortedByDescending { it.first }
-            .firstNotNullOfOrNull { (number, release) -> release.toAppRelease("nightly $number", api = true) }
+    fun parseNightly(body: String): AppRelease? {
+        val file = json.decodeFromString<NightlyFile>(body)
+        if (file.number <= 0) return null
+        return AppRelease(
+            tag = "nightly-${file.number}",
+            version = "nightly ${file.number}",
+            apkUrl = "$NIGHTLY_APK_PREFIX${file.number}.apk",
+            size = file.size?.takeIf { it > 0 },
+            sha256 = file.sha256?.lowercase()?.removePrefix("sha256:")?.takeIf { sha256Hex.matches(it) },
+        )
+    }
 
     /** The build number of a `nightly-N` tag, or null for any other tag. */
     fun nightlyNumber(tag: String): Int? = nightlyTag.matchEntire(tag)?.groupValues?.get(1)?.toIntOrNull()
 
-    private fun GitHubRelease.toAppRelease(version: String, api: Boolean = false): AppRelease? {
+    private fun GitHubRelease.toAppRelease(version: String): AppRelease? {
         val apk = assets.firstOrNull { it.name == APK_NAME } ?: return null
         return AppRelease(
             tag = tagName,
             version = version,
-            apkUrl = if (api) apk.apiUrl ?: return null else apk.url,
+            apkUrl = apk.url,
             size = apk.size,
             sha256 = apk.digest?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:"),
         )

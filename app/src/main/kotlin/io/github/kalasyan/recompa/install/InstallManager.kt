@@ -611,12 +611,9 @@ class InstallManager(
         return true
     }
 
-    /**
-     * A nightly's APK sits in a private repo: the API hands it over with the user's token.
-     * OkHttp drops the token when GitHub redirects to its file storage.
-     */
+    /** A nightly's APK comes from Recompa's private nightly server, with the user's token. */
     private fun Request.Builder.nightlyAuth(url: String) {
-        if (!url.startsWith(AppReleases.NIGHTLY_ASSET_PREFIX)) return
+        if (!url.startsWith(AppReleases.NIGHTLY_APK_PREFIX)) return
         val token = NightlyToken.get(context) ?: return
         header("Authorization", "Bearer $token")
         header("Accept", "application/octet-stream")

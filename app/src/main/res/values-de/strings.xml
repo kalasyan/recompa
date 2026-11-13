@@ -140,10 +140,10 @@
     <string name="settings_kofi">Recompa auf Ko-fi unterstützen</string>
     <string name="settings_kofi_help">Wenn dir Recompa gefällt, kannst du mir auf ko-fi.com/joeyrt einen Kaffee spendieren</string>
     <string name="settings_nightly_token">Nightly-Updates</string>
-    <string name="settings_nightly_token_set">Token gespeichert: Diese Nightly aktualisiert sich aus dem privaten Nightly-Repo.</string>
+    <string name="settings_nightly_token_set">Token gespeichert: Diese Nightly aktualisiert sich vom Nightly-Server.</string>
     <string name="settings_nightly_token_unset">Kein Token: Diese Nightly sucht nicht nach Updates.</string>
-    <string name="settings_nightly_token_help">Füge ein fine-grained GitHub-Token mit Lesezugriff (Contents) auf kalasyan/recompa-nightlies ein. Es bleibt auf diesem Gerät und dient nur dazu, neue Nightlies zu suchen und herunterzuladen.</string>
-    <string name="settings_nightly_token_field">GitHub-Token</string>
+    <string name="settings_nightly_token_help">Füge den Nightly-Token ein (den von feedback.recompa.app). Er bleibt auf diesem Gerät und dient nur dazu, neue Nightlies zu suchen und herunterzuladen.</string>
+    <string name="settings_nightly_token_field">Nightly-Token</string>
     <string name="settings_nightly_token_save">Speichern</string>
     <string name="settings_nightly_token_remove">Entfernen</string>
     <string name="settings_notify">Über Updates benachrichtigen</string>

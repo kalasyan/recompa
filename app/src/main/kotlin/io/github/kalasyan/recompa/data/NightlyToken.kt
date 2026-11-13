@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 
 /**
- * The GitHub token a nightly build uses to read the private nightlies repo, pasted by the
- * user in the settings. It is kept in the app's no-backup folder, so it never leaves the
- * device in a backup. Stable builds never use it.
+ * The token a nightly build uses to read Recompa's nightly server, pasted by the user in
+ * the settings. It is kept in the app's no-backup folder, so it never leaves the device in
+ * a backup. Stable builds never use it.
  */
 object NightlyToken {
     private val _token = MutableStateFlow<String?>(null)

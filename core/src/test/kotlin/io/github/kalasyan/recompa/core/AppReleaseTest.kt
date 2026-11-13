@@ -63,24 +63,16 @@ class AppReleaseTest {
     }
 
     @Test
-    fun picksTheNewestNightlyWithTheApk() {
-        fun entry(tag: String, asset: String = "recompa.apk", draft: Boolean = false) = """
-            {"tag_name": "$tag", "draft": $draft,
-             "assets": [{"name": "$asset", "browser_download_url": "https://example.com/$tag/$asset",
-                         "url": "https://api.example.com/assets/$tag"}]}
-        """
-        val body = "[" + listOf(
-            entry("v0.2.0"),
-            entry("nightly-9"),
-            entry("nightly-12", asset = "notes.txt"),
-            entry("nightly-13", draft = true),
-            entry("nightly-11"),
-        ).joinToString(",") + "]"
-        val nightly = assertNotNull(AppReleases.parseNewestNightly(body))
-        assertEquals("nightly-11", nightly.tag)
-        assertEquals("nightly 11", nightly.version)
-        assertEquals("https://api.example.com/assets/nightly-11", nightly.apkUrl)
-        assertNull(AppReleases.parseNewestNightly("[" + entry("v0.2.0") + "]"))
+    fun parsesTheNightlyFile() {
+        val body = """{"number": 1005, "apk": "1005.apk", "size": 42, "sha256": "${"B".repeat(64)}"}"""
+        val nightly = assertNotNull(AppReleases.parseNightly(body))
+        assertEquals("nightly-1005", nightly.tag)
+        assertEquals("nightly 1005", nightly.version)
+        assertEquals("https://feedback.recompa.app/nightly/1005.apk", nightly.apkUrl)
+        assertEquals(42L, nightly.size)
+        assertEquals("b".repeat(64), nightly.sha256)
+        assertNull(AppReleases.parseNightly("""{"number": 0}"""))
+        assertNull(AppReleases.parseNightly("""{"number": -1}"""))
     }
 
     @Test
