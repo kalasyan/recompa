@@ -1136,11 +1136,6 @@ async function updatePreview() {
       el("p", { class: info.release === "apk" ? "ok" : "warn", text: releaseText })]));
 }
 
-function githubSuggestionUrl(repo, game, notes) {
-  const q = new URLSearchParams({ template: "port.yml", title: `[port] ${game || repo}`, repo: `https://github.com/${repo}`, game, notes });
-  return `https://github.com/${REPO}/issues/new?${q}`;
-}
-
 async function sendSuggestion(e) {
   e.preventDefault();
   const msg = document.getElementById("sg-msg");
@@ -1157,7 +1152,6 @@ async function sendSuggestion(e) {
   }
   button.disabled = true;
   msg.textContent = t("suggest.sending");
-  const fallback = () => el("a", { href: githubSuggestionUrl(repo, game, notes), rel: "noopener", text: t("suggest.err.github") });
   try {
     const res = await fetch(`${(index && index.feedback_url) || FEEDBACK_URL}/suggestion`, {
       method: "POST",
@@ -1182,7 +1176,7 @@ async function sendSuggestion(e) {
     }
   } catch (err) {
     msg.classList.add("warn");
-    msg.replaceChildren(t("suggest.err.other"), " ", fallback());
+    msg.textContent = t("suggest.err.other");
   } finally {
     button.disabled = false;
   }
