@@ -25,6 +25,29 @@ class AppReleaseTest {
     }
 
     @Test
+    fun parsesTheVersionFile() {
+        val body = """
+            {"version": "0.4.3", "apk_url": "https://files.recompa.app/recompa-0.4.3.apk",
+             "size": 42, "sha256": "${"A".repeat(64)}", "notes": "ignored"}
+        """
+        val release = assertNotNull(AppReleases.parseVersionFile(body))
+        assertEquals("0.4.3", release.version)
+        assertEquals("v0.4.3", release.tag)
+        assertEquals("https://files.recompa.app/recompa-0.4.3.apk", release.apkUrl)
+        assertEquals(42L, release.size)
+        assertEquals("a".repeat(64), release.sha256)
+    }
+
+    @Test
+    fun versionFileWithoutAUsableApkOrHashIsHandled() {
+        assertNull(AppReleases.parseVersionFile("""{"version": "0.4.3", "apk_url": "http://x/recompa.apk"}"""))
+        assertNull(AppReleases.parseVersionFile("""{"version": " ", "apk_url": "https://x/recompa.apk"}"""))
+        val noHash = assertNotNull(AppReleases.parseVersionFile("""{"version": "v0.4.3", "apk_url": "https://x/a.apk", "sha256": "nope"}"""))
+        assertEquals("0.4.3", noHash.version)
+        assertNull(noHash.sha256)
+    }
+
+    @Test
     fun ignoresPrereleasesAndReleasesWithoutTheApk() {
         assertNull(AppReleases.parse(release(prerelease = true)))
         assertNull(AppReleases.parse(release(asset = "notes.txt")))

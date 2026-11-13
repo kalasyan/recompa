@@ -16,8 +16,8 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 /**
- * Looks for a newer version of Recompa on GitHub. Stable builds look for stable releases in
- * the public repo. Debug builds (the nightlies) are signed with another key and can only
+ * Looks for a newer version of Recompa. Stable builds read version.json on recompa.app's
+ * servers first and GitHub's latest release in the public repo when none of those answer. Debug builds (the nightlies) are signed with another key and can only
  * update to a newer nightly, which lives in a private repo: they look there, and only when
  * the user saved a token for it (see [NightlyToken]).
  */
@@ -36,10 +36,20 @@ class AppUpdater(
                 fetch(AppReleases.NIGHTLY_RELEASES_URL, token)?.let(AppReleases::parseNewestNightly)
                     ?.takeIf { (AppReleases.nightlyNumber(it.tag) ?: 0) > BuildConfig.VERSION_CODE }
             } else {
-                fetch(AppReleases.LATEST_URL)?.let(AppReleases::parse)
-                    ?.takeIf { AppReleases.isNewer(it.version, BuildConfig.VERSION_NAME) }
+                latestStable()?.takeIf { AppReleases.isNewer(it.version, BuildConfig.VERSION_NAME) }
             }
         }.getOrNull()
+    }
+
+    /**
+     * The newest stable version: the first of recompa.app's version files that answers, else
+     * GitHub. Blocked (Spanish ISPs block Cloudflare during matches) or broken sources are skipped.
+     */
+    private fun latestStable(): AppRelease? {
+        for (url in AppReleases.VERSION_URLS) {
+            runCatching { fetch(url)?.let(AppReleases::parseVersionFile) }.getOrNull()?.let { return it }
+        }
+        return runCatching { fetch(AppReleases.LATEST_URL)?.let(AppReleases::parse) }.getOrNull()
     }
 
     private fun fetch(url: String, token: String? = null): String? {

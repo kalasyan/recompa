@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** A published version of Recompa itself, from GitHub's releases API. */
+/** A published version of Recompa itself, from recompa.app's version.json or GitHub's releases API. */
 data class AppRelease(
     val tag: String,
     val version: String,
@@ -14,6 +14,16 @@ data class AppRelease(
 )
 
 object AppReleases {
+    /**
+     * The latest stable version, on Recompa's own servers (Cloudflare), next to the APK. Asked
+     * first, in this order, so updates don't depend on GitHub; see RELEASING.md.
+     */
+    val VERSION_URLS = listOf(
+        "https://files.recompa.app/version.json",
+        "https://recompa.app/version.json",
+    )
+
+    /** GitHub's latest release, the fallback (and the only source of versions up to 0.4.2). */
     const val LATEST_URL = "https://api.github.com/repos/kalasyan/recompa/releases/latest"
     const val APK_NAME = "recompa.apk"
 
@@ -45,6 +55,34 @@ object AppReleases {
         val size: Long? = null,
         val digest: String? = null,
     )
+
+    @Serializable
+    private data class VersionFile(
+        val version: String,
+        val tag: String? = null,
+        @SerialName("apk_url") val apkUrl: String,
+        val size: Long? = null,
+        val sha256: String? = null,
+    )
+
+    private val sha256Hex = Regex("[0-9a-f]{64}")
+
+    /**
+     * Parses version.json (`{"version": "0.4.3", "apk_url": "https://…", "size": …, "sha256": "…"}`);
+     * null when it doesn't name a version and an https APK URL.
+     */
+    fun parseVersionFile(body: String): AppRelease? {
+        val file = json.decodeFromString<VersionFile>(body)
+        val version = file.version.trim().removePrefix("v")
+        if (version.isEmpty() || !file.apkUrl.startsWith("https://")) return null
+        return AppRelease(
+            tag = file.tag ?: "v$version",
+            version = version,
+            apkUrl = file.apkUrl,
+            size = file.size?.takeIf { it > 0 },
+            sha256 = file.sha256?.lowercase()?.removePrefix("sha256:")?.takeIf { sha256Hex.matches(it) },
+        )
+    }
 
     /** Parses the API response; null for drafts, prereleases or a release without the APK. */
     fun parse(body: String): AppRelease? {

@@ -41,3 +41,19 @@ Las notas van también dentro del APK: la primera vez que la app se abre tras ac
 El workflow `Release` compila, pasa los tests y lint, firma el APK, comprueba la firma y crea la release `v0.2.0` como la última, con `recompa.apk` adjunto.
 
 La versión instalada con una build nightly está firmada con otra clave, así que hay que desinstalarla una vez antes de instalar la primera versión estable.
+
+## Avisar de la nueva versión (recompa.app)
+
+Desde la 0.4.3, la app estable busca actualizaciones primero en `https://files.recompa.app/version.json` (el bucket R2 `recompa-files`, junto al APK), luego en `https://recompa.app/version.json`, y solo si ninguno responde en la última release de GitHub. Así el aviso no depende de GitHub. Las versiones hasta la 0.4.2 solo miran GitHub (`api.github.com/repos/kalasyan/recompa/releases/latest`): para ellas hay que seguir publicando la release en GitHub cuando la cuenta funcione.
+
+Tras cada versión, sube al bucket `recompa-files`:
+
+1. `recompa-X.Y.Z.apk` (el `recompa.apk` firmado, renombrado). No cambia nunca, así el hash de `version.json` siempre cuadra.
+2. `recompa.apk` (el mismo archivo), para el botón de la web.
+3. `version.json`, el último. El workflow *Release* lo adjunta a la release; si compilas a mano: `tools/version-json.sh recompa.apk X.Y.Z > version.json`.
+
+```json
+{"version": "0.4.3", "tag": "v0.4.3", "apk_url": "https://files.recompa.app/recompa-0.4.3.apk", "size": 9087926, "sha256": "…"}
+```
+
+Desde la terminal, con wrangler: `npx wrangler r2 object put recompa-files/version.json --file version.json --content-type application/json --cache-control "max-age=300" --remote` (igual para los APK, con `--content-type application/vnd.android.package-archive`). La app comprueba la firma y el `sha256` antes de instalar, así que un `version.json` equivocado no instala nada raro: solo falla la descarga.

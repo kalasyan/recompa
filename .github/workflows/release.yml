@@ -58,6 +58,7 @@ jobs:
           apk=$(ls app/build/outputs/apk/release/*.apk)
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
           cp "$apk" recompa.apk
+          tools/version-json.sh recompa.apk "$RECOMPA_VERSION" > version.json
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,7 +68,8 @@ jobs:
           # docs/release-notes/X.Y.Z.md win over GitHub's generated list of commits.
           notes="docs/release-notes/$RECOMPA_VERSION.md"
           if [ -f "$notes" ]; then notes_args=(--notes-file "$notes"); else notes_args=(--generate-notes); fi
-          gh release create "v$RECOMPA_VERSION" recompa.apk \
+          # version.json and the APK also go to files.recompa.app by hand (RELEASING.md).
+          gh release create "v$RECOMPA_VERSION" recompa.apk version.json \
             --latest \
             --target "$GITHUB_SHA" \
             --title "Recompa $RECOMPA_VERSION" \
