@@ -48,6 +48,7 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     }
     val secondScreen = rememberSecondScreen()
     LaunchedEffect(ready?.items) { secondScreen.setItems(ready?.items.orEmpty()) }
+    val notices = rememberNoticeCenter()
     CompositionLocalProvider(
         LocalFeedbackUrl provides ready?.feedbackUrl,
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
@@ -84,6 +85,8 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
                     NotificationPermissionRequest()
                 }
                 if (settings) SettingsDialog(onDismiss = { settings = false })
+                NoticeOnOpen(notices)
+                CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
             }
         }
     }

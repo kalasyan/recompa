@@ -260,6 +260,10 @@
     <string name="whats_new_title">What\'s new</string>
     <string name="whats_new_ok">Got it</string>
     <string name="whats_new_scroll">Scroll</string>
+    <string name="notice_title">Notice</string>
+    <string name="notice_warning">Warning</string>
+    <string name="notice_critical">Important notice</string>
+    <string name="notice_open_link">Open link</string>
     <string name="settings_whats_new">What\'s new in this version</string>
     <string name="settings_whats_new_help">The changes in Recompa %1$s.</string>
     <string name="sort_title">Order</string>

@@ -260,6 +260,10 @@
     <string name="whats_new_title">Novedades</string>
     <string name="whats_new_ok">Entendido</string>
     <string name="whats_new_scroll">Desplazar</string>
+    <string name="notice_title">Aviso</string>
+    <string name="notice_warning">Advertencia</string>
+    <string name="notice_critical">Aviso importante</string>
+    <string name="notice_open_link">Abrir enlace</string>
     <string name="settings_whats_new">Novedades de esta versión</string>
     <string name="settings_whats_new_help">Los cambios de Recompa %1$s.</string>
     <string name="sort_title">Orden</string>
