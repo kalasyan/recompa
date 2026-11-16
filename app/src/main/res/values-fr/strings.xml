@@ -305,4 +305,6 @@
     <string name="notice_open_link">Ouvrir le lien</string>
     <string name="download_from">Téléchargement : %1$s</string>
     <string name="error_download_github">Ce port se télécharge depuis GitHub, où son auteur le publie. GitHub ne répond pas pour le moment ; réessaie plus tard.</string>
+    <string name="settings_version_stats">Envoyer des statistiques de version anonymes</string>
+    <string name="settings_version_stats_help">Uniquement la version de l’application, le canal et le pays vu par Cloudflare, tous les quelques jours. Sans identifiant ni adresse.</string>
 </resources>

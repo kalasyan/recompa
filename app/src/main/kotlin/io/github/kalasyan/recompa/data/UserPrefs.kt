@@ -8,6 +8,7 @@ import io.github.kalasyan.recompa.core.net.Servers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDate
 
 /**
  * The user's choices: favourite ports, the library's order, the app's style, frontend mode, the
@@ -33,6 +34,10 @@ class UserPrefs(private val context: Context) {
 
     private val _updateNotifications = MutableStateFlow(prefs.getBoolean(NOTIFY, true))
     val updateNotifications: StateFlow<Boolean> = _updateNotifications.asStateFlow()
+
+    private val _versionStats = MutableStateFlow(prefs.getBoolean(VERSION_STATS, true))
+    /** Whether the anonymous version ping (and the version on update downloads) is sent. */
+    val versionStats: StateFlow<Boolean> = _versionStats.asStateFlow()
 
     private val _downloadStorage = MutableStateFlow(StorageChoice.fromId(prefs.getString(STORAGE, null)) ?: StorageChoice.INTERNAL)
 
@@ -93,6 +98,22 @@ class UserPrefs(private val context: Context) {
         _updateNotifications.value = enabled
     }
 
+    fun setVersionStats(enabled: Boolean) {
+        prefs.edit().putBoolean(VERSION_STATS, enabled).apply()
+        _versionStats.value = enabled
+    }
+
+    /** When the version ping last succeeded, and when it was last attempted, in UTC. */
+    fun lastVersionPingSuccess(): LocalDate? = prefs.getString(VERSION_PING_SUCCESS, null)?.let(LocalDate::parse)
+
+    fun lastVersionPingAttempt(): LocalDate? = prefs.getString(VERSION_PING_ATTEMPT, null)?.let(LocalDate::parse)
+
+    fun recordVersionPing(today: LocalDate, sent: Boolean) {
+        prefs.edit().putString(VERSION_PING_ATTEMPT, today.toString()).apply {
+            if (sent) putString(VERSION_PING_SUCCESS, today.toString())
+        }.apply()
+    }
+
     fun setDownloadStorage(choice: StorageChoice) {
         prefs.edit().putString(STORAGE, choice.id).apply()
         _downloadStorage.value = choice
@@ -150,5 +171,8 @@ class UserPrefs(private val context: Context) {
         const val STORAGE = "download_storage"
         const val PORT_STORAGE = "port_download_storage"
         const val ASKED_NOTIFY = "asked_notification_permission"
+        const val VERSION_STATS = "version_stats"
+        const val VERSION_PING_SUCCESS = "version_ping_success"
+        const val VERSION_PING_ATTEMPT = "version_ping_attempt"
     }
 }

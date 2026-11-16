@@ -177,6 +177,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val prefs = rememberUserPrefs()
     val frontend by prefs.frontendMode.collectAsStateWithLifecycle()
     val notify by prefs.updateNotifications.collectAsStateWithLifecycle()
+    val versionStats by prefs.versionStats.collectAsStateWithLifecycle()
     val secondScreen by prefs.secondScreen.collectAsStateWithLifecycle()
     val style by prefs.style.collectAsStateWithLifecycle()
     val sort by prefs.sort.collectAsStateWithLifecycle()
@@ -242,6 +243,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
         }
         add(SettingItem.Toggle("second", stringResource(R.string.settings_second_screen), stringResource(R.string.settings_second_screen_help), secondScreen, prefs::setSecondScreen))
         add(SettingItem.Toggle("notify", stringResource(R.string.settings_notify), stringResource(R.string.settings_notify_help), notify, prefs::setUpdateNotifications))
+        add(SettingItem.Toggle("stats", stringResource(R.string.settings_version_stats), stringResource(R.string.settings_version_stats_help), versionStats, prefs::setVersionStats))
         // Only nightlies update from the private nightlies repo, with the user's token.
         if (BuildConfig.DEBUG) {
             val help = stringResource(if (nightlyToken != null) R.string.settings_nightly_token_set else R.string.settings_nightly_token_unset)

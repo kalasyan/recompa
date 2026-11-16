@@ -306,4 +306,6 @@
     <string name="error_no_space_sd">No hay espacio suficiente en la tarjeta SD: hacen falta %1$s y solo quedan %2$s libres. Libera espacio o descarga en la memoria interna.</string>
     <string name="download_from">Descarga: %1$s</string>
     <string name="error_download_github">Este port se descarga de GitHub, donde lo publica su autor. GitHub no responde ahora mismo; inténtalo más tarde.</string>
+    <string name="settings_version_stats">Enviar estadísticas anónimas de versión</string>
+    <string name="settings_version_stats_help">Solo la versión de la app, el canal y el país que ve Cloudflare, cada pocos días. Sin identificador ni dirección.</string>
 </resources>

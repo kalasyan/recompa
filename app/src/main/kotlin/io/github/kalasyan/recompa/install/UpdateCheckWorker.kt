@@ -19,17 +19,29 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.MainActivity
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppUpdater
 import io.github.kalasyan.recompa.core.net.Servers
+import io.github.kalasyan.recompa.core.net.VersionPing
 import io.github.kalasyan.recompa.data.CatalogRepository
 import io.github.kalasyan.recompa.data.CatalogSource
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 
 /**
  * Twice a day, notifies when Recompa itself has a new version and downloads the catalog
@@ -40,6 +52,13 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     @SuppressLint("MissingPermission") // canNotify() checks it; lint can't see through the helper.
     override suspend fun doWork(): Result {
         val app = applicationContext as RecompaApplication
+        val result = checkUpdates(app)
+        // Never delays the checks and never shows anything: a failed ping is just skipped.
+        VersionPing.silently { sendVersionPing(app) }
+        return result
+    }
+
+    private suspend fun checkUpdates(app: RecompaApplication): Result {
         if (!app.prefs.updateNotifications.value) return Result.success()
         notifyAppUpdate(app)
         val catalog = try {
@@ -85,6 +104,39 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             // The permission was revoked between the check and the call.
         }
         return Result.success()
+    }
+
+    /**
+     * One anonymous data point (version, channel, country) at most every few days. It stores
+     * no identifier, and every failure (no network, timeout, 4xx, 5xx) is ignored.
+     */
+    private suspend fun sendVersionPing(app: RecompaApplication) {
+        val prefs = app.prefs
+        if (!prefs.versionStats.value) return
+        val today = LocalDate.now(ZoneOffset.UTC)
+        if (!VersionPing.due(prefs.lastVersionPingSuccess(), prefs.lastVersionPingAttempt(), today, Math.random())) return
+        val body = JSONObject()
+            .put("v", BuildConfig.VERSION_NAME)
+            .put("ch", if (BuildConfig.DEBUG) "nightly" else "stable")
+            .toString()
+        val sent = try {
+            withTimeout(5_000) {
+                for (base in prefs.servers(Servers.FEEDBACK)) {
+                    val request = Request.Builder()
+                        .url("${base.trimEnd('/')}/ping")
+                        .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                        .build()
+                    val code = pingClient.newCall(request).execute().use { it.code }
+                    if (code in 200..299) return@withTimeout true
+                }
+                false
+            }
+        } catch (e: TimeoutCancellationException) {
+            false
+        } catch (e: IOException) {
+            false
+        }
+        prefs.recordVersionPing(today, sent)
     }
 
     /** Tells once about each new version of Recompa; the banner in the app installs it. */
@@ -138,6 +190,11 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val PREFS = "update_check"
         private const val LAST_NOTIFIED = "last_notified"
         private const val LAST_APP_NOTIFIED = "last_app_notified"
+
+        private val pingClient = OkHttpClient.Builder()
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.SECONDS)
+            .build()
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)

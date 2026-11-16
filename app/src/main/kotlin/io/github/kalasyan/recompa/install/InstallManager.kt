@@ -25,7 +25,9 @@ import io.github.kalasyan.recompa.core.net.DownloadHosts
 import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.NightlyToken
+import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.data.StorageChoice
+import io.github.kalasyan.recompa.data.UserPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +41,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -106,6 +110,7 @@ class InstallManager(
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
+    private val countClient = client.newBuilder().callTimeout(5, TimeUnit.SECONDS).build()
     private val pending = mutableMapOf<String, InstallRecord>()
     private val labels = ConcurrentHashMap<String, String>()
 
@@ -461,6 +466,7 @@ class InstallManager(
                 val entry = release.asset.entry
                 val apk = apkFile(dir, port.id)
                 val downloaded = download(port.id, release.asset, if (entry != null) zipFile(dir, port.id) else apk)
+                if (port.id == SELF_ID) countUpdateDownload()
                 // A pause that came as the last bytes arrived wins: the file stays for resume.
                 if (!startVerifying(port.id)) return@launch
                 val (sha, entrySha, info) = withContext(Dispatchers.IO) {
@@ -576,6 +582,33 @@ class InstallManager(
                 if (done) return@withContext target
             }
             throw e
+        }
+    }
+
+    /**
+     * Counts this update download (installed version, no identifier) in the feedback Worker.
+     * It runs aside with a short timeout: it never delays the install and no failure is shown.
+     */
+    private fun countUpdateDownload() {
+        val prefs = UserPrefs(context)
+        if (!prefs.versionStats.value) return
+        val urls = prefs.servers(Servers.FEEDBACK).map {
+            "${it.trimEnd('/')}/download?from=app&v=${BuildConfig.VERSION_NAME}&count=1"
+        }
+        scope.launch {
+            try {
+                withTimeout(5_000) {
+                    for (url in urls) {
+                        val request = Request.Builder().url(url).build()
+                        val counted = countClient.newCall(request).execute().use { it.isSuccessful }
+                        if (counted) return@withTimeout
+                    }
+                }
+            } catch (e: TimeoutCancellationException) {
+                // It was only a count.
+            } catch (e: IOException) {
+                // It was only a count.
+            }
         }
     }
 
