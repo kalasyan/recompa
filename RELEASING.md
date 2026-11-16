@@ -52,6 +52,10 @@ archivo en los otros hosts de `files`. Los hosts de fábrica son `files.recompa.
 (`api.github.com/repos/kalasyan/recompa/releases/latest`): reciben la 0.5.0 como un "port" más
 del catálogo (la entrada `recompa-app`) y a partir de ahí ya usan estos hosts.
 
+La entrada `recompa-app` del catálogo (`recompa-catalog/catalog/ports/recompa-app.yaml`) se
+actualiza sola en cada build leyendo `version.json`; no hay que tocarla al sacar la 0.5.1: basta
+con que `version.json` diga la versión nueva.
+
 Tras cada versión, sube al bucket `recompa-files`:
 
 1. `recompa-X.Y.Z.apk` (el `recompa.apk` firmado, renombrado). No cambia nunca, así el hash de `version.json` siempre cuadra.

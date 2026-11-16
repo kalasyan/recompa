@@ -25,6 +25,8 @@ ROOT = SITE.parent
 FILES = ["index.html", "style.css", "strings.js", "app.js", "icon.png"]
 PAGES = ["catalogo", "comprobar", "sugerir", "guia"]
 PORT_ID = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+# Recompa updating itself is a catalog entry for old apps, not a game for the website.
+HIDDEN_PORT_IDS = {"recompa-app"}
 # Cloudflare Web Analytics (visits, no cookies). The token is public: it is in the page.
 WEB_ANALYTICS_TOKEN = ""
 
@@ -100,6 +102,8 @@ def write_pages(out: Path, page: str) -> None:
     if catalog.exists():
         ports = json.loads(catalog.read_text(encoding="utf-8")).get("ports", [])
         for port in ports:
+            if port["id"] in HIDDEN_PORT_IDS:
+                continue
             if not any(f.get("release") for f in port.get("forks", [])):
                 continue
             art = port.get("art") or {}

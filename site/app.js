@@ -16,6 +16,8 @@ const PLATFORMS = {
   gbc: "Game Boy Color", gba: "Game Boy Advance", "32x": "32X", amiga: "Amiga", ps1: "PlayStation",
   ps2: "PlayStation 2", ps3: "PlayStation 3", psp: "PSP", xbox: "Xbox", xbox360: "Xbox 360", pc: "PC",
 };
+// Recompa updating itself is a catalog entry for old apps, not a game for the website.
+const HIDDEN_PORT_IDS = new Set(["recompa-app"]);
 const GENRES = ["action", "adventure", "platform", "shooter", "rpg", "fighting", "racing", "sports",
   "strategy", "simulation", "puzzle", "horror", "arcade", "music"];
 const TYPES = ["recomp", "decomp", "source-port", "emulator"];
@@ -208,7 +210,7 @@ async function loadCatalog() {
     if (!res.ok) throw new Error(res.status);
     index = await res.json();
     platformNames = Object.fromEntries((index.platforms || []).map((p) => [p.id, p.name]));
-    ports = index.ports.filter((p) => p.forks.some((f) => f.release));
+    ports = index.ports.filter((p) => !HIDDEN_PORT_IDS.has(p.id) && p.forks.some((f) => f.release));
     for (const p of ports) {
       byId.set(p.id, p);
       for (const alias of p.aliases || []) if (!byId.has(alias)) byId.set(alias, p);
