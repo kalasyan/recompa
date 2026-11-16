@@ -17,25 +17,20 @@ data class LoadedCatalog(val index: CatalogIndex, val source: CatalogSource)
 
 /**
  * Downloads `index.json` and keeps the last good copy in [cacheFile], so the
- * catalog still opens without a connection. When [catalogUrl] does not answer,
- * the same file is fetched from [fallbackUrl].
+ * catalog still opens without a connection. The servers in [catalogUrls] are
+ * tried in order, and the last good copy is used when none answers.
  */
 class CatalogRepository(
-    private val catalogUrl: String,
+    private val catalogUrls: List<String>,
     private val cacheFile: File,
-    private val fallbackUrl: String? = null,
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build(),
 ) {
     suspend fun load(): LoadedCatalog = withContext(Dispatchers.IO) {
         try {
-            val text = try {
-                download(catalogUrl)
-            } catch (e: IOException) {
-                fallbackUrl?.let(::download) ?: throw e
-            }
+            val text = downloadAny()
             val index = CatalogParser.parse(text)
             cacheFile.parentFile?.mkdirs()
             cacheFile.writeText(text)
@@ -43,6 +38,18 @@ class CatalogRepository(
         } catch (e: IOException) {
             readCache() ?: throw e
         }
+    }
+
+    private fun downloadAny(): String {
+        var failure: IOException? = null
+        for (url in catalogUrls) {
+            try {
+                return download(url)
+            } catch (e: IOException) {
+                failure = e
+            }
+        }
+        throw failure ?: IOException("No catalog server")
     }
 
     private fun download(url: String): String {

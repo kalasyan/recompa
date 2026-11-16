@@ -299,4 +299,8 @@
     <string name="storage_sd">SD-Karte</string>
     <string name="download_to">Herunterladen auf: %1$s</string>
     <string name="error_no_space_sd">Nicht genug Speicher auf der SD-Karte: nötig sind %1$s, frei sind nur %2$s. Gib Speicher frei oder lade in den internen Speicher herunter.</string>
+    <string name="notice_title">Hinweis</string>
+    <string name="notice_warning">Warnung</string>
+    <string name="notice_critical">Wichtiger Hinweis</string>
+    <string name="notice_open_link">Link öffnen</string>
 </resources>

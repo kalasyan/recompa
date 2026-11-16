@@ -7,6 +7,7 @@ import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.catalog.ReleaseAsset
 import io.github.kalasyan.recompa.core.catalog.Requirements
+import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.core.update.AppRelease
 import io.github.kalasyan.recompa.core.update.AppReleases
 import kotlinx.coroutines.Dispatchers
@@ -16,40 +17,52 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 /**
- * Looks for a newer version of Recompa. Stable builds read version.json on recompa.app's
- * servers first and GitHub's latest release in the public repo when none of those answer. Debug builds (the nightlies) are signed with another key and can only
- * update to a newer nightly, which Recompa serves from its own server: they look there, and
- * only when the user saved the nightly token (see [NightlyToken]).
+ * Looks for a newer version of Recompa. Stable builds read version.json on Recompa's
+ * servers, trying each one in turn; nothing comes from GitHub. Debug builds (the
+ * nightlies) are signed with another key and can only update to a newer nightly, which
+ * Recompa serves from its own server: they look there, and only when the user saved the
+ * nightly token (see [NightlyToken]).
  */
 class AppUpdater(
     private val context: Context,
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build(),
 ) {
+    private val prefs = UserPrefs(context)
+    private val files = prefs.servers(Servers.FILES)
+    private val feedback = prefs.servers(Servers.FEEDBACK)
+
     /** The newer release, or null when there is none or it cannot be checked. */
     suspend fun check(): AppRelease? = withContext(Dispatchers.IO) {
         runCatching {
             if (BuildConfig.DEBUG) {
                 val token = NightlyToken.get(context) ?: return@runCatching null
-                fetch(AppReleases.NIGHTLY_LATEST_URL, token)?.let(AppReleases::parseNightly)
-                    ?.takeIf { (AppReleases.nightlyNumber(it.tag) ?: 0) > BuildConfig.VERSION_CODE }
+                latestNightly(token)
             } else {
                 latestStable()?.takeIf { AppReleases.isNewer(it.version, BuildConfig.VERSION_NAME) }
             }
         }.getOrNull()
     }
 
-    /**
-     * The newest stable version: the first of recompa.app's version files that answers, else
-     * GitHub. Blocked (Spanish ISPs block Cloudflare during matches) or broken sources are skipped.
-     */
+    /** The first version.json that answers; blocked or broken servers are skipped. */
     private fun latestStable(): AppRelease? {
-        for (url in AppReleases.VERSION_URLS) {
-            runCatching { fetch(url)?.let(AppReleases::parseVersionFile) }.getOrNull()?.let { return it }
+        for (base in files) {
+            runCatching { fetch(Servers.url(base, "version.json"))?.let(AppReleases::parseVersionFile) }
+                .getOrNull()?.let { return it }
         }
-        return runCatching { fetch(AppReleases.LATEST_URL)?.let(AppReleases::parse) }.getOrNull()
+        return null
+    }
+
+    private fun latestNightly(token: String): AppRelease? {
+        for (base in feedback) {
+            val body = fetch(Servers.url(base, "nightly/latest.json"), token) ?: continue
+            runCatching { AppReleases.parseNightly(body, base) }.getOrNull()
+                ?.takeIf { (AppReleases.nightlyNumber(it.tag) ?: 0) > BuildConfig.VERSION_CODE }
+                ?.let { return it }
+        }
+        return null
     }
 
     private fun fetch(url: String, token: String? = null): String? {
@@ -69,9 +82,13 @@ class AppUpdater(
         /**
          * Recompa described as a port, so the install manager can download, verify and
          * install the update with the same checks as any port. The installed app's
-         * signature must match, which ApkCheck enforces.
+         * signature must match, which ApkCheck enforces. [files] are the fallback hosts
+         * for the same APK file name, tried when [release]'s own URL fails.
          */
-        fun asPort(release: AppRelease, packageName: String): Port {
+        fun asPort(release: AppRelease, packageName: String, files: List<String>): Port {
+            val name = release.apkUrl.substringAfterLast('/').ifEmpty { AppReleases.APK_NAME }
+            val mirrors = files.map { Servers.url(it, name) }
+                .filter { it.trimEnd('/') != release.apkUrl.trimEnd('/') }
             val fork = Fork(
                 repo = "kalasyan/recompa",
                 assetPattern = AppReleases.APK_NAME,
@@ -79,7 +96,7 @@ class AppUpdater(
                 release = Release(
                     tag = release.tag,
                     name = release.tag,
-                    asset = ReleaseAsset(AppReleases.APK_NAME, release.apkUrl, release.size, release.sha256),
+                    asset = ReleaseAsset(name, release.apkUrl, release.size, release.sha256, mirrors = mirrors),
                 ),
             )
             return Port(

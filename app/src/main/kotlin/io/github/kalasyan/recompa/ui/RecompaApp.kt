@@ -50,7 +50,7 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     LaunchedEffect(ready?.items) { secondScreen.setItems(ready?.items.orEmpty()) }
     val notices = rememberNoticeCenter()
     CompositionLocalProvider(
-        LocalFeedbackUrl provides ready?.feedbackUrl,
+        LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
     ) {
         // Surface sets the default text colour; without it, text outside a Scaffold is black.

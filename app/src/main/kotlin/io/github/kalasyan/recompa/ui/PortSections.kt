@@ -116,18 +116,18 @@ fun ReportsSection(port: Port, fork: Fork) {
         else -> port.reports
     }
     val reports = rows.sortedByDescending { it.device.equals(device, ignoreCase = true) }
-    val feedbackUrl = LocalFeedbackUrl.current
+    val feedbackUrls = LocalFeedbackUrls.current
     var reporting by rememberSaveable { mutableStateOf(false) }
     // The same view model as the catalog's, which keeps the reports the endpoint counts now.
     val catalog: CatalogViewModel = viewModel()
     LaunchedEffect(port.id) { catalog.refreshReports() }
-    if (reporting && feedbackUrl != null) {
+    if (reporting && feedbackUrls.isNotEmpty()) {
         ReportDialog(
             port,
             fork,
             device,
             manager.installedTag(port, fork),
-            feedbackUrl,
+            feedbackUrls,
             onSent = { result, model, tag -> catalog.reportSent(port.id, fork.repo, model, result, tag) },
             onDismiss = { reporting = false },
         )
@@ -176,7 +176,7 @@ fun ReportsSection(port: Port, fork: Fork) {
     }
     OutlinedButton(
         onClick = {
-            if (feedbackUrl != null) reporting = true
+            if (feedbackUrls.isNotEmpty()) reporting = true
             else Toast.makeText(context, R.string.feedback_failed, Toast.LENGTH_SHORT).show()
         },
         modifier = Modifier.padding(top = 8.dp).focusRing(),

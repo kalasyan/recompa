@@ -31,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.core.update.AppRelease
 import io.github.kalasyan.recompa.data.AppUpdater
 import io.github.kalasyan.recompa.data.NightlyToken
@@ -67,7 +69,8 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
     if (available.tag == dismissedTag) return
     val phases by manager.phases.collectAsStateWithLifecycle()
     val phase = phases[AppUpdater.UPDATE_ID] ?: InstallPhase.Idle
-    val port = remember(available) { AppUpdater.asPort(available, context.packageName) }
+    val files = remember { (context.applicationContext as RecompaApplication).prefs.servers(Servers.FILES) }
+    val port = remember(available, files) { AppUpdater.asPort(available, context.packageName, files) }
 
     Card(modifier.padding(16.dp).widthIn(max = 480.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

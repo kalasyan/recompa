@@ -37,12 +37,6 @@ object Notices {
 
     val LEVELS = setOf(INFO, WARNING, CRITICAL)
 
-    /** Recompa's own servers, the same ones version.json comes from (GitHub is never asked). */
-    val NOTICE_URLS = listOf(
-        "https://files.recompa.app/notice.json",
-        "https://recompa.app/notice.json",
-    )
-
     private val json = Json { ignoreUnknownKeys = true }
     private val https = Regex("^https://\\S+$")
 

@@ -1,6 +1,6 @@
 package io.github.kalasyan.recompa.core.catalog
 
-/** Checks for the "Sugerir un port" form before it opens the issue form on GitHub. */
+/** Checks for the "Sugerir un port" form before it sends the request. */
 object PortSuggestion {
     private val url = Regex("""^(?:https?://)?(?:www\.)?github\.com/([\w.-]+)/([\w.-]+)""", RegexOption.IGNORE_CASE)
     private val short = Regex("""^([\w.-]+)/([\w.-]+)$""")

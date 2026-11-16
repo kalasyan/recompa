@@ -2,6 +2,7 @@ package io.github.kalasyan.recompa.data
 
 import android.content.Context
 import io.github.kalasyan.recompa.BuildConfig
+import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.core.notice.Notice
 import io.github.kalasyan.recompa.core.notice.Notices
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ class NoticeCenter(
         .build(),
 ) {
     private val prefs = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
+    private val servers = UserPrefs(context).servers(Servers.FILES)
 
     private val _notice = MutableStateFlow<Notice?>(null)
 
@@ -88,7 +90,7 @@ class NoticeCenter(
     }
 
     private fun fetch(): String? {
-        for (url in Notices.NOTICE_URLS) {
+        for (url in servers.map { Servers.url(it, "notice.json") }) {
             val body = runCatching {
                 client.newCall(Request.Builder().url(url).header("Accept", "application/json").build())
                     .execute().use { if (it.isSuccessful) it.body?.string() else null }

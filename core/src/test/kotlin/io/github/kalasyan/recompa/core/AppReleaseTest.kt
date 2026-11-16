@@ -9,21 +9,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AppReleaseTest {
-    private fun release(prerelease: Boolean = false, asset: String = "recompa.apk") = """
-        {"tag_name": "v0.2.0", "prerelease": $prerelease, "draft": false, "extra": 1,
-         "assets": [{"name": "$asset", "size": 42,
-                     "browser_download_url": "https://example.com/$asset",
-                     "digest": "sha256:${"a".repeat(64)}"}]}
-    """
-
-    @Test
-    fun parsesTheLatestRelease() {
-        val release = assertNotNull(AppReleases.parse(release()))
-        assertEquals("0.2.0", release.version)
-        assertEquals("https://example.com/recompa.apk", release.apkUrl)
-        assertEquals("a".repeat(64), release.sha256)
-    }
-
     @Test
     fun parsesTheVersionFile() {
         val body = """
@@ -48,12 +33,6 @@ class AppReleaseTest {
     }
 
     @Test
-    fun ignoresPrereleasesAndReleasesWithoutTheApk() {
-        assertNull(AppReleases.parse(release(prerelease = true)))
-        assertNull(AppReleases.parse(release(asset = "notes.txt")))
-    }
-
-    @Test
     fun comparesVersionsNumerically() {
         assertTrue(AppReleases.isNewer("0.10.0", "0.9.2"))
         assertTrue(AppReleases.isNewer("v1.0", "0.9.9"))
@@ -65,14 +44,14 @@ class AppReleaseTest {
     @Test
     fun parsesTheNightlyFile() {
         val body = """{"number": 1005, "apk": "1005.apk", "size": 42, "sha256": "${"B".repeat(64)}"}"""
-        val nightly = assertNotNull(AppReleases.parseNightly(body))
+        val nightly = assertNotNull(AppReleases.parseNightly(body, "https://feedback.recompa.app"))
         assertEquals("nightly-1005", nightly.tag)
         assertEquals("nightly 1005", nightly.version)
         assertEquals("https://feedback.recompa.app/nightly/1005.apk", nightly.apkUrl)
         assertEquals(42L, nightly.size)
         assertEquals("b".repeat(64), nightly.sha256)
-        assertNull(AppReleases.parseNightly("""{"number": 0}"""))
-        assertNull(AppReleases.parseNightly("""{"number": -1}"""))
+        assertNull(AppReleases.parseNightly("""{"number": 0}""", "https://feedback.recompa.app"))
+        assertNull(AppReleases.parseNightly("""{"number": -1}""", "https://feedback.recompa.app"))
     }
 
     @Test

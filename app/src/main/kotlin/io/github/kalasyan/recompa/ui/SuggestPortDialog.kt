@@ -35,8 +35,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Lets players suggest a port for the catalog: they paste its GitHub repository and Recompa
- * sends it through the catalog's feedback endpoint, no GitHub account needed. Without one, it
- * opens the suggestion issue form (.github/ISSUE_TEMPLATE/port.yml) filled in instead. Either
+ * sends it through the catalog's feedback endpoint, no GitHub account needed. If no endpoint
+ * answers, it opens the suggestion form on the website instead. Either
  * way the catalog maintainer approves it from the private admin panel.
  */
 @Composable
@@ -48,7 +48,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
     var tried by rememberSaveable { mutableStateOf(false) }
     var sending by rememberSaveable { mutableStateOf(false) }
     var failure by rememberSaveable { mutableStateOf<String?>(null) }
-    val feedbackUrl = LocalFeedbackUrl.current
+    val feedbackUrls = LocalFeedbackUrls.current
     val scope = rememberCoroutineScope()
     val sentText = stringResource(R.string.suggest_sent)
     val messages = feedbackMessages()
@@ -63,7 +63,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
 
     fun send() {
         if (repo == null || existing != null) return
-        if (feedbackUrl == null) {
+        if (feedbackUrls.isEmpty()) {
             context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://recompa.app/sugerir/")))
             onDismiss()
             return
@@ -71,7 +71,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
         sending = true
         failure = null
         scope.launch {
-            val sent = FeedbackClient(feedbackUrl).sendSuggestion(repo, game.trim(), notes.trim())
+            val sent = FeedbackClient(feedbackUrls).sendSuggestion(repo, game.trim(), notes.trim())
             sending = false
             if (sent == FeedbackResult.Sent) {
                 Toast.makeText(context, sentText, Toast.LENGTH_LONG).show()
@@ -114,7 +114,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth().freesSecondScreen(),
                 )
-                if (feedbackUrl == null) {
+                if (feedbackUrls.isEmpty()) {
                     Text(
                         stringResource(R.string.suggest_web_note),
                         style = MaterialTheme.typography.bodySmall,
@@ -144,7 +144,7 @@ fun SuggestPortDialog(ports: List<Port>, initialGame: String, onDismiss: () -> U
                 Text(
                     stringResource(
                         when {
-                            feedbackUrl == null -> R.string.suggest_send
+                            feedbackUrls.isEmpty() -> R.string.suggest_send
                             sending -> R.string.feedback_sending
                             else -> R.string.feedback_send
                         },

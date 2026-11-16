@@ -12,6 +12,7 @@ import android.util.Log
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.Release
+import io.github.kalasyan.recompa.core.catalog.ReleaseAsset
 import io.github.kalasyan.recompa.core.install.ApkCheck
 import io.github.kalasyan.recompa.core.install.ApkCheckResult
 import io.github.kalasyan.recompa.core.install.DownloadResume
@@ -20,7 +21,7 @@ import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.core.install.PortStatusResolver
 import io.github.kalasyan.recompa.core.install.Sha256
 import io.github.kalasyan.recompa.core.install.ZipEntries
-import io.github.kalasyan.recompa.core.update.AppReleases
+import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.NightlyToken
 import io.github.kalasyan.recompa.data.StorageChoice
@@ -456,7 +457,7 @@ class InstallManager(
                 previous?.join()
                 val entry = release.asset.entry
                 val apk = apkFile(dir, port.id)
-                val downloaded = download(port.id, release.asset.url, if (entry != null) zipFile(dir, port.id) else apk)
+                val downloaded = download(port.id, release.asset, if (entry != null) zipFile(dir, port.id) else apk)
                 // A pause that came as the last bytes arrived wins: the file stays for resume.
                 if (!startVerifying(port.id)) return@launch
                 val (sha, entrySha, info) = withContext(Dispatchers.IO) {
@@ -547,6 +548,32 @@ class InstallManager(
     }
 
     /**
+     * Downloads [asset], from its own URL first and then from its [ReleaseAsset.mirrors]
+     * (the app update names the same file on Recompa's other servers).
+     */
+    private suspend fun download(portId: String, asset: ReleaseAsset, target: File): File = withContext(Dispatchers.IO) {
+        try {
+            download(portId, asset.url, target)
+        } catch (e: IOException) {
+            // A pause cancels the call and ends the download with an IOException too.
+            if (phaseOf(portId) is InstallPhase.Paused) throw e
+            for (url in asset.mirrors) {
+                target.delete()
+                sourceFile(target).delete()
+                val done = try {
+                    fetch(portId, url, target, 0)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    false
+                }
+                if (done) return@withContext target
+            }
+            throw e
+        }
+    }
+
+    /**
      * Downloads [url] into [target]. When [target] holds part of the same URL, from a pause or
      * a dropped connection, it asks only for the rest; the SHA-256 check covers the whole file.
      */
@@ -613,7 +640,7 @@ class InstallManager(
 
     /** A nightly's APK comes from Recompa's private nightly server, with the user's token. */
     private fun Request.Builder.nightlyAuth(url: String) {
-        if (!url.startsWith(AppReleases.NIGHTLY_APK_PREFIX)) return
+        if (Servers.factory(Servers.FEEDBACK).none { url.startsWith("$it/nightly/") }) return
         val token = NightlyToken.get(context) ?: return
         header("Authorization", "Bearer $token")
         header("Accept", "application/octet-stream")

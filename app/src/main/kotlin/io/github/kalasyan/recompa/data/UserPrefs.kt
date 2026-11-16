@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import io.github.kalasyan.recompa.core.catalog.PortSort
+import io.github.kalasyan.recompa.core.net.Servers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,6 +113,27 @@ class UserPrefs(private val context: Context) {
             val id = entry.substringBeforeLast('=', "")
             StorageChoice.fromId(entry.substringAfterLast('=')).takeIf { id.isNotEmpty() }?.let { id to it }
         }.toMap()
+
+    /** The servers of [kind] to ask, from the last good catalog and then the factory ones. */
+    fun servers(kind: String): List<String> =
+        Servers.merged(
+            prefs.getString("servers_$kind", null)?.lines()?.filter { it.isNotBlank() },
+            Servers.factory(kind),
+        )
+
+    /** Keeps the server lists a catalog published (its feedback_url first), for when its host is down. */
+    fun saveServers(servers: Map<String, List<String>>, feedbackUrl: String? = null) {
+        val lists = servers.toMutableMap()
+        if (!feedbackUrl.isNullOrBlank()) {
+            lists[Servers.FEEDBACK] = listOf(feedbackUrl) + lists[Servers.FEEDBACK].orEmpty()
+        }
+        val edit = prefs.edit()
+        for (kind in Servers.KINDS) {
+            val urls = lists[kind].orEmpty()
+            if (urls.isNotEmpty()) edit.putString("servers_$kind", urls.joinToString("\n"))
+        }
+        edit.apply()
+    }
 
     /** Whether Recompa already asked for the notification permission, so it asks only once. */
     var askedNotificationPermission: Boolean

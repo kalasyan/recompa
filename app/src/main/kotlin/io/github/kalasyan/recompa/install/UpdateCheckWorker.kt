@@ -19,13 +19,14 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.MainActivity
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppUpdater
+import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.data.CatalogRepository
+import io.github.kalasyan.recompa.data.CatalogSource
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
@@ -41,17 +42,18 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         val app = applicationContext as RecompaApplication
         if (!app.prefs.updateNotifications.value) return Result.success()
         notifyAppUpdate(app)
-        val index = try {
+        val catalog = try {
             CatalogRepository(
-                BuildConfig.CATALOG_URL,
+                app.prefs.servers(Servers.CATALOG),
                 File(app.filesDir, "catalog/index.json"),
-                fallbackUrl = BuildConfig.CATALOG_FALLBACK_URL,
-            ).load().index
+            ).load()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             return Result.retry()
         }
+        if (catalog.source == CatalogSource.NETWORK) app.prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
+        val index = catalog.index
         app.installManager.recoverRecords(index.ports)
         val pending = app.installManager.pendingUpdates(index.ports)
         val notifications = NotificationManagerCompat.from(app)

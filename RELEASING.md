@@ -44,7 +44,13 @@ La versión instalada con una build nightly está firmada con otra clave, así q
 
 ## Avisar de la nueva versión (recompa.app)
 
-Desde la 0.4.3, la app estable busca actualizaciones primero en `https://files.recompa.app/version.json` (el bucket R2 `recompa-files`, junto al APK), luego en `https://recompa.app/version.json`, y solo si ninguno responde en la última release de GitHub. Así el aviso no depende de GitHub. Las versiones hasta la 0.4.2 solo miran GitHub (`api.github.com/repos/kalasyan/recompa/releases/latest`): para ellas hay que seguir publicando la release en GitHub cuando la cuenta funcione.
+Desde la 0.5.0 la app no pregunta a GitHub. Lee `version.json` de cada host de la lista
+`files` (en `catalog/servers.yaml` de `recompa-catalog`, publicada en `index.json`) hasta que
+uno responde, y pide el APK a su `apk_url`; si esa descarga falla, prueba el mismo nombre de
+archivo en los otros hosts de `files`. Los hosts de fábrica son `files.recompa.app`,
+`recompa.app/files/` y el Worker `recompa-web`. Las versiones hasta la 0.4.2 solo miran GitHub
+(`api.github.com/repos/kalasyan/recompa/releases/latest`): reciben la 0.5.0 como un "port" más
+del catálogo (la entrada `recompa-app`) y a partir de ahí ya usan estos hosts.
 
 Tras cada versión, sube al bucket `recompa-files`:
 

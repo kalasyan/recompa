@@ -1,10 +1,11 @@
 package io.github.kalasyan.recompa.core.update
 
+import io.github.kalasyan.recompa.core.net.Servers
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** A published version of Recompa itself, from recompa.app's version.json or GitHub's releases API. */
+/** A published version of Recompa itself, from version.json on Recompa's own servers. */
 data class AppRelease(
     val tag: String,
     val version: String,
@@ -14,42 +15,11 @@ data class AppRelease(
 )
 
 object AppReleases {
-    /**
-     * The latest stable version, on Recompa's own servers (Cloudflare), next to the APK. Asked
-     * first, in this order, so updates don't depend on GitHub; see RELEASING.md.
-     */
-    val VERSION_URLS = listOf(
-        "https://files.recompa.app/version.json",
-        "https://recompa.app/version.json",
-    )
-
-    /** GitHub's latest release, the fallback (and the only source of versions up to 0.4.2). */
-    const val LATEST_URL = "https://api.github.com/repos/kalasyan/recompa/releases/latest"
     const val APK_NAME = "recompa.apk"
-
-    /** Nightlies live in a private bucket; the feedback Worker serves them with a token. */
-    const val NIGHTLY_LATEST_URL = "https://feedback.recompa.app/nightly/latest.json"
-    const val NIGHTLY_APK_PREFIX = "https://feedback.recompa.app/nightly/"
 
     private val nightlyTag = Regex("""nightly-(\d+)""")
 
     private val json = Json { ignoreUnknownKeys = true }
-
-    @Serializable
-    private data class GitHubRelease(
-        @SerialName("tag_name") val tagName: String,
-        val draft: Boolean = false,
-        val prerelease: Boolean = false,
-        val assets: List<GitHubAsset> = emptyList(),
-    )
-
-    @Serializable
-    private data class GitHubAsset(
-        val name: String,
-        @SerialName("browser_download_url") val url: String,
-        val size: Long? = null,
-        val digest: String? = null,
-    )
 
     @Serializable
     private data class NightlyFile(
@@ -87,24 +57,17 @@ object AppReleases {
         )
     }
 
-    /** Parses the API response; null for drafts, prereleases or a release without the APK. */
-    fun parse(body: String): AppRelease? {
-        val release = json.decodeFromString<GitHubRelease>(body)
-        if (release.draft || release.prerelease) return null
-        return release.toAppRelease(release.tagName.removePrefix("v"))
-    }
-
     /**
      * Parses the nightly server's latest.json
      * (`{"number": 1005, "apk": "1005.apk", "sha256": "…"}`); null when it names no build.
      */
-    fun parseNightly(body: String): AppRelease? {
+    fun parseNightly(body: String, baseUrl: String): AppRelease? {
         val file = json.decodeFromString<NightlyFile>(body)
         if (file.number <= 0) return null
         return AppRelease(
             tag = "nightly-${file.number}",
             version = "nightly ${file.number}",
-            apkUrl = "$NIGHTLY_APK_PREFIX${file.number}.apk",
+            apkUrl = Servers.url(baseUrl, "nightly/${file.number}.apk"),
             size = file.size?.takeIf { it > 0 },
             sha256 = file.sha256?.lowercase()?.removePrefix("sha256:")?.takeIf { sha256Hex.matches(it) },
         )
@@ -112,17 +75,6 @@ object AppReleases {
 
     /** The build number of a `nightly-N` tag, or null for any other tag. */
     fun nightlyNumber(tag: String): Int? = nightlyTag.matchEntire(tag)?.groupValues?.get(1)?.toIntOrNull()
-
-    private fun GitHubRelease.toAppRelease(version: String): AppRelease? {
-        val apk = assets.firstOrNull { it.name == APK_NAME } ?: return null
-        return AppRelease(
-            tag = tagName,
-            version = version,
-            apkUrl = apk.url,
-            size = apk.size,
-            sha256 = apk.digest?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:"),
-        )
-    }
 
     /**
      * True when [candidate] is a newer version than [current], comparing the numeric

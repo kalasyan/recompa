@@ -59,6 +59,14 @@ class CatalogParserTest {
     }
 
     @Test
+    fun readsServerLists() {
+        assertEquals(emptyMap(), CatalogParser.parse(sample).servers)
+        val index = CatalogParser.parse(sample.replace("\"future_field\"",
+            "\"servers\": {\"files\": [\"https://files.example\"]}, \"x\""))
+        assertEquals(listOf("https://files.example"), index.servers["files"])
+    }
+
+    @Test
     fun readsPlatformNames() {
         assertEquals(emptyList(), CatalogParser.parse(sample).platforms)
         val index = CatalogParser.parse(sample.replace("\"future_field\"",

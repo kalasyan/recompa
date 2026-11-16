@@ -299,4 +299,8 @@
     <string name="storage_sd">Cartão SD</string>
     <string name="download_to">Baixar em: %1$s</string>
     <string name="error_no_space_sd">Sem espaço suficiente no cartão SD: são necessários %1$s e só há %2$s livres. Libere espaço ou baixe na memória interna.</string>
+    <string name="notice_title">Aviso</string>
+    <string name="notice_warning">Aviso</string>
+    <string name="notice_critical">Aviso importante</string>
+    <string name="notice_open_link">Abrir link</string>
 </resources>

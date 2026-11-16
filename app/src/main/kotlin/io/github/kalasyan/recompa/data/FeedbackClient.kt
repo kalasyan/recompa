@@ -2,6 +2,7 @@ package io.github.kalasyan.recompa.data
 
 import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.core.catalog.LiveReports
+import io.github.kalasyan.recompa.core.net.Servers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -22,13 +23,14 @@ sealed interface FeedbackResult {
 
 /**
  * Sends compatibility reports and port suggestions to the catalog's feedback endpoint
- * (`feedback_url` in `index.json`), which opens the GitHub issue on the player's behalf,
- * and reads the reports as they stand now.
+ * (`feedback_url` in `index.json`), which keeps them in Recompa's own database, and reads
+ * the reports as they stand now. The endpoints in [baseUrls] are tried in order when one
+ * does not answer or fails on its side; a 4xx answer (say the send limit) is final.
  */
 class FeedbackClient(
-    private val baseUrl: String,
+    private val baseUrls: List<String>,
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build(),
 ) {
@@ -50,41 +52,50 @@ class FeedbackClient(
 
     /** The reports as the endpoint counts them now, or null when it can't be reached. */
     suspend fun reports(): LiveReports? = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url("${baseUrl.trimEnd('/')}/reports")
-            .header("User-Agent", "Recompa/${BuildConfig.VERSION_NAME}")
-            .build()
-        try {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
-                LiveReports.parse(response.body?.string() ?: return@withContext null)
+        for (base in baseUrls) {
+            val request = Request.Builder()
+                .url(Servers.url(base, "reports"))
+                .header("User-Agent", "Recompa/${BuildConfig.VERSION_NAME}")
+                .build()
+            val reports = try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    LiveReports.parse(response.body?.string() ?: return@use null)
+                }
+            } catch (e: IOException) {
+                null
+            } catch (e: IllegalArgumentException) {
+                null // malformed answer: kotlinx.serialization's errors extend it
             }
-        } catch (e: IOException) {
-            null
-        } catch (e: IllegalArgumentException) {
-            null // malformed answer: kotlinx.serialization's errors extend it
+            if (reports != null) return@withContext reports
         }
+        null
     }
 
     private suspend fun post(path: String, body: JSONObject): FeedbackResult = withContext(Dispatchers.IO) {
         body.put("app", BuildConfig.VERSION_NAME)
-        val request = Request.Builder()
-            .url("${baseUrl.trimEnd('/')}/$path")
-            .header("User-Agent", "Recompa/${BuildConfig.VERSION_NAME}")
-            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .build()
-        try {
-            client.newCall(request).execute().use { response ->
-                when {
-                    response.isSuccessful -> FeedbackResult.Sent
-                    response.code == 429 -> FeedbackResult.TooMany
-                    response.code == 422 && "repo_not_found" in (response.body?.string() ?: "") ->
-                        FeedbackResult.RepoNotFound
-                    else -> FeedbackResult.Failed
+        for (base in baseUrls) {
+            val request = Request.Builder()
+                .url(Servers.url(base, path))
+                .header("User-Agent", "Recompa/${BuildConfig.VERSION_NAME}")
+                .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+            val result = try {
+                client.newCall(request).execute().use { response ->
+                    when {
+                        response.isSuccessful -> FeedbackResult.Sent
+                        response.code == 429 -> FeedbackResult.TooMany
+                        response.code == 422 && "repo_not_found" in (response.body?.string() ?: "") ->
+                            FeedbackResult.RepoNotFound
+                        response.code >= 500 -> null // this server's problem: try the next one
+                        else -> FeedbackResult.Failed
+                    }
                 }
+            } catch (e: IOException) {
+                null // no answer: try the next server
             }
-        } catch (e: IOException) {
-            FeedbackResult.Failed
+            if (result != null) return@withContext result
         }
+        FeedbackResult.Failed
     }
 }

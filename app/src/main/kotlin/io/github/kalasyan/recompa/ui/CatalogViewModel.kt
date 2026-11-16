@@ -3,7 +3,6 @@ package io.github.kalasyan.recompa.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.catalog.LiveReports
 import io.github.kalasyan.recompa.core.catalog.Port
@@ -11,6 +10,7 @@ import io.github.kalasyan.recompa.core.catalog.UnsupportedCatalogException
 import io.github.kalasyan.recompa.core.device.Compatibility
 import io.github.kalasyan.recompa.core.device.CompatibilityIssue
 import io.github.kalasyan.recompa.core.device.DeviceProfile
+import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.CatalogRepository
@@ -33,7 +33,7 @@ sealed interface CatalogState {
     data class Ready(
         val items: List<PortItem>,
         val fromCache: Boolean,
-        val feedbackUrl: String? = null,
+        val feedbackUrls: List<String> = emptyList(),
         /** Platform names from the catalog, by id. */
         val platformNames: Map<String, String> = emptyMap(),
     ) : CatalogState
@@ -43,10 +43,10 @@ sealed interface CatalogState {
 }
 
 class CatalogViewModel(application: Application) : AndroidViewModel(application) {
+    private val prefs = (application as RecompaApplication).prefs
     private val repository = CatalogRepository(
-        catalogUrl = BuildConfig.CATALOG_URL,
+        catalogUrls = prefs.servers(Servers.CATALOG),
         cacheFile = File(application.filesDir, "catalog/index.json"),
-        fallbackUrl = BuildConfig.CATALOG_FALLBACK_URL,
     )
     private val device: DeviceProfile = AndroidDevice.profile(application)
 
@@ -70,7 +70,9 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         _state.value = CatalogState.Loading
         viewModelScope.launch {
             _state.value = try {
-                ready(repository.load().also { loaded = it }).also {
+                val catalog = repository.load().also { loaded = it }
+                if (catalog.source == CatalogSource.NETWORK) prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
+                ready(catalog).also {
                     refreshReports(force = true)
                     followMerges()
                 }
@@ -98,13 +100,14 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
      * opens, and every [REPORTS_FORCED_EVERY] ms when the catalog loads ([force]).
      */
     fun refreshReports(force: Boolean = false) {
-        val url = feedbackUrl() ?: return
+        val urls = feedbackUrls()
+        if (urls.isEmpty()) return
         val now = System.currentTimeMillis()
         val every = if (force) REPORTS_FORCED_EVERY else REPORTS_EVERY
         if (now - liveAt < every) return
         liveAt = now
         viewModelScope.launch {
-            val fresh = FeedbackClient(url).reports() ?: return@launch
+            val fresh = FeedbackClient(urls).reports() ?: return@launch
             live = fresh
             liveComplete = true
             loaded?.let { _state.value = ready(it) }
@@ -130,7 +133,16 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         if (aliases.isNotEmpty()) getApplication<RecompaApplication>().prefs.followMerges(aliases)
     }
 
-    private fun feedbackUrl(): String? = loaded?.index?.feedbackUrl?.takeIf { it.startsWith("https://") }
+    /**
+     * The feedback endpoints to try: the catalog's `feedback_url`, then the lists it publishes
+     * and the ones kept from the last good catalog, then the factory ones.
+     */
+    private fun feedbackUrls(): List<String> {
+        val index = loaded?.index
+        val first = index?.feedbackUrl?.takeIf { it.startsWith("https://") }
+        val published = index?.servers?.get(Servers.FEEDBACK).orEmpty()
+        return Servers.merged(listOfNotNull(first) + published, prefs.servers(Servers.FEEDBACK))
+    }
 
     private fun ready(loaded: LoadedCatalog): CatalogState.Ready {
         val reports = live?.reports
@@ -151,7 +163,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         return CatalogState.Ready(
             items,
             fromCache = loaded.source == CatalogSource.CACHE,
-            feedbackUrl = feedbackUrl(),
+            feedbackUrls = feedbackUrls(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
         )
     }

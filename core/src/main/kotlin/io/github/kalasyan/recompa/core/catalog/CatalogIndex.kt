@@ -9,10 +9,12 @@ data class CatalogIndex(
     @SerialName("schema_version") val schemaVersion: Int,
     @SerialName("generated_at") val generatedAt: String,
     val ports: List<Port>,
-    /** Where the app sends reports and suggestions without a GitHub account; null opens the GitHub forms. */
+    /** Where the app sends reports and suggestions without a GitHub account; the first of the feedback servers. */
     @SerialName("feedback_url") val feedbackUrl: String? = null,
     /** The original platforms with their names, so the app can show ones added after it was built. */
     val platforms: List<Platform> = emptyList(),
+    /** Fallback hosts for the catalog, Recompa's files and feedback; see `core/net/Servers`. */
+    val servers: Map<String, List<String>> = emptyMap(),
 )
 
 @Serializable
@@ -185,6 +187,8 @@ data class ReleaseAsset(
     val sha256: String? = null,
     /** Set when the asset is a ZIP: the APK inside it that Recompa installs. */
     val entry: ArchiveEntry? = null,
+    /** The same file on Recompa's other servers, tried when [url] fails (the app's own update). */
+    val mirrors: List<String> = emptyList(),
 )
 
 @Serializable

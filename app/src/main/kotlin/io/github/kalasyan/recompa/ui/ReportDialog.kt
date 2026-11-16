@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  * The catalog's feedback endpoint, or null while the catalog has not loaded yet (the
  * website then opens for reports and suggestions).
  */
-val LocalFeedbackUrl = staticCompositionLocalOf<String?> { null }
+val LocalFeedbackUrls = staticCompositionLocalOf<List<String>> { emptyList() }
 
 private val results = listOf(
     "great" to R.string.report_great,
@@ -47,7 +47,7 @@ private val results = listOf(
 )
 
 /**
- * Sends a compatibility report through [feedbackUrl], without a GitHub account. [onSent] gets
+ * Sends a compatibility report through [feedbackUrls], without a GitHub account. [onSent] gets
  * the result, device and version that were sent, to show the report right away.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -57,7 +57,7 @@ fun ReportDialog(
     fork: Fork,
     device: String,
     installedTag: String?,
-    feedbackUrl: String,
+    feedbackUrls: List<String>,
     onSent: (result: String, device: String, tag: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -79,7 +79,7 @@ fun ReportDialog(
         sending = true
         failure = null
         scope.launch {
-            val sent = FeedbackClient(feedbackUrl)
+            val sent = FeedbackClient(feedbackUrls)
                 .sendReport(port.id, fork.repo, model.trim(), version.trim().ifEmpty { null }, picked, notes.trim())
             sending = false
             if (sent == FeedbackResult.Sent) {
