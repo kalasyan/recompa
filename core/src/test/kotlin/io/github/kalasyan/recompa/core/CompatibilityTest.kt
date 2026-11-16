@@ -28,4 +28,9 @@ class CompatibilityTest {
             issues,
         )
     }
+
+    @Test
+    fun emptyAbiListRunsOnAnyDevice() {
+        assertEquals(emptyList(), Compatibility.check(Requirements(emptyList(), 24), modern))
+    }
 }

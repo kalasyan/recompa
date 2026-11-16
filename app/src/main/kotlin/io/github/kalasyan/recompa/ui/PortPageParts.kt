@@ -40,7 +40,9 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         if (assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files)) { AssetWizard(port, assets) })
         add(
             PortTab(stringResource(R.string.section_requirements)) {
-                Text(stringResource(R.string.req_abi, port.requirements.abi.joinToString()))
+                if (port.requirements.abi.isNotEmpty()) {
+                    Text(stringResource(R.string.req_abi, port.requirements.abi.joinToString()))
+                }
                 Text(stringResource(R.string.req_sdk, AndroidDevice.versionName(port.requirements.minSdk)))
                 if (port.requirements.vulkan) Text(stringResource(R.string.req_vulkan))
             },

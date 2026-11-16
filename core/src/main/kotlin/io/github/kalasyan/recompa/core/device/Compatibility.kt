@@ -18,7 +18,8 @@ sealed interface CompatibilityIssue {
 object Compatibility {
     /** Empty when the device meets every requirement. */
     fun check(requirements: Requirements, device: DeviceProfile): List<CompatibilityIssue> = buildList {
-        if (requirements.abi.none { it in device.supportedAbis }) {
+        // An empty list means the APK has no native code, so any ABI runs it.
+        if (requirements.abi.isNotEmpty() && requirements.abi.none { it in device.supportedAbis }) {
             add(CompatibilityIssue.UnsupportedAbi(requirements.abi))
         }
         if (device.sdkInt < requirements.minSdk) {
