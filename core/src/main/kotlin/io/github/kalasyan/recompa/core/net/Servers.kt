@@ -16,17 +16,17 @@ object Servers {
         CATALOG to listOf(
             "https://recompa.app/index.json",
             "https://files.recompa.app/index.json",
-            "https://recompa-web.joelruiztoumi.workers.dev/files/index.json",
+            "https://recompa-web.recompa.workers.dev/files/index.json",
         ),
         FILES to listOf(
             "https://files.recompa.app/",
             "https://recompa.app/files/",
-            "https://recompa-web.joelruiztoumi.workers.dev/files/",
+            "https://recompa-web.recompa.workers.dev/files/",
         ),
         FEEDBACK to listOf(
             "https://feedback.recompa.app",
             "https://dl.recompa.app",
-            "https://recompa-feedback.joelruiztoumi.workers.dev",
+            "https://recompa-feedback.recompa.workers.dev",
         ),
     )
 
