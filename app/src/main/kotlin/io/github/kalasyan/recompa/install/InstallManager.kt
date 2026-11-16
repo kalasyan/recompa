@@ -27,6 +27,7 @@ import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.NightlyToken
 import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.data.StorageChoice
+import io.github.kalasyan.recompa.data.Http
 import io.github.kalasyan.recompa.data.UserPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -106,11 +107,7 @@ class InstallManager(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val records = InstallRecords(context)
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .build()
-    private val countClient = client.newBuilder().callTimeout(5, TimeUnit.SECONDS).build()
+    private val client = Http.client
     private val pending = mutableMapOf<String, InstallRecord>()
     private val labels = ConcurrentHashMap<String, String>()
 
@@ -600,7 +597,8 @@ class InstallManager(
                 withTimeout(5_000) {
                     for (url in urls) {
                         val request = Request.Builder().url(url).build()
-                        val counted = countClient.newCall(request).execute().use { it.isSuccessful }
+                        val call = client.newCall(request).apply { timeout().timeout(5, TimeUnit.SECONDS) }
+                        val counted = call.execute().use { it.isSuccessful }
                         if (counted) return@withTimeout
                     }
                 }

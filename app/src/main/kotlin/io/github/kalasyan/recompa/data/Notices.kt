@@ -22,10 +22,7 @@ import java.util.concurrent.TimeUnit
  */
 class NoticeCenter(
     private val context: Context,
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build(),
+    private val client: OkHttpClient = Http.client,
 ) {
     private val prefs = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
     private val servers = UserPrefs(context).servers(Servers.FILES)

@@ -8,7 +8,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /** Where a loaded catalog came from. */
 enum class CatalogSource { NETWORK, CACHE }
@@ -23,10 +22,7 @@ data class LoadedCatalog(val index: CatalogIndex, val source: CatalogSource)
 class CatalogRepository(
     private val catalogUrls: List<String>,
     private val cacheFile: File,
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build(),
+    private val client: OkHttpClient = Http.client,
 ) {
     suspend fun load(): LoadedCatalog = withContext(Dispatchers.IO) {
         try {

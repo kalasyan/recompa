@@ -14,7 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 /**
  * Looks for a newer version of Recompa. Stable builds read version.json on Recompa's
@@ -25,10 +24,7 @@ import java.util.concurrent.TimeUnit
  */
 class AppUpdater(
     private val context: Context,
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build(),
+    private val client: OkHttpClient = Http.client,
 ) {
     private val prefs = UserPrefs(context)
     private val files = prefs.servers(Servers.FILES)

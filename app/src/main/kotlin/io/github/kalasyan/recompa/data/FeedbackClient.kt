@@ -11,7 +11,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /** What happened to a report or suggestion sent without a GitHub account. */
 sealed interface FeedbackResult {
@@ -29,10 +28,7 @@ sealed interface FeedbackResult {
  */
 class FeedbackClient(
     private val baseUrls: List<String>,
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .build(),
+    private val client: OkHttpClient = Http.client,
 ) {
     /** [result] is `great`, `playable` or `broken`; [fork] is the repository of the version played. */
     suspend fun sendReport(port: String, fork: String, device: String, version: String?, result: String, notes: String) =
@@ -41,21 +37,20 @@ class FeedbackClient(
             JSONObject()
                 .put("port", port)
                 .put("fork", fork)
-                .put("device", device)
-                .put("version", version ?: "")
+                .put("device", device.take(80))
+                .put("version", (version ?: "").take(60))
                 .put("result", result)
-                .put("notes", notes),
+                .put("notes", notes.take(500)),
         )
 
     suspend fun sendSuggestion(repo: String, game: String, notes: String) =
-        post("suggestion", JSONObject().put("repo", repo).put("game", game).put("notes", notes))
+        post("suggestion", JSONObject().put("repo", repo).put("game", game.take(120)).put("notes", notes.take(500)))
 
     /** The reports as the endpoint counts them now, or null when it can't be reached. */
     suspend fun reports(): LiveReports? = withContext(Dispatchers.IO) {
         for (base in baseUrls) {
             val request = Request.Builder()
                 .url(Servers.url(base, "reports"))
-                .header("User-Agent", "Recompa/${BuildConfig.VERSION_NAME}")
                 .build()
             val reports = try {
                 client.newCall(request).execute().use { response ->
@@ -77,7 +72,6 @@ class FeedbackClient(
         for (base in baseUrls) {
             val request = Request.Builder()
                 .url(Servers.url(base, path))
-                .header("User-Agent", "Recompa/${BuildConfig.VERSION_NAME}")
                 .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
                 .build()
             val result = try {

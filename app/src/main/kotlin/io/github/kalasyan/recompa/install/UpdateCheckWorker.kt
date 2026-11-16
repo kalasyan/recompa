@@ -29,8 +29,8 @@ import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.core.net.VersionPing
 import io.github.kalasyan.recompa.data.CatalogRepository
 import io.github.kalasyan.recompa.data.CatalogSource
+import io.github.kalasyan.recompa.data.Http
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
@@ -126,7 +126,8 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
                         .url("${base.trimEnd('/')}/ping")
                         .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
                         .build()
-                    val code = pingClient.newCall(request).execute().use { it.code }
+                    val call = Http.client.newCall(request).apply { timeout().timeout(5, TimeUnit.SECONDS) }
+                    val code = call.execute().use { it.code }
                     if (code in 200..299) return@withTimeout true
                 }
                 false
@@ -190,11 +191,6 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val PREFS = "update_check"
         private const val LAST_NOTIFIED = "last_notified"
         private const val LAST_APP_NOTIFIED = "last_app_notified"
-
-        private val pingClient = OkHttpClient.Builder()
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .callTimeout(5, TimeUnit.SECONDS)
-            .build()
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
