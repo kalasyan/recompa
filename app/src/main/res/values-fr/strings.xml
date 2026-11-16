@@ -303,4 +303,6 @@
     <string name="notice_warning">Avertissement</string>
     <string name="notice_critical">Avis important</string>
     <string name="notice_open_link">Ouvrir le lien</string>
+    <string name="download_from">Téléchargement : %1$s</string>
+    <string name="error_download_github">Ce port se télécharge depuis GitHub, où son auteur le publie. GitHub ne répond pas pour le moment ; réessaie plus tard.</string>
 </resources>

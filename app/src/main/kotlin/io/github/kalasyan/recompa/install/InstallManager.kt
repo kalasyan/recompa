@@ -21,6 +21,7 @@ import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.core.install.PortStatusResolver
 import io.github.kalasyan.recompa.core.install.Sha256
 import io.github.kalasyan.recompa.core.install.ZipEntries
+import io.github.kalasyan.recompa.core.net.DownloadHosts
 import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.NightlyToken
@@ -64,6 +65,8 @@ sealed interface InstallPhase {
 
 sealed interface InstallError {
     data object Network : InstallError
+    /** GitHub did not answer: the port's APK lives in its author's release there. */
+    data object GitHub : InstallError
     data object InvalidApk : InstallError
     data class Check(val result: ApkCheckResult) : InstallError
 
@@ -502,7 +505,10 @@ class InstallManager(
                 throw e
             } catch (e: IOException) {
                 // Cancelling the request on pause ends the download with an IOException too.
-                if (phaseOf(port.id) !is InstallPhase.Paused) setPhase(port.id, InstallPhase.Failed(InstallError.Network))
+                if (phaseOf(port.id) !is InstallPhase.Paused) {
+                    val error = if (DownloadHosts.isGitHub(release.asset.url)) InstallError.GitHub else InstallError.Network
+                    setPhase(port.id, InstallPhase.Failed(error))
+                }
             } catch (e: Exception) {
                 setPhase(port.id, InstallPhase.Failed(InstallError.Other(e.message)))
             } finally {

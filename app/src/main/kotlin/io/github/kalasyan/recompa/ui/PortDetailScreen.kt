@@ -1,6 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
 import io.github.kalasyan.recompa.core.catalog.Port
+import io.github.kalasyan.recompa.core.net.DownloadHosts
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.material3.RadioButton
@@ -156,6 +157,14 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         port.genres.forEach { Pill(genreName(it)) }
                         port.downloads?.takeIf { it > 0 }?.let { Pill(stringResource(R.string.downloads_count, countText(it))) }
                         pickedFork(port).release?.asset?.size?.let { Pill(sizeText(it)) }
+                        pickedFork(port).release?.asset?.url?.let(DownloadHosts::host)?.let { host ->
+                            Text(
+                                stringResource(R.string.download_from, host),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterVertically),
+                            )
+                        }
                         StatusPill(item, status)
                     }
                     if (wide) PortActions(item)

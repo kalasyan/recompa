@@ -349,6 +349,7 @@ private fun String.withSystemMessage(message: String?): String =
 @Composable
 internal fun errorText(error: InstallError): String = when (error) {
     InstallError.Network -> stringResource(R.string.error_download)
+    InstallError.GitHub -> stringResource(R.string.error_download_github)
     InstallError.InvalidApk -> stringResource(R.string.error_invalid_apk)
     is InstallError.Aborted -> stringResource(R.string.error_aborted).withSystemMessage(error.message)
     InstallError.Storage -> stringResource(R.string.error_storage)
