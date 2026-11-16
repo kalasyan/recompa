@@ -17,11 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,19 +57,23 @@ import io.github.kalasyan.recompa.ui.theme.LocalAppStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Whether this version's release notes are due: a new install records them as seen instead. */
+@Composable
+fun rememberWhatsNewDue(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { WhatsNew(context).due() && welcomeSeen(context) }
+}
+
 /** Shows this version's release notes the first time Recompa opens after an update. */
 @Composable
-fun WhatsNewOnUpdate() {
+fun WhatsNewOnUpdate(show: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val whatsNew = remember(context) { WhatsNew(context) }
-    // A new install records the notes as seen and shows the welcome dialog instead.
-    var show by remember { mutableStateOf(whatsNew.due() && welcomeSeen(context)) }
-    if (show) {
-        WhatsNewDialog(whatsNew, onDismiss = {
-            whatsNew.markSeen()
-            show = false
-        })
-    }
+    if (!show) return
+    WhatsNewDialog(whatsNew, onDismiss = {
+        whatsNew.markSeen()
+        onDismiss()
+    })
 }
 
 /**

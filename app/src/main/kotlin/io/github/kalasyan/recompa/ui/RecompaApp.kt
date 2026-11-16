@@ -49,6 +49,9 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     val secondScreen = rememberSecondScreen()
     LaunchedEffect(ready?.items) { secondScreen.setItems(ready?.items.orEmpty()) }
     val notices = rememberNoticeCenter()
+    // A notice waits until the release notes are closed, so it does not cover them.
+    val whatsNewDue = rememberWhatsNewDue()
+    var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewDue) }
     CompositionLocalProvider(
         LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
@@ -81,11 +84,11 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
                     }
                     UpdateBanner(Modifier.align(Alignment.BottomCenter))
                     WelcomeDialog()
-                    WhatsNewOnUpdate()
+                    WhatsNewOnUpdate(showWhatsNew) { showWhatsNew = false }
                     NotificationPermissionRequest()
                 }
                 if (settings) SettingsDialog(onDismiss = { settings = false })
-                NoticeOnOpen(notices)
+                NoticeOnOpen(notices, enabled = !showWhatsNew)
                 CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
             }
         }

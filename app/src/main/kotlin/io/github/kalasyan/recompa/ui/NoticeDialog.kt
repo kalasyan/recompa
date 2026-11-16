@@ -62,10 +62,12 @@ fun rememberNoticeCenter(): NoticeCenter {
 
 /** Reads notice.json on open and shows the due notice as a dialog, once per id. */
 @Composable
-fun NoticeOnOpen(center: NoticeCenter) {
+fun NoticeOnOpen(center: NoticeCenter, enabled: Boolean = true) {
     val context = LocalContext.current
     val notice by center.notice.collectAsStateWithLifecycle()
-    LaunchedEffect(center) { center.check() }
+    // While [enabled] is false (the release notes are open) nothing is read or shown yet.
+    LaunchedEffect(center, enabled) { if (enabled) center.check() }
+    if (!enabled) return
     notice?.let { due ->
         NoticeDialog(
             notice = due,

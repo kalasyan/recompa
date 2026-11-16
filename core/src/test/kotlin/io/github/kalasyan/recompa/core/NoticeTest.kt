@@ -71,6 +71,7 @@ class NoticeTest {
         assertTrue(Notices.appliesTo(notice(min = "0.10.0"), "0.9.9").not())
         assertTrue(Notices.appliesTo(notice(min = "0.10.0"), "0.10.0"))
         assertTrue(Notices.appliesTo(bounded, "0.5.0-nightly.123"))
+        assertTrue(Notices.appliesTo(notice(min = "0.5.0", max = "0.5.0"), "0.5.0-rc1"))
     }
 
     @Test
