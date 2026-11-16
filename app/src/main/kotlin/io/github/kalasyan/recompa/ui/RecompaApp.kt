@@ -49,7 +49,9 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     val secondScreen = rememberSecondScreen()
     LaunchedEffect(ready?.items) { secondScreen.setItems(ready?.items.orEmpty()) }
     val notices = rememberNoticeCenter()
-    // A notice waits until the release notes are closed, so it does not cover them.
+    // On open: welcome on a new install, then the release notes after an update, then a notice.
+    val welcomeDue = rememberWelcomeDue()
+    var showWelcome by rememberSaveable { mutableStateOf(welcomeDue) }
     val whatsNewDue = rememberWhatsNewDue()
     var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewDue) }
     CompositionLocalProvider(
@@ -83,12 +85,12 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
                         )
                     }
                     UpdateBanner(Modifier.align(Alignment.BottomCenter))
-                    WelcomeDialog()
+                    WelcomeDialog(showWelcome) { showWelcome = false }
                     WhatsNewOnUpdate(showWhatsNew) { showWhatsNew = false }
                     NotificationPermissionRequest()
                 }
                 if (settings) SettingsDialog(onDismiss = { settings = false })
-                NoticeOnOpen(notices, enabled = !showWhatsNew)
+                NoticeOnOpen(notices, enabled = !showWhatsNew && !showWelcome)
                 CriticalNoticeBanner(notices, Modifier.align(Alignment.TopCenter))
             }
         }
