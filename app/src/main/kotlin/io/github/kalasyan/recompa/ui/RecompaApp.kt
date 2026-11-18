@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -25,6 +26,11 @@ private const val DIAGNOSTICS = "#diagnostics"
 @Composable
 fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Back from the background: check the catalog if its interval has passed, without a spinner.
+    LifecycleStartEffect(Unit) {
+        viewModel.refreshIfStale()
+        onStopOrDispose { }
+    }
     var route by rememberSaveable { mutableStateOf<String?>(null) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val frontendMode by rememberUserPrefs().frontendMode.collectAsStateWithLifecycle()

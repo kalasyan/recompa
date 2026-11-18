@@ -103,6 +103,18 @@ class UserPrefs(private val context: Context) {
         _versionStats.value = enabled
     }
 
+    /** When the catalog was last checked (successful or not), in epoch milliseconds. */
+    fun lastCatalogCheck(): Long = prefs.getLong(LAST_CATALOG_CHECK, 0)
+
+    fun recordCatalogCheck(now: Long = System.currentTimeMillis()) {
+        prefs.edit().putLong(LAST_CATALOG_CHECK, now).apply()
+    }
+
+    /** The ETag of the last catalog downloaded, to ask for it conditionally. */
+    var catalogEtag: String?
+        get() = prefs.getString(CATALOG_ETAG, null)
+        set(value) = prefs.edit().putString(CATALOG_ETAG, value).apply()
+
     /** When the version ping last succeeded, and when it was last attempted, in UTC. */
     fun lastVersionPingSuccess(): LocalDate? = prefs.getString(VERSION_PING_SUCCESS, null)?.let(LocalDate::parse)
 
@@ -172,6 +184,8 @@ class UserPrefs(private val context: Context) {
         const val PORT_STORAGE = "port_download_storage"
         const val ASKED_NOTIFY = "asked_notification_permission"
         const val VERSION_STATS = "version_stats"
+        const val LAST_CATALOG_CHECK = "last_catalog_check"
+        const val CATALOG_ETAG = "catalog_etag"
         const val VERSION_PING_SUCCESS = "version_ping_success"
         const val VERSION_PING_ATTEMPT = "version_ping_attempt"
     }

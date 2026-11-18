@@ -118,4 +118,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
 
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
 }

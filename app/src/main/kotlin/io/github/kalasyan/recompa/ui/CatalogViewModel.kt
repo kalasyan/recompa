@@ -10,19 +10,24 @@ import io.github.kalasyan.recompa.core.catalog.UnsupportedCatalogException
 import io.github.kalasyan.recompa.core.device.Compatibility
 import io.github.kalasyan.recompa.core.device.CompatibilityIssue
 import io.github.kalasyan.recompa.core.device.DeviceProfile
+import io.github.kalasyan.recompa.core.net.CatalogRefresh
 import io.github.kalasyan.recompa.core.net.Servers
 import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.data.AppLanguage
+import io.github.kalasyan.recompa.data.CatalogRefreshResult
 import io.github.kalasyan.recompa.data.CatalogRepository
 import io.github.kalasyan.recompa.data.CatalogSource
 import io.github.kalasyan.recompa.data.FeedbackClient
 import io.github.kalasyan.recompa.data.LoadedCatalog
+import io.github.kalasyan.recompa.install.InstallPhase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.random.Random
 
 data class PortItem(val port: Port, val issues: List<CompatibilityIssue>) {
     val compatible: Boolean get() = issues.isEmpty()
@@ -54,6 +59,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     val state: StateFlow<CatalogState> = _state.asStateFlow()
 
     private var loaded: LoadedCatalog? = null
+    private var loadJob: Job? = null
     private var language = AppLanguage.current(application)
 
     /** Reports from the feedback endpoint, newer than the catalog's; null until they arrive. */
@@ -67,11 +73,16 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun refresh() {
+        if (loadJob?.isActive == true) return
         _state.value = CatalogState.Loading
-        viewModelScope.launch {
+        prefs.recordCatalogCheck()
+        loadJob = viewModelScope.launch {
             _state.value = try {
                 val catalog = repository.load().also { loaded = it }
-                if (catalog.source == CatalogSource.NETWORK) prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
+                if (catalog.source == CatalogSource.NETWORK) {
+                    prefs.catalogEtag = catalog.etag
+                    prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
+                }
                 ready(catalog).also {
                     refreshReports(force = true)
                     followMerges()
@@ -85,6 +96,40 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
+
+    /**
+     * When the app comes back to the foreground, checks for a newer catalog if enough time passed.
+     * It asks with the last ETag, so an unchanged catalog is a 304 with no download or parse. The
+     * state is only replaced when something new arrives: a failure leaves the current catalog alone.
+     */
+    fun refreshIfStale() {
+        if (loadJob?.isActive == true) return
+        val now = System.currentTimeMillis()
+        if (!CatalogRefresh.isDue(prefs.lastCatalogCheck(), now, Random.nextDouble())) return
+        // Applying a new catalog now could reorder the list under the user's finger.
+        if (installing()) return
+        prefs.recordCatalogCheck(now)
+        loadJob = viewModelScope.launch {
+            when (val result = repository.refresh(prefs.catalogEtag)) {
+                CatalogRefreshResult.NotModified, CatalogRefreshResult.Failed -> Unit
+                is CatalogRefreshResult.Updated -> {
+                    val catalog = result.catalog
+                    loaded = catalog
+                    prefs.catalogEtag = catalog.etag
+                    prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
+                    _state.value = ready(catalog)
+                    followMerges()
+                }
+            }
+        }
+    }
+
+    private fun installing(): Boolean =
+        getApplication<RecompaApplication>().installManager.phases.value.values.any {
+            it is InstallPhase.Downloading || it is InstallPhase.Paused ||
+                it is InstallPhase.Verifying || it is InstallPhase.Installing ||
+                it is InstallPhase.AwaitingUser
+        }
 
     /** Shows the catalog's texts in [language] (the activity's), without downloading it again. */
     fun setLanguage(language: String) {
