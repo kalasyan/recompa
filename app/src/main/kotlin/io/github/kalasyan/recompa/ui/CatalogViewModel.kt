@@ -1,6 +1,7 @@
 package io.github.kalasyan.recompa.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.kalasyan.recompa.RecompaApplication
@@ -111,9 +112,11 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         prefs.recordCatalogCheck(now)
         loadJob = viewModelScope.launch {
             when (val result = repository.refresh(prefs.catalogEtag)) {
-                CatalogRefreshResult.NotModified, CatalogRefreshResult.Failed -> Unit
+                CatalogRefreshResult.NotModified -> Log.i(TAG, "Catalog check: 304, unchanged")
+                CatalogRefreshResult.Failed -> Log.w(TAG, "Catalog check failed")
                 is CatalogRefreshResult.Updated -> {
                     val catalog = result.catalog
+                    Log.i(TAG, "Catalog check: 200, ${catalog.index.ports.size} ports")
                     loaded = catalog
                     prefs.catalogEtag = catalog.etag
                     prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
@@ -214,6 +217,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private companion object {
+        const val TAG = "RecompaCatalog"
         /** When a port opens: the endpoint's answer is only a few minutes newer than the catalog's. */
         const val REPORTS_EVERY = 15 * 60_000L
         /** When the catalog loads: the endpoint caches its answer for 2 minutes anyway. */
