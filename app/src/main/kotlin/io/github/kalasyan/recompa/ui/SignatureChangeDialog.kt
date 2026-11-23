@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +56,7 @@ import io.github.kalasyan.recompa.install.InstallPhase
  * line: the new version needs an uninstall (or goes side by side when the package changed).
  * It opens [SignatureChangeDialog], and can be put away with "keep mine".
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SignatureChangeCard(
     item: PortItem,
@@ -111,7 +114,10 @@ internal fun SignatureChangeCard(
             if (change?.unstable == true) {
                 Text(stringResource(R.string.sig_card_unstable), style = MaterialTheme.typography.bodySmall)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 TextButton(
                     onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(fork.notesUrl(target)))) },
                     modifier = Modifier.focusRing(),
