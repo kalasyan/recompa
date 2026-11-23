@@ -655,6 +655,10 @@ function forkCard(p, f) {
     facts.push(t("port.release", { tag: rel.tag }));
     if (rel.published_at) facts.push(t("port.released", { date: formatDate(rel.published_at) }));
     if (rel.asset?.size) facts.push(t("port.size", { size: formatSize(rel.asset.size) }));
+    if (rel.variants?.length) {
+      const abis = [...new Set([...(rel.asset?.abis || []), ...rel.variants.flatMap((v) => v.abis || [])])];
+      if (abis.length) facts.push(t("port.abis", { abis: abis.join(", ") }));
+    }
   } else {
     facts.push(t("port.noRelease"));
   }
