@@ -372,7 +372,6 @@
     <string name="sig_action_install">Installer la nouvelle version…</string>
     <string name="sig_action_keep">Garder la mienne</string>
     <string name="sig_kept_note">Vous gardez %1$s. %2$s nécessite une désinstallation.</string>
-    <string name="sig_update_all_short">%1$d nécessitent une désinstallation</string>
     <string name="sig_update_all_note">%1$d ports ont une nouvelle version qui nécessite une désinstallation ; vérifiez-les un par un.</string>
     <string name="sig_step1_title">Désinstallation requise</string>
     <string name="sig_step1_text">Vous avez %1$s. %2$s est signé avec une autre clé et Android ne l\'installe qu\'après avoir supprimé la vôtre. La désinstallation efface les données de l\'application : les sauvegardes gardées dans l\'application sont perdues si vous ne les exportez pas avant.</string>

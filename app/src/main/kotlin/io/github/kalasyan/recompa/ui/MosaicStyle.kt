@@ -56,7 +56,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.ui.theme.Accent
 import io.github.kalasyan.recompa.ui.theme.Night
 
@@ -140,15 +142,17 @@ internal fun MosaicLibrary(ui: LibraryUi) {
 @Composable
 private fun PortraitMosaic(ui: LibraryUi, blocks: List<List<PortItem>>, listState: LazyListState) {
     Column(Modifier.fillMaxSize().background(Night).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.app_name).uppercase(),
-                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 4.sp, fontWeight = FontWeight.Bold),
-                color = Accent,
-            )
-            Spacer(Modifier.weight(1f))
-            LibraryActions(ui, compact = true)
-        }
+        HeaderLine(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 4.dp),
+            name = {
+                Text(
+                    stringResource(R.string.app_name).uppercase(),
+                    style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 4.sp, fontWeight = FontWeight.Bold),
+                    color = Accent,
+                )
+            },
+            actions = { LibraryActions(ui, compact = true) },
+        )
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -338,6 +342,13 @@ internal fun MosaicPortPage(item: PortItem, header: @Composable () -> Unit) {
     val stats = portStats(item)
     val statColors = listOf(Indigo, Slate, Slate, Slate)
     val portrait = isPortrait()
+    // The warning for a version signed with another key is long: beside the numbers it stretched
+    // the actions tile far below them, so with it the actions take the full width, as in portrait.
+    val manager = rememberInstallManager()
+    val revision by manager.revision.collectAsStateWithLifecycle()
+    val fork = if (port.recommendedFork != null) pickedFork(port) else null
+    val status = remember(port, fork, revision) { fork?.let { manager.status(port, it) } }
+    val wideActions = portrait || status is PortStatus.SignatureChanged || status is PortStatus.PackageChanged
     Column(
         Modifier
             .fillMaxSize()
@@ -372,16 +383,24 @@ internal fun MosaicPortPage(item: PortItem, header: @Composable () -> Unit) {
                 PortActions(item)
             }
         }
-        // In portrait the actions take a full-width tile and the numbers a row of their own.
-        if (portrait) actions(Modifier.fillMaxWidth())
+        // In portrait (or with the signature warning) the actions take a full-width tile and the
+        // numbers a row of their own.
+        if (wideActions) actions(Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-            if (!portrait) actions(Modifier.weight(2f))
+            if (!wideActions) actions(Modifier.weight(2f))
             stats.forEachIndexed { index, stat ->
                 Column(
-                    Modifier.weight(1f).height(96.dp).background(statColors.getOrElse(index) { Slate }).padding(12.dp),
+                    Modifier.weight(1f).height(96.dp).background(statColors.getOrElse(index) { Slate }).padding(if (portrait) 8.dp else 12.dp),
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stat.label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp), color = Color.White.copy(alpha = 0.75f))
+                    // One line: five tiles across a portrait screen split "DOWNLOADS" in two.
+                    Text(
+                        stat.label.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = if (portrait) 0.sp else 1.5.sp),
+                        color = Color.White.copy(alpha = 0.75f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(stat.value, style = (if (portrait) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall).copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

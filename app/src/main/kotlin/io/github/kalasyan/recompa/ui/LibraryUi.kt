@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -232,21 +234,7 @@ internal fun LibraryActions(
                 )
             }
         }
-        if (ui.signatureBreakCount > 0) {
-            TextButton(onClick = { ui.onFilter(Filter.INSTALLED) }, modifier = Modifier.focusRing()) {
-                Icon(
-                    Icons.Filled.Warning,
-                    contentDescription = stringResource(R.string.sig_update_all_note, ui.signatureBreakCount),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    stringResource(R.string.sig_update_all_short, ui.signatureBreakCount),
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 1,
-                )
-            }
-        }
+        if (ui.signatureBreakCount > 0) SignatureBreaksButton(ui.signatureBreakCount) { ui.onFilter(Filter.INSTALLED) }
         val context = LocalContext.current
         val colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = tint)
         if (compact) {
@@ -271,6 +259,61 @@ internal fun LibraryActions(
         if (BuildConfig.DEBUG) {
             IconButton(onClick = ui.onDiagnostics, colors = colors, modifier = Modifier.focusRing(CircleShape)) {
                 Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.diagnostics_title))
+            }
+        }
+    }
+}
+
+/**
+ * The ports whose new version needs an uninstall, as a warning icon with their count: a label
+ * here pushed the header's other icons out of place, so the full text is only the description.
+ */
+@Composable
+internal fun SignatureBreaksButton(count: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.focusRing(CircleShape)) {
+        Box {
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = stringResource(R.string.sig_update_all_note, count),
+                tint = SignatureWarn,
+            )
+            Text(
+                "$count",
+                style = MaterialTheme.typography.labelSmall,
+                color = Night,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 8.dp, y = (-6).dp)
+                    .background(SignatureWarn, CircleShape)
+                    .padding(horizontal = 4.dp),
+            )
+        }
+    }
+}
+
+/**
+ * A portrait header: the name on the left and the buttons on the right of one line, or the name
+ * above the buttons when both don't fit. On narrow screens the update and uninstall counters
+ * pushed the last buttons past the edge or squeezed them.
+ */
+@Composable
+internal fun HeaderLine(modifier: Modifier, name: @Composable () -> Unit, actions: @Composable () -> Unit) {
+    Layout(contents = listOf(name, { Row(verticalAlignment = Alignment.CenterVertically) { actions() } }), modifier = modifier) {
+            (nameMeasurables, actionMeasurables), constraints ->
+        val width = constraints.maxWidth
+        val buttons = actionMeasurables.first().measure(Constraints())
+        val title = nameMeasurables.first().measure(Constraints(maxWidth = width))
+        if (title.width + buttons.width <= width) {
+            val height = maxOf(title.height, buttons.height, constraints.minHeight)
+            layout(width, height) {
+                title.place(0, (height - title.height) / 2)
+                buttons.place(width - buttons.width, (height - buttons.height) / 2)
+            }
+        } else {
+            val height = maxOf(title.height + buttons.height, constraints.minHeight)
+            layout(width, height) {
+                title.place(0, 0)
+                buttons.place(maxOf(0, width - buttons.width), title.height)
             }
         }
     }

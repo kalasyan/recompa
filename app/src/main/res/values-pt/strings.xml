@@ -372,7 +372,6 @@
     <string name="sig_action_install">Instalar a versão nova…</string>
     <string name="sig_action_keep">Ficar com a minha</string>
     <string name="sig_kept_note">Ficas com a %1$s. A %2$s obriga a desinstalar.</string>
-    <string name="sig_update_all_short">%1$d obrigam a desinstalar</string>
     <string name="sig_update_all_note">%1$d ports têm uma versão nova que obriga a desinstalar; revê-os um a um.</string>
     <string name="sig_step1_title">É preciso desinstalar</string>
     <string name="sig_step1_text">Tens a %1$s. A %2$s está assinada com outra chave e o Android só a instala depois de remover a tua. Desinstalar apaga os dados da app: o save guardado dentro dela perde-se se não o exportares antes.</string>

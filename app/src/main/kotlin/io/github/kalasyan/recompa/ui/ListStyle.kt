@@ -120,6 +120,13 @@ internal fun ListLibrary(ui: LibraryUi) {
                 .background(rail)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
+            // Without the preview on a portrait screen the buttons get a line of their own: beside
+            // the platform and the count they ran past the edge.
+            if (!preview && portrait) {
+                Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 6.dp), horizontalArrangement = Arrangement.End) {
+                    LibraryActions(ui, compact = true)
+                }
+            }
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 // The platform takes all the room the count and buttons leave (a weighted spacer
                 // beside it used to take half, leaving none for the name).
@@ -142,7 +149,7 @@ internal fun ListLibrary(ui: LibraryUi) {
                 )
                 // Icons only: the order's name is in the hints at the bottom, and a long one
                 // ("Actualizados recientemente") pushed the other buttons off the screen.
-                if (!preview) LibraryActions(ui, compact = true)
+                if (!preview && !portrait) LibraryActions(ui, compact = true)
             }
             Row(
                 Modifier.padding(horizontal = 10.dp, vertical = 4.dp).horizontalScroll(rememberScrollState()),
@@ -294,7 +301,9 @@ private fun ListPreview(ui: LibraryUi, item: PortItem, modifier: Modifier, banne
                     Box(Modifier.weight(1f).padding(top = 4.dp)) {
                         PortTitle(port, logoHeight = 52.dp, style = MaterialTheme.typography.headlineSmall)
                     }
-                    LibraryActions(ui, container = Night.copy(alpha = 0.5f))
+                    // Icons only: with the labels the row ran past the right edge and hid the last
+                    // buttons; the order and the filters are named in the list's hints.
+                    LibraryActions(ui, container = Night.copy(alpha = 0.5f), compact = true)
                 }
             }
             Spacer(Modifier.weight(1f))

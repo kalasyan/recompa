@@ -138,18 +138,40 @@ internal fun ArcadeLibrary(ui: LibraryUi) {
     Box(Modifier.fillMaxSize().background(Deep)) {
         SynthwaveBackground(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Column(Modifier.align(Alignment.TopStart)) {
+            val counter: @Composable () -> Unit = {
+                Column {
                     Text("PORTS", style = pixel(8, Violet))
                     Spacer(Modifier.height(4.dp))
                     Text("${ui.filterCounts[Filter.ALL] ?: ui.items.size}", style = pixel(11))
                 }
+            }
+            val title: @Composable (Modifier) -> Unit = { modifier ->
                 Text(
                     "RECOMPA",
                     style = pixel(22, Yellow).copy(shadow = Shadow(Pink, Offset(5f, 5f), 0f)),
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = if (portrait) 56.dp else 4.dp),
+                    maxLines = 1,
+                    modifier = modifier,
                 )
-                Box(Modifier.align(Alignment.TopEnd)) { LibraryActions(ui, tint = Cyan, compact = true) }
+            }
+            if (portrait) {
+                // The buttons fill the top line, so the counter goes down beside the title.
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        LibraryActions(ui, tint = Cyan, compact = true)
+                    }
+                    Box(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Box(Modifier.align(Alignment.CenterStart)) { counter() }
+                        title(Modifier.align(Alignment.Center))
+                    }
+                }
+            } else {
+                // The title sits between the counter and the buttons rather than over the middle
+                // of the screen: with the update and uninstall warnings the buttons reached it.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    counter()
+                    Box(Modifier.weight(1f).padding(top = 4.dp), contentAlignment = Alignment.TopCenter) { title(Modifier) }
+                    LibraryActions(ui, tint = Cyan, compact = true)
+                }
             }
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),

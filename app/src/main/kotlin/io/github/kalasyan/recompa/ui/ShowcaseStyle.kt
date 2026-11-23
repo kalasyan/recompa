@@ -129,20 +129,27 @@ internal fun ShowcaseLibrary(ui: LibraryUi) {
                     ui.filters.forEach { f -> Segment(stringResource(f.label), f == ui.filter) { ui.onFilter(f) } }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(start = if (portrait) 18.dp else 24.dp, end = if (portrait) 4.dp else 12.dp, top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            val name: @Composable () -> Unit = {
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Playfair))
+            }
+            if (portrait) {
                 // In portrait the filters get a line of their own, centred under the name.
-                // The filters take all the room between the name and the actions (a weighted
-                // spacer beside them used to halve it, hiding the tab picked with L1/R1).
-                if (portrait) {
-                    Spacer(Modifier.weight(1f))
-                } else {
+                HeaderLine(
+                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 4.dp, top = 8.dp),
+                    name = name,
+                    actions = { LibraryActions(ui, compact = true) },
+                )
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    name()
+                    // The filters take all the room between the name and the actions (a weighted
+                    // spacer beside them used to halve it, hiding the tab picked with L1/R1).
                     Box(Modifier.padding(start = 18.dp, end = 8.dp).weight(1f)) { segments(Modifier) }
+                    LibraryActions(ui, compact = true)
                 }
-                LibraryActions(ui, compact = true)
             }
             if (portrait) segments(Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp, vertical = 4.dp))
             ui.searchBar(Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp, start = 16.dp, end = 16.dp).fillMaxWidth(if (portrait) 1f else 0.6f))

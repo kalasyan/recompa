@@ -48,7 +48,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
@@ -566,13 +565,7 @@ private fun TopBar(
                 )
             }
         }
-        if (signatureBreaks > 0) {
-            TextButton(onClick = { onFilter(Filter.INSTALLED) }, modifier = Modifier.focusRing()) {
-                Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.sig_update_all_note, signatureBreaks), tint = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.sig_update_all_short, signatureBreaks), color = MaterialTheme.colorScheme.error, maxLines = 1)
-            }
-        }
+        if (signatureBreaks > 0) SignatureBreaksButton(signatureBreaks) { onFilter(Filter.INSTALLED) }
         val context = LocalContext.current
         IconButton(onClick = { context.openKofi() }, modifier = Modifier.focusRing(CircleShape)) {
             Icon(KofiCup, contentDescription = stringResource(R.string.settings_kofi))
@@ -609,14 +602,11 @@ private fun TopBar(
         .background(Brush.verticalGradient(listOf(Panel, Color.Transparent)))
     if (isPortrait()) {
         Column(bar) {
-            Row(
-                Modifier.fillMaxWidth().height(TopBarHeight).padding(start = 16.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                title()
-                Spacer(Modifier.weight(1f))
-                actions()
-            }
+            HeaderLine(
+                Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(start = 16.dp, end = 4.dp, top = 4.dp),
+                name = title,
+                actions = actions,
+            )
             if (filter != null) chips(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp))
         }
     } else {

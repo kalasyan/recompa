@@ -373,7 +373,6 @@
     <string name="sig_action_install">Instalar la versión nueva…</string>
     <string name="sig_action_keep">Seguir con la mía</string>
     <string name="sig_kept_note">Sigues con la %1$s. La %2$s obliga a desinstalar.</string>
-    <string name="sig_update_all_short">%1$d obligan a desinstalar</string>
     <string name="sig_update_all_note">%1$d ports tienen una versión nueva que obliga a desinstalar; revísalos uno a uno.</string>
     <string name="sig_step1_title">Hay que desinstalar</string>
     <string name="sig_step1_text">Tienes la %1$s. La %2$s está firmada con otra clave y Android solo la instala después de quitar la tuya. Desinstalar borra los datos de la app: la partida que se guarde dentro se pierde si no la exportas antes.</string>

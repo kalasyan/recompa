@@ -135,18 +135,29 @@ internal fun ShelvesLibrary(ui: LibraryUi) {
             }
         }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = if (portrait) 18.dp else 28.dp, end = if (portrait) 4.dp else 12.dp, top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            val name: @Composable () -> Unit = {
                 Text(
                     stringResource(R.string.app_name).uppercase(),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp),
                     color = Color.White,
                 )
+            }
+            if (portrait) {
                 // In portrait the tabs get a line of their own under the name and the buttons.
-                if (portrait) Spacer(Modifier.weight(1f)) else tabs(Modifier.weight(1f).padding(start = 20.dp))
-                LibraryActions(ui, compact = true)
+                HeaderLine(
+                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 4.dp, top = 6.dp),
+                    name = name,
+                    actions = { LibraryActions(ui, compact = true) },
+                )
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 28.dp, end = 12.dp, top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    name()
+                    tabs(Modifier.weight(1f).padding(start = 20.dp))
+                    LibraryActions(ui, compact = true)
+                }
             }
             if (portrait) tabs(Modifier.fillMaxWidth().padding(horizontal = 18.dp))
             ui.searchBar(Modifier.padding(horizontal = 28.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.6f))
