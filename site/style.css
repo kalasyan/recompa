@@ -463,3 +463,18 @@ a.tag:hover { border-color: var(--accent); }
   .selects label { flex: 1 1 45%; }
   .selects select { flex: 1; max-width: none; }
 }
+
+/* Stars and known issues (from the app's votes, never fetched here) */
+.card-stars { color: var(--accent, #ff8a3d); font-size: .85rem; font-weight: 600; }
+.fork-stars { margin: .25rem 0 0; font-weight: 600; color: var(--accent, #ff8a3d); }
+.rating-big { margin: 0; font-size: 2rem; line-height: 1; }
+.rating-stars { font-size: 1.15rem; letter-spacing: 2px; color: var(--accent, #ff8a3d); margin: .25rem 0; }
+.rating-hist { display: grid; gap: .3rem; margin: .6rem 0; }
+.hist-row { display: grid; grid-template-columns: 2.2rem 1fr 2rem; align-items: center; gap: .5rem; font-size: .8rem; }
+.hist-star { opacity: .8; }
+.hist-track { background: rgba(127, 127, 127, .2); border-radius: 4px; height: 8px; overflow: hidden; }
+.hist-fill { display: block; height: 100%; background: var(--accent, #ff8a3d); border-radius: 4px; }
+.hist-n { text-align: right; opacity: .8; }
+.known { border-left: 3px solid #f5c542; background: rgba(245, 197, 66, .1); padding: .5rem .75rem; margin: .5rem 0; border-radius: 6px; }
+.known strong { display: block; margin-bottom: .25rem; }
+.known ul { margin: 0; padding-left: 1.1rem; }

@@ -21,7 +21,7 @@ const HIDDEN_PORT_IDS = new Set(["recompa-app"]);
 const GENRES = ["action", "adventure", "platform", "shooter", "rpg", "fighting", "racing", "sports",
   "strategy", "simulation", "puzzle", "horror", "arcade", "music"];
 const TYPES = ["recomp", "decomp", "source-port", "emulator"];
-const SORTS = ["name", "added", "downloads", "rating", "updated"];
+const SORTS = ["name", "added", "downloads", "rating", "stars", "updated"];
 
 const ES_HTML = {};
 const BASE = new URL(document.baseURI);
@@ -32,6 +32,8 @@ let ports = [];
 const byId = new Map();
 let platformNames = {};
 let latestDay = "";
+/** Mean of every star given, to smooth the "stars" order (`bayes`). */
+let globalStarsMean = 0;
 let route = { view: "home" };
 let catalogShown = PAGE;
 
@@ -151,6 +153,27 @@ function rating(p) {
   const s = reportTotals(p.reports);
   return s.total ? (s.great + s.playable + 1) / (s.total + 2) : -1;
 }
+/** The mean of every star given to [list], to smooth the ranking of the "stars" order. */
+function starsMean(list) {
+  let n = 0, sum = 0;
+  for (const p of list) {
+    const r = p.rating;
+    if (!r || !r.n) continue;
+    n += r.n;
+    sum += (r.hist || []).reduce((acc, count, i) => acc + count * (i + 1), 0);
+  }
+  return n ? sum / n : 0;
+}
+/** The smoothed average that ranks rated ports, so a single 5 doesn't top the list. */
+function bayes(r, mean, c = 5) {
+  if (!r || !r.n) return -1;
+  const sum = (r.hist || []).reduce((acc, count, i) => acc + count * (i + 1), 0);
+  return (c * mean + sum) / (c + r.n);
+}
+/** The average with one decimal and the page's separator ("4,3" in Spanish). */
+function starAvg(r) {
+  return Number(r.avg || 0).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
 function worksWell(p) {
   const s = reportTotals(p.reports);
   return s.total > 0 && s.great + s.playable > s.broken;
@@ -170,6 +193,9 @@ const COMPARATORS = {
   updated: (a, b) => lastRelease(b).localeCompare(lastRelease(a)) || byName(a, b),
 };
 function sorted(list, sort) {
+  if (sort === "stars") {
+    return [...list].sort((a, b) => bayes(b.rating, globalStarsMean) - bayes(a.rating, globalStarsMean) || byName(a, b));
+  }
   return [...list].sort(COMPARATORS[sort] || byName);
 }
 
@@ -201,7 +227,9 @@ function portCard(p) {
   return el("a", { class: "port", href: portHref(p), "data-link": true, title: p.name },
     cover,
     el("div", { class: "name", text: p.name }),
-    el("div", { class: "plat", text: platformName(p.original_platform) }));
+    el("div", { class: "plat", text: platformName(p.original_platform) }),
+    p.rating && p.rating.n >= 3
+      ? el("div", { class: "card-stars", text: `★ ${starAvg(p.rating)}` }) : null);
 }
 
 async function loadCatalog() {
@@ -216,6 +244,7 @@ async function loadCatalog() {
       for (const alias of p.aliases || []) if (!byId.has(alias)) byId.set(alias, p);
     }
     latestDay = ports.map((p) => (p.added_at || "").slice(0, 10)).sort().pop() || "";
+    globalStarsMean = starsMean(ports);
     document.getElementById("stat-ports").textContent = ports.length;
     document.getElementById("stat-platforms").textContent = new Set(ports.map((p) => p.original_platform)).size;
   } catch (e) {
@@ -641,6 +670,18 @@ function reportLegend(s) {
     ["great", "playable", "broken"].map((k) => el("li", { class: k }, el("i"), `${t(`report.${k}`)}: ${s[k]}`)));
 }
 
+/** A known issue of [f] in the page's language (the index keeps the English text, Spanish in i18n). */
+function knownIssueText(p, f, issue) {
+  const es = lang !== "en" ? p.i18n?.es?.known_issues?.[f.repo]?.[issue.id] : null;
+  return es || issue.text;
+}
+
+function knownIssuesBox(p, f) {
+  return el("div", { class: "known" },
+    el("strong", { text: t("known.title") }),
+    el("ul", {}, (f.known_issues || []).map((issue) => el("li", { text: knownIssueText(p, f, issue) }))));
+}
+
 function forkCard(p, f) {
   const owner = f.repo.split("/")[0];
   const s = reportTotals(f.reports);
@@ -669,6 +710,8 @@ function forkCard(p, f) {
       el("div", { class: "fork-title" }, el("strong", { text: f.name || p.name }), ...badges),
       el("a", { class: "repo", href: `https://github.com/${f.repo}`, rel: "noopener" }, svg(ICON.github), f.repo),
       el("p", { class: "facts", text: facts.join(" · ") }),
+      f.rating && f.rating.n >= 3 ? el("p", { class: "fork-stars", text: `★ ${starAvg(f.rating)} (${f.rating.n})` }) : null,
+      f.known_issues?.length ? knownIssuesBox(p, f) : null,
       s.total ? el("div", { class: "fork-reports" }, reportBar(s), el("span", { text: s.total === 1 ? t("port.reports.summary1") : t("port.reports.summary", { n: s.total }) })) : null));
 }
 
@@ -691,6 +734,41 @@ function assetCard(p, a) {
     notes.length ? el("p", { class: "muted", text: notes.join(" ") }) : null,
     text.instructions ? el("div", { class: "md", html: markdown(text.instructions) }) : null,
     text.accepted.length ? el("a", { class: "btn small", href: `comprobar/?port=${encodeURIComponent(p.id)}&archivo=${encodeURIComponent(a.id)}`, "data-link": true }, svg(ICON.check), t("port.files.check")) : null);
+}
+
+/** The stars of the port: average, accessible stars, histogram and a link to rate it in the app. */
+function ratingBlock(p) {
+  const r = p.rating;
+  const box = el("section", { class: "block side rating" }, el("h2", { text: t("rating.title") }));
+  if (!r || !r.n) {
+    box.append(el("p", { class: "muted", text: t("rating.none") }));
+    return box;
+  }
+  if (r.n < 3) {
+    box.append(el("p", { class: "muted", text: r.n === 1 ? t("rating.count1") : t("rating.count", { n: r.n }) }));
+  } else {
+    const avg = starAvg(r);
+    const filled = Math.round(r.avg || 0);
+    box.append(el("p", { class: "rating-big" }, el("strong", { text: avg }), el("span", { text: " ★" })));
+    box.append(el("div", {
+      class: "rating-stars", role: "img", "aria-label": t("rating.aria", { avg, n: r.n }),
+      text: "★".repeat(filled) + "☆".repeat(5 - filled),
+    }));
+    box.append(el("p", { class: "muted", text: r.n === 1 ? t("rating.count1") : t("rating.count", { n: r.n }) }));
+    const hist = r.hist || [];
+    const max = Math.max(1, ...hist);
+    const bars = el("div", { class: "rating-hist" });
+    for (let stars = 5; stars >= 1; stars--) {
+      const count = hist[stars - 1] || 0;
+      bars.append(el("div", { class: "hist-row" },
+        el("span", { class: "hist-star", text: `${stars}★` }),
+        el("div", { class: "hist-track" }, el("span", { class: "hist-fill", style: `width:${(100 * count / max).toFixed(1)}%` })),
+        el("span", { class: "hist-n", text: String(count) })));
+    }
+    box.append(bars);
+  }
+  box.append(el("a", { class: "btn small download-link", href: APK_URL, text: t("rating.cta") }));
+  return box;
 }
 
 function gallery(p) {
@@ -810,7 +888,7 @@ function renderPortPage() {
       head,
       el("div", { class: "port-grid" },
         el("div", { class: "main-col" }, forks, files, gallery(p)),
-        el("aside", { class: "side-col" }, reqs, reports, p.upstream ? links : null)),
+        el("aside", { class: "side-col" }, reqs, ratingBlock(p), reports, p.upstream ? links : null)),
       related.length ? shelf(t("port.related", { p: platformName(p.original_platform) }), related, `catalogo/?plataforma=${encodeURIComponent(p.original_platform)}`) : null));
 }
 
