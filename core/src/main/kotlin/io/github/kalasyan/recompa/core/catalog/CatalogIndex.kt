@@ -78,10 +78,17 @@ data class Port(
             assets = assets.map { asset -> texts.assets[asset.id]?.let(asset::localized) ?: asset },
             forks = forks.map { fork ->
                 val known = texts.knownIssues[fork.repo.lowercase()].orEmpty()
-                if (known.isEmpty()) fork
-                else fork.copy(knownIssues = fork.knownIssues.map { issue ->
-                    known[issue.id]?.let { issue.copy(text = it) } ?: issue
-                })
+                val export = texts.saves[fork.repo] ?: texts.saves[fork.repo.lowercase()]
+                var localized = fork
+                if (known.isNotEmpty()) {
+                    localized = localized.copy(knownIssues = fork.knownIssues.map { issue ->
+                        known[issue.id]?.let { issue.copy(text = it) } ?: issue
+                    })
+                }
+                if (export != null && localized.saves != null) {
+                    localized = localized.copy(saves = localized.saves.copy(exportMd = export))
+                }
+                localized
             },
         )
     }
@@ -141,6 +148,8 @@ data class PortTexts(
     val assets: Map<String, AssetTexts> = emptyMap(),
     /** Translated known issues: lowercase fork repository -> issue id -> text. */
     @SerialName("known_issues") val knownIssues: Map<String, Map<String, String>> = emptyMap(),
+    /** Translated saves instructions: fork repository -> text. */
+    @SerialName("saves") val saves: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -149,6 +158,48 @@ data class AssetTexts(
     @SerialName("instructions_md") val instructionsMd: String? = null,
     /** Labels of the accepted files that have one, in the same order. */
     val accepted: List<String> = emptyList(),
+)
+
+/**
+ * The catalog's summary of a fork whose author changed signing keys: where the current line
+ * started and how many changes it has seen.
+ */
+@Serializable
+data class SignatureChange(
+    @SerialName("since_tag") val sinceTag: String,
+    @SerialName("since_at") val sinceAt: String? = null,
+    /** `signer`, `package` or `signer+package`. */
+    val kind: String = "signer",
+    @SerialName("notes_url") val notesUrl: String? = null,
+    val changes: Int = 1,
+    val unstable: Boolean = false,
+) {
+    /** Whether the package changed too, so the new build installs as another app. */
+    val packageChanged: Boolean get() = kind.contains("package")
+}
+
+/**
+ * A signing line the fork published before the current one: the same game, but a build Android
+ * only replaces by uninstalling the old one (or installing it side by side, when the package changed).
+ */
+@Serializable
+data class FormerLine(
+    @SerialName("signer_sha256") val signerSha256: String,
+    @SerialName("package") val packageName: String? = null,
+    @SerialName("until_tag") val untilTag: String? = null,
+    @SerialName("until_at") val untilAt: String? = null,
+    val release: Release? = null,
+    val history: List<Release> = emptyList(),
+)
+
+/** Where a version keeps its saves, to warn players before uninstalling it. */
+@Serializable
+data class Saves(
+    /** `app` (gone with the uninstall), `shared` (survives) or `unknown`. */
+    val location: String = "unknown",
+    val path: String? = null,
+    /** How to export them, in English (translations in the port's i18n). */
+    @SerialName("export_md") val exportMd: String? = null,
 )
 
 /**
@@ -189,11 +240,48 @@ data class Fork(
     val downloads: Long? = null,
     /** The files this version asks for when they differ from the port's own (a launcher that takes the game another way). */
     val assets: List<Asset> = emptyList(),
+    /** Where this version's current signing line started; null in older catalogs or when it never changed. */
+    val signature: SignatureChange? = null,
+    /** Earlier signing lines, newest first (at most two). */
+    @SerialName("former_lines") val formerLines: List<FormerLine> = emptyList(),
+    /** Where this version keeps its saves, when the catalog says. */
+    val saves: Saves? = null,
 ) {
     fun blockedReason(tag: String?): BlockedRelease? = blocked.firstOrNull { it.tag == tag }
 
     /** The repository's name without its owner, to tell versions apart when they have no name. */
     val repoName: String get() = repo.substringAfter('/')
+
+    /** The release page on GitHub: the catalog's link, else the one for its tag. */
+    fun notesUrl(release: Release): String = release.notesUrl
+        ?: "https://github.com/$repo/releases/tag/${java.net.URLEncoder.encode(release.tag, "UTF-8").replace("+", "%20")}"
+
+    /**
+     * The earlier signing line an installed build belongs to, from its signers and its package,
+     * or null when it is the current line or the catalog does not know it.
+     */
+    fun lineOf(signers: List<String>, packageName: String): FormerLine? = formerLines.firstOrNull { line ->
+        line.packageName == packageName &&
+            signers.any { signer -> signer.equals(line.signerSha256, ignoreCase = true) }
+    }
+
+    /**
+     * The package and signer of the signing line a release belongs to: the current one, or the
+     * former line that published it (to install it over its own line, not over the new one).
+     */
+    fun pinsFor(release: Release?): Pair<String?, String?> {
+        if (release == null) return packageName to signerSha256
+        if (release.tag == this.release?.tag || history.any { it.tag == release.tag }) {
+            return packageName to signerSha256
+        }
+        val line = formerLines.firstOrNull { it.release?.tag == release.tag || it.history.any { h -> h.tag == release.tag } }
+        return if (line != null) line.packageName to line.signerSha256 else packageName to signerSha256
+    }
+
+    /** The current release and the history, plus everything the earlier signing lines published. */
+    val allReleases: List<Release>
+        get() = listOfNotNull(release) + history +
+            formerLines.flatMap { listOfNotNull(it.release) + it.history }
 }
 
 /** How players rate the versions of a port, to recommend one. */
@@ -246,6 +334,8 @@ data class Release(
      * They share the main asset's package and signer; the catalog guarantees it.
      */
     val variants: List<ReleaseAsset> = emptyList(),
+    /** The release page on GitHub, when the catalog says it (see [Fork.notesUrl]). */
+    @SerialName("notes_url") val notesUrl: String? = null,
 ) {
     /** The main APK and the variants. */
     val allAssets: List<ReleaseAsset> get() = listOf(asset) + variants

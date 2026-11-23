@@ -2,6 +2,8 @@ package io.github.kalasyan.recompa.core
 
 import io.github.kalasyan.recompa.core.catalog.ArchiveEntry
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.catalog.FormerLine
+import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.catalog.ReleaseAsset
 import io.github.kalasyan.recompa.core.install.ApkCheck
 import io.github.kalasyan.recompa.core.install.ApkCheckResult
@@ -80,6 +82,31 @@ class ApkCheckTest {
         val expected = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
         assertEquals(expected, Sha256.hex(data))
         assertEquals(expected, Sha256.hex(data.inputStream()))
+    }
+
+    @Test
+    fun checksAReleaseOfAnEarlierSigningLineWithItsOwnPins() {
+        val oldSha = "d".repeat(64)
+        val oldRelease = Release("LuigiV2.0", "LuigiV2.0",
+            asset = ReleaseAsset("old.apk", "https://example.com/old.apk", sha256 = oldSha))
+        val current = Release("V3.2", "V3.2", asset = asset)
+        val changed = Fork(repo = "a/b", assetPattern = "x", packageName = "com.new", signerSha256 = "bb",
+            release = current,
+            formerLines = listOf(FormerLine("aa", "com.old", "LuigiV2.0", null, oldRelease)))
+        assertEquals(ApkCheckResult.Ok,
+            ApkCheck.check(oldRelease.asset, oldSha, changed, "com.old", listOf("AA"), null, release = oldRelease))
+        assertIs<ApkCheckResult.WrongPackage>(
+            ApkCheck.check(oldRelease.asset, oldSha, changed, "com.new", listOf("AA"), null, release = oldRelease))
+        // A change of signer only (same package): the old line cannot go over the new build.
+        val samePackage = changed.copy(formerLines = listOf(
+            FormerLine("aa", "com.new", "LuigiV2.0", null, oldRelease)))
+        val installedNew = InstalledPackage("com.new", "3.2", listOf("bb"))
+        assertIs<ApkCheckResult.ConflictsWithInstalled>(
+            ApkCheck.check(oldRelease.asset, oldSha, samePackage, "com.new", listOf("AA"), installedNew,
+                release = oldRelease))
+        assertEquals(ApkCheckResult.Ok,
+            ApkCheck.check(oldRelease.asset, oldSha, samePackage, "com.new", listOf("AA"), installedNew,
+                release = oldRelease, ignoreInstalledConflict = true))
     }
 
     @Test

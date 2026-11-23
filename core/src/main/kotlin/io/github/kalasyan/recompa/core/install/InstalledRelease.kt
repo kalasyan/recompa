@@ -16,7 +16,7 @@ object InstalledRelease {
      *   version, else null.
      */
     fun find(fork: Fork, apkSha256: String?, versionName: String?): Release? {
-        val releases = listOfNotNull(fork.release) + fork.history
+        val releases = fork.allReleases
         if (apkSha256 != null) {
             // Any of the release's APKs (one per architecture), not only the main one.
             releases.firstOrNull { release ->

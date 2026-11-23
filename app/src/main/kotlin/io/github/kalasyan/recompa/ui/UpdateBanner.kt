@@ -92,6 +92,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
                     }
                 }
                 InstallPhase.Idle -> Unit
+                is InstallPhase.ReadyToReplace -> Unit
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (phase == InstallPhase.NeedsPermission) {

@@ -211,6 +211,7 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                 }
             }
             InstallPhase.Idle -> Unit
+            is InstallPhase.ReadyToReplace -> Unit
         }
 
         val busy = phase !is InstallPhase.Idle && phase !is InstallPhase.Failed && phase != InstallPhase.NeedsPermission
@@ -231,7 +232,8 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                     }
                     OpenButton(manager, item, fork, Modifier.weight(1f))
                 }
-                PortStatus.UpToDate, PortStatus.UnknownSigner -> OpenButton(manager, item, fork, Modifier.weight(1f))
+                PortStatus.UpToDate, PortStatus.UnknownSigner,
+                is PortStatus.SignatureChanged, is PortStatus.PackageChanged -> OpenButton(manager, item, fork, Modifier.weight(1f))
                 // The package is taken by another version: it has to go first.
                 is PortStatus.OtherFork -> OutlinedButton(
                     onClick = { manager.uninstallIntent(port, status.fork)?.let(context::startSafely) },

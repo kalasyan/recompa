@@ -1,6 +1,8 @@
 package io.github.kalasyan.recompa.core.install
 
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.catalog.FormerLine
+import io.github.kalasyan.recompa.core.catalog.SignatureChange
 
 /** What the system reports about an installed package. */
 data class InstalledPackage(
@@ -23,8 +25,30 @@ sealed interface PortStatus {
      */
     data class OtherFork(val fork: Fork) : PortStatus
 
+    /**
+     * Installed from an earlier signing line: the new release cannot go over it, Android needs
+     * an uninstall first.
+     */
+    data class SignatureChanged(
+        val newTag: String,
+        val line: FormerLine,
+        val change: SignatureChange?,
+    ) : PortStatus
+
+    /**
+     * Installed as the package of an earlier line: the new release installs as another app,
+     * alongside it.
+     */
+    data class PackageChanged(
+        val newTag: String,
+        val line: FormerLine,
+        val change: SignatureChange?,
+    ) : PortStatus
+
     /** True when this version is on the device, whatever its release. */
-    val installed: Boolean get() = this == UpToDate || this is UpdateAvailable || this == UnknownSigner
+    val installed: Boolean
+        get() = this == UpToDate || this is UpdateAvailable || this == UnknownSigner ||
+            this is SignatureChanged || this is PackageChanged
 }
 
 object PortStatusResolver {
@@ -48,11 +72,22 @@ object PortStatusResolver {
             installed.signerSha256.any { it.equals(candidate.signerSha256, ignoreCase = true) }
         val owner = if (signs(fork)) fork else forks.firstOrNull(::signs) ?: claimedBy
         if (owner != null && owner.repo != fork.repo) return PortStatus.OtherFork(owner)
+        val latest = fork.release?.tag ?: return PortStatus.UpToDate
+        // Another signing line of this same fork: the new build needs an uninstall (or side by side).
+        if (!signs(fork)) {
+            val line = fork.lineOf(installed.signerSha256, installed.packageName)
+            if (line != null) {
+                return if (line.packageName == fork.packageName) {
+                    PortStatus.SignatureChanged(latest, line, fork.signature)
+                } else {
+                    PortStatus.PackageChanged(latest, line, fork.signature)
+                }
+            }
+        }
         // A certificate the catalog doesn't know, unless Recompa installed this build itself.
         if (owner == null && (fork.signerSha256 != null || installedTag == null && forks.any { it.signerSha256 != null })) {
             return PortStatus.UnknownSigner
         }
-        val latest = fork.release?.tag ?: return PortStatus.UpToDate
         return if (installedTag == latest) PortStatus.UpToDate else PortStatus.UpdateAvailable(latest)
     }
 }

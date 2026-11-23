@@ -67,6 +67,9 @@ sealed interface InstallPhase {
     data object Installing : InstallPhase
     data object AwaitingUser : InstallPhase
     data object NeedsPermission : InstallPhase
+
+    /** The new APK is downloaded and verified, waiting for the build in the way to be uninstalled. */
+    data class ReadyToReplace(val tag: String) : InstallPhase
     data class Failed(val error: InstallError) : InstallPhase
 }
 
@@ -119,8 +122,8 @@ class InstallManager(
     /** The last install of each port, so a failed one can be retried with "install anyway" or after an uninstall. */
     private val lastRequests = ConcurrentHashMap<String, InstallRequest>()
 
-    /** Installs that wait for the user to uninstall the port's current build. */
-    private val reinstalls = ConcurrentHashMap<String, InstallRequest>()
+    /** Installs that wait for the user to uninstall the port's current build, kept on disk. */
+    private val pendingReinstalls = PendingReinstalls(context)
     private val jobs = ConcurrentHashMap<String, Job>()
     private val calls = ConcurrentHashMap<String, Call>()
 
@@ -130,6 +133,14 @@ class InstallManager(
     /** Bumped whenever installed packages may have changed, so screens recompute statuses. */
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
+
+    /** The port whose uninstall was cancelled, for the UI to say that nothing was uninstalled. */
+    private val _reinstallCancelled = MutableStateFlow<String?>(null)
+    val reinstallCancelled: StateFlow<String?> = _reinstallCancelled.asStateFlow()
+
+    fun clearReinstallCancelled() {
+        _reinstallCancelled.value = null
+    }
 
     fun refresh() = _revision.update { it + 1 }
 
@@ -203,7 +214,8 @@ class InstallManager(
     /** The package [fork] is installed as, from what Recompa installed or from the catalog. */
     fun packageName(port: Port, fork: Fork): String? {
         val record = record(port, fork)?.packageName
-        return listOfNotNull(record, fork.packageName).firstOrNull(::isInstalled) ?: record ?: fork.packageName
+        val candidates = listOfNotNull(record, fork.packageName) + fork.formerLines.mapNotNull { it.packageName }
+        return candidates.firstOrNull(::isInstalled) ?: record ?: fork.packageName
     }
 
     /** The package of the version of [port] that is installed, else of the recommended one. */
@@ -213,7 +225,8 @@ class InstallManager(
     /** Whether [fork], one version of [port], is installed and up to date. */
     fun status(port: Port, fork: Fork): PortStatus {
         val record = record(port, fork)
-        val pkg = listOfNotNull(record?.packageName, fork.packageName).firstOrNull(::isInstalled)
+        val pkg = (listOfNotNull(record?.packageName, fork.packageName) +
+            fork.formerLines.mapNotNull { it.packageName }).firstOrNull(::isInstalled)
         if (record != null && !isInstalled(record.packageName)) forget(port, fork)
         val installed = pkg?.let { context.packageManager.packageInfoOrNull(it)?.toInstalledPackage() }
             ?: return PortStatus.NotInstalled
@@ -229,6 +242,7 @@ class InstallManager(
     fun status(port: Port): PortStatus {
         val statuses = port.forks.map { status(port, it) }
         return statuses.firstOrNull { it is PortStatus.UpdateAvailable }
+            ?: statuses.firstOrNull { it is PortStatus.SignatureChanged || it is PortStatus.PackageChanged }
             ?: statuses.firstOrNull { it == PortStatus.UpToDate }
             ?: statuses.firstOrNull { it == PortStatus.UnknownSigner }
             ?: PortStatus.NotInstalled
@@ -246,12 +260,35 @@ class InstallManager(
     /** True when the user chose to stay on an earlier release of [fork]. */
     fun isHeld(port: Port, fork: Fork): Boolean = record(port, fork)?.held == true
 
+    /** Stops badges and notifications for a version the player chose to skip (a signature change). */
+    fun hold(port: Port, fork: Fork) {
+        val pkg = packageName(port, fork) ?: return
+        records.put(port.id, InstallRecord(pkg, record(port, fork)?.tag.orEmpty(), fork.repo, held = true))
+        refresh()
+    }
+
     /** Installed versions with an update that "update all" would install: not held on an earlier release. */
     fun pendingUpdates(ports: List<Port>): List<PendingUpdate> = ports
         .filter { it.id != SELF_ID }
         .flatMap { port ->
             port.forks
                 .filter { status(port, it) is PortStatus.UpdateAvailable && !isHeld(port, it) }
+                .map { PendingUpdate(port, it) }
+        }
+
+    /**
+     * Installed versions whose author changed signing keys: they need an uninstall (or side by
+     * side) instead of an update. Held ones are left out of notifications and badges.
+     */
+    fun signatureBreaks(ports: List<Port>): List<PendingUpdate> = ports
+        .filter { it.id != SELF_ID }
+        .flatMap { port ->
+            port.forks
+                .filter {
+                    val status = status(port, it)
+                    (status is PortStatus.SignatureChanged || status is PortStatus.PackageChanged) &&
+                        !isHeld(port, it)
+                }
                 .map { PendingUpdate(port, it) }
         }
 
@@ -355,7 +392,7 @@ class InstallManager(
     }
 
     fun dismiss(portId: String) {
-        reinstalls.remove(portId)
+        pendingReinstalls.remove(portId)?.apkPath?.let { File(it).delete() }
         setPhase(portId, InstallPhase.Idle)
     }
 
@@ -365,7 +402,7 @@ class InstallManager(
      */
     fun installAnyway(portId: String) {
         val request = lastRequests[portId] ?: return
-        install(request.port, request.fork, request.release, trusted = true)
+        install(request.port, request.fork, request.release, trusted = true, prepareOnly = request.prepareOnly)
     }
 
     /**
@@ -377,20 +414,67 @@ class InstallManager(
         val request = lastRequests[port.id] ?: return null
         // The build in the way is in the package the picked version installs as.
         val intent = uninstallIntent(port, request.fork) ?: return null
-        reinstalls[port.id] = request
+        val kept = pendingReinstalls.get(port.id)
+            ?.takeIf { it.repo == request.fork.repo && it.tag == request.release.tag }?.apkPath
+        pendingReinstalls.put(PendingReinstall(port.id, request.fork.repo, request.release.tag, kept,
+            request.trusted, System.currentTimeMillis()))
         return intent
+    }
+
+    /**
+     * The uninstall screen for a replacement prepared with [prepareReplacement]: the APK is already
+     * on disk, so [resumeReinstall] installs it when the port is gone.
+     */
+    fun uninstallToReplace(port: Port): Intent? {
+        val pending = pendingReinstalls.get(port.id) ?: return null
+        val fork = port.forks.firstOrNull { it.repo == pending.repo } ?: return null
+        return uninstallIntent(port, fork)
     }
 
     /** Starts the install that waited for an uninstall, once [port] is not installed any more. */
     fun resumeReinstall(port: Port) {
-        val waiting = reinstalls[port.id] ?: return
-        if (status(port, waiting.fork) != PortStatus.NotInstalled) return
-        val request = reinstalls.remove(port.id) ?: return
-        install(request.port, request.fork, request.release, request.trusted)
+        val pending = pendingReinstall(port) ?: return
+        val fork = port.forks.firstOrNull { it.repo == pending.repo }
+        if (fork == null) {
+            pendingReinstalls.remove(port.id)?.apkPath?.let { File(it).delete() }
+            return
+        }
+        if (status(port, fork) != PortStatus.NotInstalled) {
+            // Back from the uninstaller without uninstalling: keep the APK an hour for another try.
+            if (phaseOf(port.id) is InstallPhase.ReadyToReplace) {
+                pendingReinstalls.put(pending.copy(cancelledAt = System.currentTimeMillis()))
+                setPhase(port.id, InstallPhase.Idle)
+                _reinstallCancelled.value = port.id
+            }
+            return
+        }
+        pendingReinstalls.remove(port.id)
+        val release = fork.allReleases.firstOrNull { it.tag == pending.tag } ?: fork.release ?: return
+        val apk = pending.apkPath?.let(::File)?.takeIf { it.exists() }
+        if (apk != null) installPrepared(port, fork, release, apk, pending.trusted)
+        else install(port, fork, release, pending.trusted)
+    }
+
+    /**
+     * The install waiting for [port], when there is one; a pending one older than a day whose
+     * build is still installed is forgotten, with its APK.
+     */
+    fun pendingReinstall(port: Port): PendingReinstall? {
+        val pending = pendingReinstalls.get(port.id) ?: return null
+        val fork = port.forks.firstOrNull { it.repo == pending.repo }
+        val installed = fork != null && packageName(port, fork)?.let(::isInstalled) == true
+        val now = System.currentTimeMillis()
+        val expired = installed && (pending.cancelledAt?.let { now - it > HOUR_MS }
+            ?: (now - pending.createdAt > DAY_MS))
+        if (fork == null || expired) {
+            pendingReinstalls.remove(port.id)?.apkPath?.let { File(it).delete() }
+            return null
+        }
+        return pending
     }
 
     /** True while an install waits for the user to uninstall [portId]. */
-    fun awaitsUninstall(portId: String): Boolean = reinstalls.containsKey(portId)
+    fun awaitsUninstall(portId: String): Boolean = pendingReinstalls.get(portId) != null
 
     /** Stops [portId]'s download and keeps what it got so far, to carry on later with [resume]. */
     fun pause(portId: String) {
@@ -412,7 +496,7 @@ class InstallManager(
     fun resume(portId: String) {
         if (phaseOf(portId) !is InstallPhase.Paused) return
         val request = requests[portId] ?: return
-        install(request.port, request.fork, request.release, request.trusted)
+        install(request.port, request.fork, request.release, request.trusted, request.prepareOnly)
     }
 
     /** Drops a paused download and the bytes it got. */
@@ -429,10 +513,19 @@ class InstallManager(
     fun label(portId: String): String = labels[portId] ?: portId
 
     /**
+     * Downloads and verifies the APK for [release] without installing it, so a signing-line
+     * change can ask to uninstall the current build first. [resumeReinstall] then installs it.
+     */
+    fun prepareReplacement(port: Port, fork: Fork, release: Release? = fork.release) {
+        install(port, fork, release, prepareOnly = true)
+    }
+
+    /**
      * Installs [release] of [fork], the fork's latest by default. Installing an earlier
      * release marks the port as held, so "update all" does not undo the user's choice.
      */
-    fun install(port: Port, fork: Fork, release: Release? = fork.release, trusted: Boolean = false) {
+    fun install(port: Port, fork: Fork, release: Release? = fork.release, trusted: Boolean = false,
+                prepareOnly: Boolean = false) {
         release ?: return
         val current = phaseOf(port.id)
         if (current !is InstallPhase.Failed && current !is InstallPhase.Paused && current !in IDLE_PHASES) return
@@ -456,10 +549,10 @@ class InstallManager(
         val progress = if (restart) null else (current as? InstallPhase.Paused)?.progress
         setPhase(port.id, InstallPhase.Downloading(progress))
         labels[port.id] = port.name
-        val request = InstallRequest(port, fork, release, trusted, dir, asset)
+        val request = InstallRequest(port, fork, release, trusted, dir, asset, prepareOnly)
         requests[port.id] = request
         lastRequests[port.id] = request
-        reinstalls.remove(port.id)
+        pendingReinstalls.remove(port.id)?.apkPath?.let { File(it).delete() }
         DownloadService.cancelPaused(context, port.id)
         DownloadService.start(context)
         // A download paused a moment ago may still be closing its file.
@@ -500,13 +593,20 @@ class InstallManager(
                 }
                 val installedInfo = context.packageManager.packageInfoOrNull(info.packageName)
                 val installed = installedInfo?.toInstalledPackage()
-                val check = ApkCheck.check(asset, sha, fork, info.packageName, info.signerSha256(), installed, entrySha, trusted)
+                val check = ApkCheck.check(asset, sha, fork, info.packageName, info.signerSha256(), installed, entrySha,
+                    trusted, release, ignoreInstalledConflict = prepareOnly)
                 if (check != ApkCheckResult.Ok) {
                     fail(port.id, InstallError.Check(check), apk)
                     return@launch
                 }
-                if (installedInfo != null && info.versionCodeCompat < installedInfo.versionCodeCompat) {
+                if (!prepareOnly && installedInfo != null && info.versionCodeCompat < installedInfo.versionCodeCompat) {
                     fail(port.id, InstallError.Downgrade, apk)
+                    return@launch
+                }
+                if (prepareOnly) {
+                    pendingReinstalls.put(PendingReinstall(port.id, fork.repo, release.tag, apk.absolutePath,
+                        trusted, System.currentTimeMillis()))
+                    setPhase(port.id, InstallPhase.ReadyToReplace(release.tag))
                     return@launch
                 }
                 setPhase(port.id, InstallPhase.Installing)
@@ -536,6 +636,7 @@ class InstallManager(
     internal fun onInstalled(portId: String) {
         synchronized(pending) { pending.remove(portId) }?.let { records.put(portId, it) }
         apkFile(dirOf(portId), portId).delete()
+        pendingReinstalls.remove(portId)?.apkPath?.let { File(it).delete() }
         lastRequests.remove(portId)
         DownloadService.cancelConfirm(context, portId)
         setPhase(portId, InstallPhase.Idle)
@@ -546,6 +647,7 @@ class InstallManager(
         Log.w(TAG, "Install of $portId failed: status $status, $message")
         synchronized(pending) { pending.remove(portId) }
         apkFile(dirOf(portId), portId).delete()
+        pendingReinstalls.remove(portId)?.apkPath?.let { File(it).delete() }
         DownloadService.cancelConfirm(context, portId)
         val error = when (status) {
             PackageInstaller.STATUS_FAILURE_ABORTED -> InstallError.Aborted(message)
@@ -562,6 +664,54 @@ class InstallManager(
         val idle = error is InstallError.Aborted && portId != SELF_ID
         setPhase(portId, if (idle) InstallPhase.Idle else InstallPhase.Failed(error))
         refresh()
+    }
+
+    /** Installs an APK prepared by [prepareReplacement], checking it once more against its line. */
+    private fun installPrepared(port: Port, fork: Fork, release: Release, apk: File, trusted: Boolean) {
+        if (!canInstall()) {
+            setPhase(port.id, InstallPhase.NeedsPermission)
+            return
+        }
+        setPhase(port.id, InstallPhase.Installing)
+        labels[port.id] = port.name
+        val asset = AbiChoice.assetFor(release, AndroidDevice.profile(context).supportedAbis)
+        val held = release.tag != fork.release?.tag
+        scope.launch {
+            try {
+                val (sha, entrySha, info) = withContext(Dispatchers.IO) {
+                    val sha = apk.inputStream().use { Sha256.hex(it) }
+                    val entrySha = if (asset.entry != null) sha else null
+                    val info = context.packageManager.archiveInfo(apk.absolutePath)
+                    Triple(sha, entrySha, info)
+                }
+                if (info == null) {
+                    fail(port.id, InstallError.InvalidApk, apk)
+                    return@launch
+                }
+                val installedInfo = context.packageManager.packageInfoOrNull(info.packageName)
+                val installed = installedInfo?.toInstalledPackage()
+                // A ZIP's outer hash was checked when it was prepared; the inner one is this APK.
+                val actualSha = if (asset.entry != null) asset.sha256 ?: sha else sha
+                val check = ApkCheck.check(asset, actualSha, fork, info.packageName, info.signerSha256(), installed,
+                    entrySha, trusted, release)
+                if (check != ApkCheckResult.Ok) {
+                    fail(port.id, InstallError.Check(check), apk)
+                    return@launch
+                }
+                if (installedInfo != null && info.versionCodeCompat < installedInfo.versionCodeCompat) {
+                    fail(port.id, InstallError.Downgrade, apk)
+                    return@launch
+                }
+                synchronized(pending) {
+                    pending[port.id] = InstallRecord(info.packageName, release.tag, fork.repo, held)
+                }
+                withContext(Dispatchers.IO) { commitSession(port.id, info.packageName, apk) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setPhase(port.id, InstallPhase.Failed(InstallError.Other(e.message)))
+            }
+        }
     }
 
     /**
@@ -740,7 +890,17 @@ class InstallManager(
     }
 
     private fun fail(portId: String, error: InstallError, apk: File) {
-        discard(apk)
+        // These two are fixed by uninstalling: keep the checked APK to install after that.
+        val keep = error == InstallError.Downgrade ||
+            (error is InstallError.Check && error.result is ApkCheckResult.ConflictsWithInstalled)
+        if (keep) {
+            lastRequests[portId]?.let { request ->
+                pendingReinstalls.put(PendingReinstall(portId, request.fork.repo, request.release.tag,
+                    apk.absolutePath, request.trusted, System.currentTimeMillis()))
+            }
+        } else {
+            discard(apk)
+        }
         setPhase(portId, InstallPhase.Failed(error))
     }
 
@@ -792,10 +952,14 @@ class InstallManager(
         val dir: File,
         /** The APK chosen for this device: a paused download only resumes for the same file. */
         val asset: ReleaseAsset = release.asset,
+        /** Only download and verify: the install waits for the current build to be uninstalled. */
+        val prepareOnly: Boolean = false,
     )
 
     private companion object {
         val IDLE_PHASES = setOf(InstallPhase.Idle, InstallPhase.NeedsPermission)
+        const val DAY_MS = 24 * 60 * 60 * 1000L
+        const val HOUR_MS = 60 * 60 * 1000L
 
         /** Recompa's own update goes through this manager too (see AppUpdater.UPDATE_ID). */
         const val SELF_ID = "recompa"

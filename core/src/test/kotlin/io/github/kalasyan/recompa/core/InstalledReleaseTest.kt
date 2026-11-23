@@ -2,6 +2,7 @@ package io.github.kalasyan.recompa.core
 
 import io.github.kalasyan.recompa.core.catalog.ArchiveEntry
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.catalog.FormerLine
 import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.catalog.ReleaseAsset
 import io.github.kalasyan.recompa.core.install.InstalledRelease
@@ -48,6 +49,14 @@ class InstalledReleaseTest {
             ),
         )
         assertEquals("v0.2.0", InstalledRelease.find(withVariant, "vvv", null)?.tag)
+    }
+
+    @Test
+    fun searchesTheFormerSigningLines() {
+        val old = release("V2.0", "DDD")
+        val withFormer = fork.copy(formerLines = listOf(FormerLine("cc", "com.old", "V2.0", null, old)))
+        assertEquals("V2.0", InstalledRelease.find(withFormer, "ddd", null)?.tag)
+        assertEquals("V2.0", InstalledRelease.find(withFormer, null, "2.0")?.tag)
     }
 
     @Test

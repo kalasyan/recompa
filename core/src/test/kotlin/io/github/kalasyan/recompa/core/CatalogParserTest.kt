@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class CatalogParserTest {
     private val sample = """
@@ -29,6 +30,53 @@ class CatalogParserTest {
           }]
         }
     """.trimIndent()
+
+
+    @Test
+    fun parsesSignatureFormerLinesAndSaves() {
+        val text = """
+            {
+              "schema_version": 1,
+              "generated_at": "2026-11-23T00:00:00Z",
+              "ports": [{
+                "id": "luigis-mansion", "name": "Luigi's Mansion", "game": "Luigi's Mansion",
+                "original_platform": "gamecube", "type": "recomp",
+                "forks": [{
+                  "repo": "JayElDragon/luigis-mansion-android", "asset_pattern": "\\.apk$",
+                  "package": "com.personal.luigismansion", "signer_sha256": "new",
+                  "release": {"tag": "V3.2", "name": "V3.2", "prerelease": false,
+                    "notes_url": "https://github.com/JayElDragon/luigis-mansion-android/releases/tag/V3.0",
+                    "asset": {"name": "l.apk", "url": "https://example.com/l.apk", "sha256": "n"}},
+                  "history": [{"tag": "V3.1", "name": "V3.1", "asset": {"name": "l.apk", "url": "u", "sha256": "n"}}],
+                  "signature": {"since_tag": "V3.0", "since_at": "2026-11-17T19:00:00Z",
+                    "kind": "signer+package", "notes_url": "https://example.com/notes",
+                    "changes": 2, "unstable": true},
+                  "former_lines": [{
+                    "signer_sha256": "old", "package": "com.personal.luigismansion",
+                    "until_tag": "LuigiV2.0", "until_at": "2026-10-25T00:14:28Z",
+                    "release": {"tag": "LuigiV2.0", "name": "LuigiV2.0",
+                      "asset": {"name": "l.apk", "url": "u", "sha256": "o"}},
+                    "history": [{"tag": "LuigiV1.0", "name": "LuigiV1.0", "asset": {"name": "l.apk", "url": "u", "sha256": "o"}}]
+                  }],
+                  "saves": {"location": "app", "path": "/data/saves", "export_md": "Options → Export"}
+                }],
+                "requirements": {"abi": ["arm64-v8a"], "min_sdk": 24}
+              }]
+            }
+        """.trimIndent()
+        val fork = CatalogParser.parse(text).ports.single().forks.single()
+        assertEquals("https://github.com/JayElDragon/luigis-mansion-android/releases/tag/V3.0", fork.release?.notesUrl)
+        assertEquals("V3.0", fork.signature?.sinceTag)
+        assertTrue(fork.signature?.packageChanged == true)
+        assertEquals(2, fork.signature?.changes)
+        assertTrue(fork.signature?.unstable == true)
+        assertEquals("old", fork.formerLines.single().signerSha256)
+        assertEquals("LuigiV2.0", fork.formerLines.single().untilTag)
+        assertEquals("LuigiV1.0", fork.formerLines.single().history.single().tag)
+        assertEquals("app", fork.saves?.location)
+        assertEquals("/data/saves", fork.saves?.path)
+        assertEquals("Options → Export", fork.saves?.exportMd)
+    }
 
     @Test
     fun hidesRecompaItself() {

@@ -446,5 +446,6 @@ private fun phaseText(phase: InstallPhase): String = when (phase) {
     InstallPhase.Installing -> stringResource(R.string.phase_installing)
     InstallPhase.AwaitingUser -> stringResource(R.string.phase_awaiting_user)
     InstallPhase.NeedsPermission -> stringResource(R.string.needs_permission)
+    is InstallPhase.ReadyToReplace -> ""
     is InstallPhase.Failed -> errorText(phase.error)
 }

@@ -1,6 +1,7 @@
 package io.github.kalasyan.recompa.core.install
 
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.catalog.ReleaseAsset
 import java.io.File
 import java.io.InputStream
@@ -26,6 +27,10 @@ object ApkCheck {
      * With [trusted], the user chose to install the download even though it does not match
      * the catalog: hash, package and signer are not compared, but a conflict with the
      * installed app still is, since Android would refuse the update anyway.
+     *
+     * [release] is the release being installed, so a build of an earlier signing line is checked
+     * against that line's package and signer (see [Fork.pinsFor]). [ignoreInstalledConflict] is
+     * for a download prepared before uninstalling the build in the way.
      */
     fun check(
         asset: ReleaseAsset,
@@ -36,9 +41,14 @@ object ApkCheck {
         installed: InstalledPackage?,
         entrySha256: String? = null,
         trusted: Boolean = false,
+        release: Release? = fork.release,
+        ignoreInstalledConflict: Boolean = false,
     ): ApkCheckResult {
-        if (!trusted) catalogMismatch(asset, actualSha256, fork, apkPackage, apkSigners, entrySha256)?.let { return it }
-        if (installed != null && installed.packageName == apkPackage && installed.signerSha256.isNotEmpty() &&
+        if (!trusted) {
+            catalogMismatch(asset, actualSha256, fork, apkPackage, apkSigners, entrySha256, release)?.let { return it }
+        }
+        if (!ignoreInstalledConflict && installed != null && installed.packageName == apkPackage &&
+            installed.signerSha256.isNotEmpty() &&
             installed.signerSha256.none { s -> apkSigners.any { it.equals(s, ignoreCase = true) } }
         ) {
             return ApkCheckResult.ConflictsWithInstalled(installed.signerSha256)
@@ -58,6 +68,7 @@ object ApkCheck {
         apkPackage: String,
         apkSigners: List<String>,
         entrySha256: String?,
+        release: Release?,
     ): ApkCheckResult? {
         val expected = asset.sha256 ?: return ApkCheckResult.HashUnavailable
         if (!expected.equals(actualSha256, ignoreCase = true)) {
@@ -68,8 +79,9 @@ object ApkCheck {
                 return ApkCheckResult.HashMismatch(entry.sha256, entrySha256.orEmpty())
             }
         }
-        fork.packageName?.let { if (it != apkPackage) return ApkCheckResult.WrongPackage(it, apkPackage) }
-        fork.signerSha256?.let { signer ->
+        val (packageName, signerSha256) = fork.pinsFor(release)
+        packageName?.let { if (it != apkPackage) return ApkCheckResult.WrongPackage(it, apkPackage) }
+        signerSha256?.let { signer ->
             if (apkSigners.none { it.equals(signer, ignoreCase = true) }) {
                 return ApkCheckResult.WrongSigner(signer, apkSigners)
             }
