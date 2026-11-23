@@ -79,7 +79,17 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
     val listState = rememberLazyListState()
     // Long lists (PC has hundreds) open as a grid of every game, like a console's library.
     var showAll by rememberSaveable { mutableStateOf(false) }
-    FocusSelectedOnChange(ui, portrait, showAll) { if (!showAll) listState.scrollToItem((it - 1).coerceAtLeast(0)) }
+    // The focused game stays about a third into the screen: the row slides under it instead
+    // of the focus running to the edges.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val anchor: (Int) -> Int = { viewport -> (viewport * 0.3f - with(density) { 28.dp.toPx() }).toInt().coerceAtLeast(0) }
+    FocusSelectedOnChange(ui, portrait, showAll) {
+        if (!showAll) listState.scrollToItem(it, -anchor(listState.layoutInfo.viewportSize.width))
+    }
+    LaunchedEffect(ui.selectedIndex, showAll) {
+        if (showAll || ui.selectedIndex < 0) return@LaunchedEffect
+        listState.animateScrollToItem(ui.selectedIndex, -anchor(listState.layoutInfo.viewportSize.width))
+    }
     if (showAll) {
         BackHandler { showAll = false }
         ConsoleGrid(ui, portrait, onClose = { showAll = false })
@@ -120,7 +130,8 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
             // The row of games: square tiles, the focused one bigger with its name under it.
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 28.dp, vertical = 6.dp),
+                // Room at the end, so the last games can also reach the anchor.
+                contentPadding = PaddingValues(start = 28.dp, end = 560.dp, top = 6.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier.fillMaxWidth().height(if (portrait) 156.dp else 120.dp),
