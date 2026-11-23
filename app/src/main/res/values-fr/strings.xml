@@ -268,6 +268,8 @@
     <string name="sort_added">Ajoutés récemment</string>
     <string name="sort_updated">Mis à jour récemment</string>
     <string name="sort_rating">Mieux notés</string>
+
+    <string name="sort_stars">Plus d’étoiles</string>
     <string name="settings_sort_help">Ordre de la bibliothèque. Les ports compatibles passent toujours en premier. Le bouton Select de la manette le change aussi.</string>
     <string name="genre_title">Genre</string>
     <string name="genre_all">Tous les genres</string>

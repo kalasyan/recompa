@@ -8,6 +8,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.UserPrefs
+import io.github.kalasyan.recompa.data.VoteStore
 import io.github.kalasyan.recompa.display.SecondScreen
 import io.github.kalasyan.recompa.install.InstallManager
 import io.github.kalasyan.recompa.install.UpdateCheckWorker
@@ -18,6 +19,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val installManager: InstallManager by lazy { InstallManager(this, storage, prefs::storageFor) }
     val storage: DownloadStorage by lazy { DownloadStorage(this) }
     val prefs: UserPrefs by lazy { UserPrefs(this) }
+    val votes: VoteStore by lazy { VoteStore(this) }
     val secondScreen: SecondScreen by lazy { SecondScreen(this, prefs) }
 
     override fun onCreate() {

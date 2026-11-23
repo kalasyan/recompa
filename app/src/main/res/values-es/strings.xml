@@ -273,6 +273,8 @@
     <string name="sort_added">Añadidos recientemente</string>
     <string name="sort_updated">Actualizados recientemente</string>
     <string name="sort_rating">Mejor valorados</string>
+
+    <string name="sort_stars">Más estrellas</string>
     <string name="settings_sort_help">Cómo se ordena la biblioteca. Los ports compatibles siempre van primero. El botón Select del mando también lo cambia.</string>
     <string name="genre_title">Género</string>
     <string name="genre_all">Todos los géneros</string>

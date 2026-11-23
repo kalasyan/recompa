@@ -2,8 +2,10 @@ package io.github.kalasyan.recompa.core
 
 import io.github.kalasyan.recompa.core.catalog.DeviceReport
 import io.github.kalasyan.recompa.core.catalog.LiveReports
+import io.github.kalasyan.recompa.core.catalog.Rating
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class LiveReportsTest {
     @Test
@@ -38,5 +40,33 @@ class LiveReportsTest {
         assertEquals(listOf(DeviceReport("Odin 2", broken = 1, lastTag = "r1")), sent.forks?.get("demo")?.get("b/port"))
         assertEquals(2, sent.reports.getValue("demo").size)
         assertEquals(null, LiveReports.parse("""{"reports":{}}""").forks)
+    }
+
+    @Test
+    fun readsTheLiveStarsAndRejectsEntriesThatDoNotAddUp() {
+        val live = LiveReports.parse(
+            """{"reports":{},"ratings":{
+               "a/port":[3,12,0,0,0,3,0],
+               "bad/x":[2,9,1,1,0,0,0],
+               "short":[1,5,1]}}""",
+        )
+        assertEquals(Rating(n = 3, avg = 4.0, hist = listOf(0, 0, 0, 3, 0)), live.ratingOf("a/port"))
+        assertNull(live.ratingOf("bad/x"))
+        assertNull(live.ratingOf("short"))
+        assertNull(live.ratingOf("none"))
+        assertNull(LiveReports.parse("""{"reports":{}}""").ratingOf("a/port"))
+    }
+
+    @Test
+    fun withVoteAddsChangesAndRemovesTheVote() {
+        val live = LiveReports.parse("""{"reports":{},"ratings":{"a/port":[3,12,0,0,0,3,0]}}""")
+        assertEquals(Rating(4, 4.25, listOf(0, 0, 0, 3, 1)), live.withVote("a/port", 0, 5).ratingOf("a/port"))
+        val changed = live.withVote("a/port", 4, 5)
+        assertEquals(listOf(3, 13, 0, 0, 0, 2, 1), changed.ratings?.get("a/port"))
+        val removed = changed.withVote("a/port", 5, 0)
+        assertEquals(listOf(2, 8, 0, 0, 0, 2, 0), removed.ratings?.get("a/port"))
+        // The last vote gone: the fork no longer appears, so it keeps the catalog's (none).
+        assertNull(LiveReports.parse("""{"reports":{},"ratings":{"a/port":[1,5,0,0,0,0,1]}}""")
+            .withVote("a/port", 5, 0).ratingOf("a/port"))
     }
 }

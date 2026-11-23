@@ -260,6 +260,7 @@ internal val PortSort.label: Int
         PortSort.ADDED -> R.string.sort_added
         PortSort.UPDATED -> R.string.sort_updated
         PortSort.RATING -> R.string.sort_rating
+        PortSort.STARS -> R.string.sort_stars
         PortSort.DOWNLOADS -> R.string.sort_downloads
     }
 

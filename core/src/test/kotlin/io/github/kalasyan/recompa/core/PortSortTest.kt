@@ -4,6 +4,7 @@ import io.github.kalasyan.recompa.core.catalog.DeviceReport
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.PortSort
+import io.github.kalasyan.recompa.core.catalog.Rating
 import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.catalog.ReleaseAsset
 import io.github.kalasyan.recompa.core.catalog.Requirements
@@ -18,6 +19,7 @@ class PortSortTest {
         addedAt: String? = null,
         released: List<String> = emptyList(),
         reports: List<DeviceReport> = emptyList(),
+        rating: Rating? = null,
     ) = Port(
         id = id, name = "$id port", game = game, sortName = sortName, originalPlatform = "n64", type = "decomp",
         forks = released.mapIndexed { i, at ->
@@ -29,6 +31,7 @@ class PortSortTest {
         requirements = Requirements(abi = listOf("arm64-v8a"), minSdk = 24),
         addedAt = addedAt,
         reports = reports,
+        rating = rating,
     )
 
     private fun ids(sort: PortSort, vararg ports: Port) = sort.sort(ports.toList()) { it }.map { it.id }
@@ -124,6 +127,19 @@ class PortSortTest {
         assertEquals(
             listOf("action" to 2, "racing" to 1, "weird" to 1),
             io.github.kalasyan.recompa.core.catalog.Genres.counts(ports),
+        )
+    }
+
+    @Test
+    fun starsOrderPutsTheBestSmoothedAverageFirstAndTheUnratedLast() {
+        assertEquals(
+            listOf("good", "few", "none"),
+            ids(
+                PortSort.STARS,
+                port("none"),
+                port("good", rating = Rating(20, 4.5, listOf(0, 0, 2, 6, 12))),
+                port("few", rating = Rating(1, 1.0, listOf(1, 0, 0, 0, 0))),
+            ),
         )
     }
 }

@@ -268,6 +268,8 @@
     <string name="sort_added">Zuletzt hinzugefügt</string>
     <string name="sort_updated">Zuletzt aktualisiert</string>
     <string name="sort_rating">Beste Bewertung</string>
+
+    <string name="sort_stars">Meiste Sterne</string>
     <string name="settings_sort_help">Wie die Bibliothek sortiert wird. Kompatible Ports stehen immer oben. Die Select-Taste des Controllers ändert sie auch.</string>
     <string name="genre_title">Genre</string>
     <string name="genre_all">Alle Genres</string>

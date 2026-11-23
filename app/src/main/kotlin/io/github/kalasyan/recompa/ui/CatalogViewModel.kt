@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.LiveReports
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.UnsupportedCatalogException
@@ -19,6 +20,7 @@ import io.github.kalasyan.recompa.data.CatalogRefreshResult
 import io.github.kalasyan.recompa.data.CatalogRepository
 import io.github.kalasyan.recompa.data.CatalogSource
 import io.github.kalasyan.recompa.data.FeedbackClient
+import io.github.kalasyan.recompa.data.FeedbackResult
 import io.github.kalasyan.recompa.data.LoadedCatalog
 import io.github.kalasyan.recompa.install.InstallPhase
 import kotlinx.coroutines.Job
@@ -50,6 +52,7 @@ sealed interface CatalogState {
 
 class CatalogViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = (application as RecompaApplication).prefs
+    private val voteStore = (application as RecompaApplication).votes
     private val repository = CatalogRepository(
         catalogUrls = prefs.servers(Servers.CATALOG),
         cacheFile = File(application.filesDir, "catalog/index.json"),
@@ -86,6 +89,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 }
                 ready(catalog).also {
                     refreshReports(force = true)
+                    retryPendingVotes()
                     followMerges()
                 }
             } catch (e: CancellationException) {
@@ -175,6 +179,57 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         loaded?.let { _state.value = ready(it) }
     }
 
+    /**
+     * Votes [stars] (0 removes the vote) on [fork], showing it at once. Offline or the endpoint
+     * down keeps it pending for the next catalog load; a 4xx (say the description was bad) puts
+     * the previous vote back. Neither bothers the player: it fails in silence.
+     */
+    fun vote(port: Port, fork: Fork, stars: Int) {
+        val repo = fork.repo
+        val old = voteStore.votes.value[repo.lowercase()]?.stars ?: 0
+        if (old == stars || (old == 0 && stars == 0)) return
+        voteStore.vote(repo, stars)
+        live = (live ?: LiveReports(ratings = emptyMap())).withVote(repo, old, stars)
+        // The endpoint caches its answer for a couple of minutes: don't overwrite this with it yet.
+        liveAt = System.currentTimeMillis()
+        loaded?.let { _state.value = ready(it) }
+        val token = voteStore.tokenFor(repo)
+        viewModelScope.launch {
+            when (val result = FeedbackClient(feedbackUrls()).sendRating(port.id, repo, token, stars)) {
+                FeedbackResult.Sent -> voteStore.markSent(repo)
+                is FeedbackResult.Rejected -> {
+                    Log.w(TAG, "Vote on $repo rejected: ${result.code}")
+                    voteStore.markFailed(repo, old)
+                    live = live?.withVote(repo, stars, old)
+                }
+                else -> return@launch // no answer or a rate limit: pending, retried later
+            }
+            loaded?.let { _state.value = ready(it) }
+        }
+    }
+
+    /** Sends up to [PENDING_PER_LOAD] votes left pending by an offline moment, one at a time. */
+    private fun retryPendingVotes() {
+        val pending = voteStore.pending().take(PENDING_PER_LOAD)
+        val index = loaded?.index ?: return
+        if (pending.isEmpty()) return
+        viewModelScope.launch {
+            for ((repo, vote) in pending) {
+                val port = index.ports.firstOrNull { p -> p.forks.any { it.repo.equals(repo, ignoreCase = true) } }
+                    ?: continue
+                when (val result = FeedbackClient(feedbackUrls()).sendRating(port.id, repo, vote.token, vote.stars)) {
+                    FeedbackResult.Sent -> voteStore.markSent(repo)
+                    is FeedbackResult.Rejected -> {
+                        Log.w(TAG, "Pending vote on $repo rejected: ${result.code}")
+                        voteStore.markFailed(repo, null)
+                    }
+                    else -> break // still offline, or the endpoint is down: try again next load
+                }
+            }
+            loaded?.let { _state.value = ready(it) }
+        }
+    }
+
     /** Favorites of ports merged into another one become favorites of that one. */
     private fun followMerges() {
         val aliases = loaded?.index?.ports.orEmpty().flatMap { port -> port.aliases.map { it to port.id } }.toMap()
@@ -195,6 +250,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     private fun ready(loaded: LoadedCatalog): CatalogState.Ready {
         val reports = live?.reports
         val forkReports = live?.forks
+        val liveRatings = live?.ratings
         val items = loaded.index.ports
             .map { it.localized(language) }
             .map { port ->
@@ -202,9 +258,19 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 // An endpoint from before versions had their own reports answers without them.
                 val byFork = forkReports?.get(port.id)
                 val forks = port.forks.map { fork ->
-                    fork.copy(reports = byFork?.get(fork.repo) ?: if (liveComplete && forkReports != null) emptyList() else fork.reports)
+                    val fromLive = live?.ratingOf(fork.repo)
+                    // Old endpoints without `ratings` leave the catalog's stars in place.
+                    val rating = when {
+                        liveComplete && liveRatings != null -> fromLive
+                        fromLive != null -> fromLive
+                        else -> fork.rating
+                    }
+                    fork.copy(
+                        reports = byFork?.get(fork.repo) ?: if (liveComplete && forkReports != null) emptyList() else fork.reports,
+                        rating = rating,
+                    )
                 }
-                port.copy(reports = rows, forks = forks)
+                port.copy(reports = rows, forks = forks, rating = port.ratingFrom(forks) ?: port.rating)
             }
             .map { PortItem(it, Compatibility.check(it, device)) }
             .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() }))
@@ -222,5 +288,8 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         const val REPORTS_EVERY = 15 * 60_000L
         /** When the catalog loads: the endpoint caches its answer for 2 minutes anyway. */
         const val REPORTS_FORCED_EVERY = 2 * 60_000L
+
+        /** Votes left pending by an offline moment that one catalog load retries. */
+        const val PENDING_PER_LOAD = 5
     }
 }

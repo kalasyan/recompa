@@ -273,6 +273,8 @@
     <string name="sort_added">Recently added</string>
     <string name="sort_updated">Recently updated</string>
     <string name="sort_rating">Best rated</string>
+
+    <string name="sort_stars">Most stars</string>
     <string name="settings_sort_help">How the library is sorted. Compatible ports always come first. Select on the gamepad changes it too.</string>
     <string name="genre_title">Genre</string>
     <string name="genre_all">All genres</string>

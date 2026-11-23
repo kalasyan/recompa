@@ -16,7 +16,40 @@ data class LiveReports(
     @SerialName("generated_at") val generatedAt: String? = null,
     val reports: Map<String, List<DeviceReport>> = emptyMap(),
     val forks: Map<String, Map<String, List<DeviceReport>>>? = null,
+    /** The stars per fork, lowercase repository -> [n, sum, s1, s2, s3, s4, s5]; null in older answers. */
+    val ratings: Map<String, List<Int>>? = null,
 ) {
+    /** The live stars of [repo], or null when it has none (or its entry doesn't add up). */
+    fun ratingOf(repo: String): Rating? {
+        val entry = ratings?.get(repo.lowercase()) ?: return null
+        if (entry.size != 7 || entry.any { it < 0 }) return null
+        val n = entry[0]
+        val sum = entry[1]
+        val hist = entry.drop(2)
+        if (n != hist.sum() || sum != (1..5).sumOf { it * hist[it - 1] }) return null
+        return Rating(n = n, avg = if (n == 0) 0.0 else (sum * 100.0 / n).toInt() / 100.0, hist = hist)
+    }
+
+    /**
+     * The stars with this phone's vote changed from [old] to [new] (0 means none), so it shows
+     * at once. Does nothing when the answer has no ratings (an old endpoint) or they don't add up.
+     */
+    fun withVote(repo: String, old: Int, new: Int): LiveReports {
+        val current = ratings ?: return this
+        val key = repo.lowercase()
+        val entry = current[key]?.toMutableList() ?: MutableList(7) { 0 }
+        if (entry.size != 7) return this
+        fun adjust(stars: Int, delta: Int) {
+            if (stars in 1..5) entry[2 + stars - 1] = (entry[2 + stars - 1] + delta).coerceAtLeast(0)
+        }
+        adjust(old, -1)
+        adjust(new, 1)
+        entry[0] = (1..5).sumOf { entry[1 + it] }
+        entry[1] = (1..5).sumOf { it * entry[1 + it] }
+        val updated = if (entry[0] == 0) current - key else current + (key to entry)
+        return copy(ratings = updated)
+    }
+
     /**
      * [port]'s reports, and those of its version [fork], with one more from [device], until the
      * next answer of the endpoint counts it. The fallbacks are the catalog's rows.

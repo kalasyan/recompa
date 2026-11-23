@@ -17,6 +17,8 @@ enum class PortSort(val id: String) {
     UPDATED("updated"),
     /** The ports players rate best first; ports nobody reported on go last. */
     RATING("rating"),
+    /** The ports with the best stars first (smoothed average); ports without votes go last. */
+    STARS("stars"),
     /** The ports downloaded most often from GitHub first. */
     DOWNLOADS("downloads");
 
@@ -31,6 +33,13 @@ enum class PortSort(val id: String) {
             RATING -> compareByDescending<T> { rating(port(it)) }
                 .thenByDescending { port(it).reports.sumOf { r -> r.total } }
                 .then(byName)
+            STARS -> {
+                val mean = globalMean(items.map(port))
+                compareByDescending<T> { item ->
+                    val stars = port(item).rating
+                    if (stars == null || stars.n == 0) -1.0 else bayesian(stars, mean)
+                }.then(byName)
+            }
             DOWNLOADS -> compareByDescending<T> { port(it).downloads ?: 0L }.then(byName)
         }
         return items.sortedWith(comparator)
@@ -52,6 +61,17 @@ enum class PortSort(val id: String) {
                 .lowercase()
             val article = articles.firstOrNull { plain.startsWith(it) && plain.length > it.length }
             return if (article != null) plain.removePrefix(article).trimStart() else plain
+        }
+
+        /** The mean of every star given to [ports], to smooth the ranking (`bayesian`). */
+        fun globalMean(ports: List<Port>): Double {
+            val n = ports.sumOf { it.rating?.n ?: 0 }
+            if (n == 0) return 0.0
+            val stars = ports.sumOf { p ->
+                val r = p.rating ?: return@sumOf 0
+                (1..5).sumOf { it * (r.hist.getOrNull(it - 1) ?: 0) }
+            }
+            return stars.toDouble() / n
         }
 
         /** The newest release date of any version of [port] (ISO 8601, so it sorts as text). */

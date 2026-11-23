@@ -17,8 +17,39 @@ sealed interface FeedbackResult {
     data object Sent : FeedbackResult
     data object TooMany : FeedbackResult
     data object RepoNotFound : FeedbackResult
+
+    /** A 4xx the endpoint explained with `{"error": code}`: bad description, unknown port... */
+    data class Rejected(val code: String) : FeedbackResult
     data object Failed : FeedbackResult
 }
+
+/** The problem the player picked when reporting a bug (`POST /bug`), as the Worker names it. */
+enum class BugCategory(val key: String) {
+    CRASH_START("crash_start"),
+    CRASH_PLAY("crash_play"),
+    GRAPHICS("graphics"),
+    AUDIO("audio"),
+    CONTROLS("controls"),
+    PERFORMANCE("performance"),
+    SECOND_SCREEN("second_screen"),
+    FILES("files"),
+    INSTALL("install"),
+    OTHER("other"),
+}
+
+/** A private bug report; the optional device data is left null when the player opts out. */
+data class BugReport(
+    val port: String,
+    val fork: String,
+    val version: String? = null,
+    val category: BugCategory,
+    val description: String,
+    val device: String? = null,
+    val android: Int? = null,
+    val abi: String? = null,
+    val soc: String? = null,
+    val ramGb: Int? = null,
+)
 
 /**
  * Sends compatibility reports and port suggestions to the catalog's feedback endpoint
@@ -45,6 +76,32 @@ class FeedbackClient(
 
     suspend fun sendSuggestion(repo: String, game: String, notes: String) =
         post("suggestion", JSONObject().put("repo", repo).put("game", game.take(120)).put("notes", notes.take(500)))
+
+    /** Votes [stars] (0 removes the vote) on a version; [token] is this phone's for that fork. */
+    suspend fun sendRating(port: String, fork: String, token: String, stars: Int) =
+        post(
+            "rating",
+            JSONObject()
+                .put("port", port)
+                .put("fork", fork)
+                .put("token", token)
+                .put("stars", stars.coerceIn(0, 5)),
+        )
+
+    suspend fun sendBug(report: BugReport): FeedbackResult {
+        val body = JSONObject()
+            .put("port", report.port)
+            .put("fork", report.fork)
+            .put("category", report.category.key)
+            .put("description", report.description.take(1000))
+        report.version?.let { body.put("version", it.take(60)) }
+        report.device?.let { body.put("device", it.take(80)) }
+        report.android?.let { body.put("android", it) }
+        report.abi?.let { body.put("abi", it) }
+        report.soc?.let { body.put("soc", it.take(60)) }
+        report.ramGb?.let { body.put("ram_gb", it) }
+        return post("bug", body)
+    }
 
     /** The reports as the endpoint counts them now, or null when it can't be reached. */
     suspend fun reports(): LiveReports? = withContext(Dispatchers.IO) {
@@ -79,10 +136,16 @@ class FeedbackClient(
                     when {
                         response.isSuccessful -> FeedbackResult.Sent
                         response.code == 429 -> FeedbackResult.TooMany
-                        response.code == 422 && "repo_not_found" in (response.body?.string() ?: "") ->
-                            FeedbackResult.RepoNotFound
-                        response.code >= 500 -> null // this server's problem: try the next one
-                        else -> FeedbackResult.Failed
+                        else -> {
+                            val text = response.body?.string().orEmpty()
+                            when {
+                                response.code == 422 && "repo_not_found" in text -> FeedbackResult.RepoNotFound
+                                response.code >= 500 -> null // this server's problem: try the next one
+                                response.code in 400..499 -> errorCode(text)
+                                    ?.let { FeedbackResult.Rejected(it) } ?: FeedbackResult.Failed
+                                else -> FeedbackResult.Failed
+                            }
+                        }
                     }
                 }
             } catch (e: IOException) {
@@ -91,5 +154,12 @@ class FeedbackClient(
             if (result != null) return@withContext result
         }
         FeedbackResult.Failed
+    }
+
+    /** The `"error"` string of a failed answer, when it has one. */
+    private fun errorCode(text: String): String? = try {
+        JSONObject(text).optString("error").takeIf { it.isNotEmpty() }
+    } catch (e: Exception) {
+        null
     }
 }

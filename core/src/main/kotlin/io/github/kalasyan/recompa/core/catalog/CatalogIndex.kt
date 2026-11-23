@@ -2,6 +2,7 @@ package io.github.kalasyan.recompa.core.catalog
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
 
 /** The catalog as published in `index.json` by `tools/catalog/build_index.py`. */
 @Serializable
@@ -39,6 +40,8 @@ data class Port(
     val art: Art? = null,
     /** How the port runs on each device, from players' reports of all its versions. */
     val reports: List<DeviceReport> = emptyList(),
+    /** The stars players gave its versions (summed), when any has votes. */
+    val rating: Rating? = null,
     /** The texts in other languages, by language code. The fields above are in English. */
     val i18n: Map<String, PortTexts> = emptyMap(),
     /** When the catalog first published this port (UTC, ISO 8601); null in catalogs older than the field. */
@@ -73,14 +76,71 @@ data class Port(
         return copy(
             description = texts.description ?: description,
             assets = assets.map { asset -> texts.assets[asset.id]?.let(asset::localized) ?: asset },
+            forks = forks.map { fork ->
+                val known = texts.knownIssues[fork.repo.lowercase()].orEmpty()
+                if (known.isEmpty()) fork
+                else fork.copy(knownIssues = fork.knownIssues.map { issue ->
+                    known[issue.id]?.let { issue.copy(text = it) } ?: issue
+                })
+            },
         )
     }
+
+    /** The stars of this port summed from its versions': null when none of them has votes. */
+    fun ratingFrom(forks: List<Fork>): Rating? {
+        val hist = (1..5).map { stars -> forks.sumOf { it.rating?.hist?.getOrNull(stars - 1) ?: 0 } }
+        return if (hist.sum() == 0) null else Rating.of(hist)
+    }
+}
+
+/**
+ * Players' stars for a version (1-5) or a port (its versions summed), as the catalog and the
+ * feedback endpoint publish them.
+ */
+@Serializable
+data class Rating(
+    val n: Int = 0,
+    val avg: Double = 0.0,
+    val hist: List<Int> = emptyList(),
+) {
+    /** Whether there are enough votes to show an average instead of just the count. */
+    val shown: Boolean get() = n >= MIN_VOTES
+
+    companion object {
+        const val MIN_VOTES = 3
+
+        /** A rating from the five per-star counts (1 to 5 stars). */
+        fun of(hist: List<Int>): Rating {
+            val counts = (0 until 5).map { hist.getOrNull(it) ?: 0 }
+            val n = counts.sum()
+            val stars = (1..5).sumOf { it * counts[it - 1] }
+            val avg = if (n == 0) 0.0 else (stars * 100.0 / n).roundToInt() / 100.0
+            return Rating(n = n, avg = avg, hist = counts)
+        }
+    }
+}
+
+/** A problem players should know before installing a version, written by the panel. */
+@Serializable
+data class KnownIssue(
+    val id: String,
+    val text: String,
+    @SerialName("added_at") val addedAt: String? = null,
+)
+
+/** The smoothed average used to rank rated ports (`bayesian`), so few votes don't top the list. */
+fun bayesian(rating: Rating, globalMean: Double, c: Int = 5): Double {
+    if (rating.n <= 0) return globalMean
+    val stars = (1..5).sumOf { it * (rating.hist.getOrNull(it - 1) ?: 0) }
+    return (c * globalMean + stars) / (c + rating.n)
 }
 
 @Serializable
 data class PortTexts(
     val description: String? = null,
     val assets: Map<String, AssetTexts> = emptyMap(),
+    /** Translated known issues: lowercase fork repository -> issue id -> text. */
+    @SerialName("known_issues") val knownIssues: Map<String, Map<String, String>> = emptyMap(),
 )
 
 @Serializable
@@ -121,6 +181,10 @@ data class Fork(
     val blocked: List<BlockedRelease> = emptyList(),
     /** How this version runs on each device, from players' reports. */
     val reports: List<DeviceReport> = emptyList(),
+    /** The stars players gave this version; null without votes or in older catalogs. */
+    val rating: Rating? = null,
+    /** Problems players should know before installing it, in English (translations in the port's i18n). */
+    @SerialName("known_issues") val knownIssues: List<KnownIssue> = emptyList(),
     /** How many times this version's APKs were downloaded from GitHub; null in older catalogs. */
     val downloads: Long? = null,
     /** The files this version asks for when they differ from the port's own (a launcher that takes the game another way). */
