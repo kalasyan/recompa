@@ -53,4 +53,6 @@
     <string name="style_console">Consola</string>
     <string name="style_console_help">A arte do jogo em ecrã inteiro atrás de uma fila de quadrados, como o início de uma consola.</string>
     <string name="console_see_game">Ver o jogo</string>
+    <string name="console_all_games">Todos os jogos (%1$d)</string>
+    <string name="console_back_to_row">Voltar à fila</string>
 </resources>

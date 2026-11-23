@@ -30,6 +30,16 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +77,14 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
     val selected = ui.selected
     val portrait = isPortrait()
     val listState = rememberLazyListState()
-    FocusSelectedOnChange(ui, portrait) { listState.scrollToItem((it - 1).coerceAtLeast(0)) }
+    // Long lists (PC has hundreds) open as a grid of every game, like a console's library.
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    FocusSelectedOnChange(ui, portrait, showAll) { if (!showAll) listState.scrollToItem((it - 1).coerceAtLeast(0)) }
+    if (showAll) {
+        BackHandler { showAll = false }
+        ConsoleGrid(ui, portrait, onClose = { showAll = false })
+        return
+    }
 
     Box(Modifier.fillMaxSize().background(Night)) {
         ConsoleBackdrop(selected?.port)
@@ -93,6 +110,7 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
                     LibraryActions(ui, compact = true)
                 }
             }
+            ConsolePlatformBar(ui, onShowAll = { showAll = true }, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 6.dp))
             ui.searchBar(Modifier.padding(horizontal = 28.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.5f))
 
             if (ui.items.isEmpty()) {
@@ -131,6 +149,8 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
                         Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ConsolePill(stringResource(if (ui.isInstalled(item)) R.string.hint_open else R.string.console_see_game)) { ui.onOpen(item) }
+                            Spacer(Modifier.width(12.dp))
+                            ConsoleGhost(stringResource(R.string.console_all_games, ui.items.size)) { showAll = true }
                             ui.badge(item)?.let { (text, color) ->
                                 Spacer(Modifier.width(14.dp))
                                 Text(text, style = MaterialTheme.typography.labelLarge, color = color)
@@ -165,9 +185,169 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
     }
 }
 
+/**
+ * The platform filter, big: it matters as much as the sections. Arrows (or L2/R2) move through
+ * the platforms of the current list, with how many games each has; "All games" opens the grid.
+ */
+@Composable
+private fun ConsolePlatformBar(ui: LibraryUi, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+    val options = listOf<String?>(null) + ui.platforms.map { it.first }
+    val index = options.indexOf(ui.platform).coerceAtLeast(0)
+    val step: (Int) -> Unit = { ui.onPlatform(options[(index + it).mod(options.size)]) }
+    val count = ui.platform?.let { p -> ui.platforms.firstOrNull { it.first == p }?.second } ?: ui.listCount
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        ConsoleRound("◀") { step(-1) }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            ui.platform?.let { platformName(it) } ?: stringResource(R.string.list_all_platforms),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "$count",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = Night,
+            modifier = Modifier.background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        ConsoleRound("▶") { step(1) }
+        Spacer(Modifier.width(10.dp))
+        Text("L2 / R2", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.55f))
+    }
+}
+
+/** Every game of the current section and platform in a grid of square tiles. */
+@Composable
+private fun ConsoleGrid(ui: LibraryUi, portrait: Boolean, onClose: () -> Unit) {
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(Unit) {
+        gridState.scrollToItem(ui.selectedIndex.coerceAtLeast(0))
+        withFrameNanos { }
+        runCatching { ui.focusTarget.requestFocus() }
+    }
+    Box(Modifier.fillMaxSize().background(Night)) {
+        ConsoleBackdrop(ui.selected?.port, dim = 0.8f)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ConsoleRound("✕", onClick = onClose)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(ui.filter.label), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                Spacer(Modifier.width(16.dp))
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    ui.filters.forEach { f -> ConsoleSection(stringResource(f.label), f == ui.filter) { ui.onFilter(f) } }
+                }
+            }
+            ConsolePlatformBar(ui, onShowAll = {}, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 6.dp))
+            LazyVerticalGrid(
+                state = gridState,
+                columns = GridCells.Adaptive(if (portrait) 104.dp else 120.dp),
+                contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 14.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                gridItems(ui.items, key = { it.port.id }) { item ->
+                    ConsoleGridTile(
+                        item,
+                        badge = ui.badge(item),
+                        onClick = { ui.onOpen(item) },
+                        onFocused = { ui.onSelect(item) },
+                        focusRequester = ui.focusTarget.takeIf { item == ui.selected },
+                    )
+                }
+            }
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ButtonHint("A", stringResource(R.string.hint_open))
+                ButtonHint("B", stringResource(R.string.console_back_to_row))
+                ButtonHint("L1/R1", stringResource(R.string.hint_filter))
+                ButtonHint("L2/R2", stringResource(R.string.hint_platform))
+            }
+        }
+    }
+}
+
+/** A grid tile: square cover with the game's name under it. */
+@Composable
+private fun ConsoleGridTile(
+    item: PortItem,
+    badge: Pair<String, Color>?,
+    onClick: () -> Unit,
+    onFocused: () -> Unit,
+    focusRequester: FocusRequester?,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    LaunchedEffect(focused) { if (focused) onFocused() }
+    Column {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .then(if (focused) Modifier.border(3.dp, Color.White, TileShape) else Modifier)
+                .padding(if (focused) 4.dp else 0.dp)
+                .clip(if (focused) RoundedCornerShape(12.dp) else TileShape)
+                .background(platformBrush(item.port.originalPlatform))
+                .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .focusable(interactionSource = interaction),
+        ) {
+            Text(item.port.name, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 3,
+                modifier = Modifier.align(Alignment.Center).padding(6.dp))
+            FallbackImage(item.port.art?.covers.orEmpty(), alignment = Alignment.TopCenter, modifier = Modifier.matchParentSize())
+            if (badge != null) CornerBadge(badge.first, badge.second, Modifier.align(Alignment.BottomStart).padding(5.dp))
+        }
+        Text(
+            item.port.name,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (focused) Color.White else Color.White.copy(alpha = 0.7f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** A round icon button, for the platform arrows and closing the grid. */
+@Composable
+private fun ConsoleRound(symbol: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (focused) Color.White else Color.White.copy(alpha = 0.14f))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(symbol, style = MaterialTheme.typography.titleSmall, color = if (focused) Night else Color.White)
+    }
+}
+
+/** A second, quieter button beside the big white one. */
+@Composable
+private fun ConsoleGhost(label: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Text(
+        label,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = if (focused) Night else Color.White,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (focused) Color.White else Color.White.copy(alpha = 0.16f))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 28.dp, vertical = 12.dp),
+    )
+}
+
 /** The selected game's wide art over the whole screen, darker where the text goes. */
 @Composable
-private fun ConsoleBackdrop(port: Port?) {
+private fun ConsoleBackdrop(port: Port?, dim: Float = 0f) {
     Crossfade(targetState = port, animationSpec = tween(500), label = "consoleBackdrop") { shown ->
         Box(Modifier.fillMaxSize()) {
             if (shown != null) {
@@ -182,6 +362,7 @@ private fun ConsoleBackdrop(port: Port?) {
         ),
     )
     Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Night.copy(alpha = 0.75f), 0.6f to Color.Transparent)))
+    if (dim > 0f) Box(Modifier.fillMaxSize().background(Night.copy(alpha = dim)))
 }
 
 /** A section of the top menu: a plain word, bright and bold when it is the current one. */

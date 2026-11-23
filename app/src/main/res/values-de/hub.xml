@@ -53,4 +53,6 @@
     <string name="style_console">Konsole</string>
     <string name="style_console_help">Spielbilder über den ganzen Bildschirm hinter einer Reihe quadratischer Kacheln, wie der Startbildschirm einer Konsole.</string>
     <string name="console_see_game">Spiel ansehen</string>
+    <string name="console_all_games">Alle Spiele (%1$d)</string>
+    <string name="console_back_to_row">Zurück zur Reihe</string>
 </resources>
