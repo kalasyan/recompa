@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_title">Menu principal</string>
+    <string name="hub_ports">Ports</string>
+    <string name="hub_emulators">Émulateurs</string>
+    <string name="hub_drivers">Pilotes</string>
+    <plurals name="hub_count_ports"><item quantity="one">%d port</item><item quantity="other">%d ports</item></plurals>
+    <plurals name="hub_count_emulators"><item quantity="one">%d émulateur</item><item quantity="other">%d émulateurs</item></plurals>
+    <plurals name="hub_count_drivers"><item quantity="one">%d pilote</item><item quantity="other">%d pilotes</item></plurals>
+    <plurals name="hub_updates"><item quantity="one">%d mise à jour</item><item quantity="other">%d mises à jour</item></plurals>
+    <string name="hint_hub">Menu</string>
+    <string name="settings_start">Écran de démarrage</string>
+    <string name="settings_start_ports">Ports</string>
+    <string name="settings_start_hub">Menu principal</string>
+    <string name="settings_start_help">Où Recompa s\'ouvre. Retour depuis les Ports mène toujours au menu.</string>
+    <string name="section_filter_downloaded">Téléchargés</string>
+    <string name="section_filter_updates">Avec mise à jour</string>
+    <string name="section_install">Installer</string>
+    <string name="section_update">Mettre à jour</string>
+    <string name="section_open">Ouvrir</string>
+    <string name="section_uninstall">Désinstaller</string>
+    <string name="driver_download">Télécharger</string>
+    <string name="driver_downloaded">Téléchargé ✓</string>
+    <string name="section_version">Dernière version</string>
+    <string name="section_installed">Installée</string>
+    <string name="section_downloaded">Téléchargée</string>
+    <string name="section_size">Taille</string>
+    <string name="section_folder">Dossier</string>
+    <string name="section_systems">Systèmes</string>
+    <string name="section_gpus">GPU compatibles</string>
+    <string name="section_open_folder">Ouvrir le dossier</string>
+    <string name="section_share">Partager</string>
+    <string name="section_delete">Supprimer</string>
+    <string name="driver_gpu">Votre GPU : %1$s (%2$s).</string>
+    <string name="driver_gpu_other">Votre GPU : %1$s.</string>
+    <string name="driver_gpu_unknown">Impossible de vérifier votre GPU : ces pilotes peuvent fonctionner ou non.</string>
+    <string name="driver_only_download">Recompa télécharge seulement le pilote ; importez-le depuis votre émulateur.</string>
+    <string name="driver_not_for_gpu">Pas pour votre GPU</string>
+    <string name="driver_fits">Fait pour votre GPU (%1$s).</string>
+    <string name="driver_warn_gpu">Ce pilote n\'est pas fait pour votre GPU (%1$s, %2$s). Vous pouvez le télécharger, mais votre émulateur ne démarrera probablement pas avec.</string>
+    <string name="driver_versions">Versions</string>
+    <string name="driver_versions_help">Téléchargez la version de votre choix : elles sont gardées côte à côte dans le dossier, car une ancienne marche parfois mieux avec un jeu.</string>
+    <string name="driver_latest">Dernière</string>
+    <string name="hub_empty_emulators">Pas encore d\'émulateurs</string>
+    <string name="hub_empty_drivers">Pas encore de pilotes</string>
+    <string name="driver_gpu_unchecked">GPU non vérifié</string>
+    <string name="driver_no_files_app">Aucune app ne peut ouvrir le dossier. Cherchez Download/Recompa/drivers avec un gestionnaire de fichiers.</string>
+    <string name="driver_error_network">Le téléchargement a échoué. Vérifiez la connexion et réessayez.</string>
+    <string name="driver_error_hash">Le fichier ne correspond pas à la somme du catalogue et a été supprimé. Réessayez plus tard.</string>
+    <string name="driver_error_storage">Impossible de l\'enregistrer dans Download/Recompa/drivers. Vérifiez l\'espace libre.</string>
+    <string name="driver_error_permission">Sur cette version d\'Android, Recompa a besoin de l\'autorisation d\'écrire dans Download.</string>
+    <string name="type_emulator_app">Émulateur</string>
+</resources>

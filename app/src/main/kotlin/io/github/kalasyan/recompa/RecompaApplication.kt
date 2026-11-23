@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import io.github.kalasyan.recompa.data.DownloadStorage
+import io.github.kalasyan.recompa.data.DriverManager
 import io.github.kalasyan.recompa.data.UserPrefs
 import io.github.kalasyan.recompa.data.VoteStore
 import io.github.kalasyan.recompa.display.SecondScreen
@@ -21,6 +22,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val prefs: UserPrefs by lazy { UserPrefs(this) }
     val votes: VoteStore by lazy { VoteStore(this) }
     val secondScreen: SecondScreen by lazy { SecondScreen(this, prefs) }
+    val drivers: DriverManager by lazy { DriverManager(this) }
 
     override fun onCreate() {
         super.onCreate()

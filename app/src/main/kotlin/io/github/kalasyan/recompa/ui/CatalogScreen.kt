@@ -132,9 +132,11 @@ fun CatalogScreen(
     onSettings: () -> Unit,
     /** Whether the settings are showing over the library. */
     settingsOpen: Boolean = false,
+    /** Opens the main menu (Ports, Emulators, Drivers). */
+    onHub: () -> Unit = {},
 ) {
     when (state) {
-        is CatalogState.Ready -> Library(state, onOpen, onDiagnostics, onSettings, settingsOpen)
+        is CatalogState.Ready -> Library(state, onOpen, onDiagnostics, onSettings, settingsOpen, onHub)
         else -> Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             TopBar(filter = null, onFilter = {}, offline = false, onDiagnostics = onDiagnostics, onSettings = onSettings)
             Column(
@@ -175,6 +177,7 @@ private fun Library(
     onDiagnostics: () -> Unit,
     onSettings: () -> Unit,
     settingsOpen: Boolean,
+    onHub: () -> Unit,
 ) {
     val manager = rememberInstallManager()
     val prefs = rememberUserPrefs()
@@ -317,6 +320,7 @@ private fun Library(
         onSelect = { selectedId = it.port.id },
         focusTarget = focusTarget,
         secondShowing = secondShowing,
+        onHub = onHub,
         searchBar = { modifier ->
             if (searching) {
                 SearchField(
@@ -364,6 +368,7 @@ private fun Library(
                 AndroidKeyEvent.KEYCODE_BUTTON_Y -> selected?.let { prefs.toggleFavorite(it.port.id) }
                 AndroidKeyEvent.KEYCODE_BUTTON_X -> searching = true
                 AndroidKeyEvent.KEYCODE_BUTTON_SELECT -> nextSort()
+                AndroidKeyEvent.KEYCODE_BUTTON_START -> onHub()
                 else -> return@onPreviewKeyEvent false
             }
             true
@@ -440,6 +445,7 @@ private fun ClassicLibrary(ui: LibraryUi) {
                 offline = ui.offline,
                 onDiagnostics = ui.onDiagnostics,
                 onSettings = ui.onSettings,
+                onHub = ui.onHub,
                 onSearch = ui.onSearch,
                 onSuggest = ui.onSuggest,
                 updates = ui.updates,
@@ -517,6 +523,7 @@ private fun TopBar(
     offline: Boolean,
     onDiagnostics: () -> Unit,
     onSettings: () -> Unit,
+    onHub: (() -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
     onSuggest: (() -> Unit)? = null,
     updates: Int = 0,
@@ -590,12 +597,19 @@ private fun TopBar(
             }
         }
     }
+    // The menu button goes before the name, which stays where and as it was.
     val title: @Composable () -> Unit = {
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleLarge,
-            color = Accent,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onHub != null) {
+                HubButton(onHub)
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                color = Accent,
+            )
+        }
     }
     val bar = Modifier
         .fillMaxWidth()
@@ -603,7 +617,7 @@ private fun TopBar(
     if (isPortrait()) {
         Column(bar) {
             HeaderLine(
-                Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(start = 16.dp, end = 4.dp, top = 4.dp),
+                Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(start = 8.dp, end = 4.dp, top = 4.dp),
                 name = title,
                 actions = actions,
             )
@@ -611,7 +625,7 @@ private fun TopBar(
         }
     } else {
         Row(
-            bar.height(TopBarHeight).padding(start = 24.dp, end = 12.dp),
+            bar.height(TopBarHeight).padding(start = 16.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             title()

@@ -222,6 +222,15 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 onPick = { prefs.setStyle(styles[it]) },
             ),
         )
+        val startScreen by prefs.startScreen.collectAsStateWithLifecycle()
+        add(
+            SettingItem.Choice(
+                "start", stringResource(R.string.settings_start), stringResource(R.string.settings_start_help),
+                options = listOf(stringResource(R.string.settings_start_ports), stringResource(R.string.settings_start_hub)),
+                selected = if (startScreen == "hub") 1 else 0,
+                onPick = { prefs.setStartScreen(if (it == 1) "hub" else "ports") },
+            ),
+        )
         add(
             SettingItem.Choice(
                 "sort", stringResource(R.string.sort_title), stringResource(R.string.settings_sort_help),

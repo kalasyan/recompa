@@ -12,7 +12,23 @@ object DeepLinks {
     /** The port id waiting to be opened, until [consume]. */
     val portId: StateFlow<String?> = pending.asStateFlow()
 
+    private val pendingSection = MutableStateFlow<Pair<AppSection, String?>?>(null)
+
+    /** Nightlies only: a section (and an entry to open in it) asked for with extras, for screenshots. */
+    val section: StateFlow<Pair<AppSection, String?>?> = pendingSection.asStateFlow()
+
+    fun consumeSection() {
+        pendingSection.value = null
+    }
+
     fun handle(intent: Intent?) {
+        if (io.github.kalasyan.recompa.BuildConfig.DEBUG) {
+            intent?.getStringExtra("hub_section")?.let { name ->
+                AppSection.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let {
+                    pendingSection.value = it to intent.getStringExtra("hub_detail")
+                }
+            }
+        }
         val data = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return
         if (data.scheme != "recompa" || data.host != "port") return
         val id = data.pathSegments.firstOrNull()?.takeIf { it.isNotBlank() } ?: return

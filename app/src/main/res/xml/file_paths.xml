@@ -2,4 +2,6 @@
 <paths>
     <!-- Prepared game files that Recompa hands to a port with a share intent. -->
     <cache-path name="assets" path="assets/" />
+    <!-- Drivers saved by path on Android 8 and 9 (Download/Recompa/drivers), to share them. -->
+    <external-path name="drivers" path="Download/Recompa/drivers/" />
 </paths>

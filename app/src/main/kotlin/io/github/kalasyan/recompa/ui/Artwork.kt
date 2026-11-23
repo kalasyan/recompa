@@ -306,8 +306,18 @@ fun typeName(type: String): String = when (type) {
     "recomp" -> stringResource(R.string.type_recomp)
     "decomp" -> stringResource(R.string.type_decomp)
     "emulator" -> stringResource(R.string.type_emulator)
+    Port.EMULATOR_APP -> stringResource(R.string.type_emulator_app)
     else -> stringResource(R.string.type_source_port)
 }
+
+/** The platform of a port; for an emulator, the systems it emulates. */
+@Composable
+fun platformLabel(port: Port): String =
+    if (port.isEmulator && port.systems.isNotEmpty()) {
+        port.systems.take(3).map { platformName(it) }.joinToString(", ") + if (port.systems.size > 3) "…" else ""
+    } else {
+        platformName(port.originalPlatform)
+    }
 
 private val PLATFORMS = mapOf(
     "n64" to "Nintendo 64",

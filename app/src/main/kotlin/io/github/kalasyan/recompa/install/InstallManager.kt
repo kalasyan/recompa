@@ -645,9 +645,31 @@ class InstallManager(
 
     internal fun onAwaitingUser(portId: String) = setPhase(portId, InstallPhase.AwaitingUser)
 
+    /**
+     * The catalog's emulators by id: once one is installed, its verified APK is also kept in
+     * Download/Recompa/emuladores/<id>/, to reinstall it offline or copy it to another device.
+     */
+    @Volatile var emulatorIds: Set<String> = emptySet()
+
     internal fun onInstalled(portId: String) {
-        synchronized(pending) { pending.remove(portId) }?.let { records.put(portId, it) }
-        apkFile(dirOf(portId), portId).delete()
+        val record = synchronized(pending) { pending.remove(portId) }
+        record?.let { records.put(portId, it) }
+        val apk = apkFile(dirOf(portId), portId)
+        if (portId in emulatorIds && apk.exists() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val tag = record?.tag?.ifBlank { null } ?: "latest"
+            // Off the main thread: an emulator APK can weigh 150 MB.
+            kotlin.concurrent.thread(name = "keep-apk-$portId") {
+                runCatching {
+                    io.github.kalasyan.recompa.data.PublicDownloads.save(
+                        context, "emuladores/$portId", "$portId-${tag.replace(Regex("[^A-Za-z0-9._-]"), "_")}.apk", apk,
+                        "application/vnd.android.package-archive", onlyThis = true,
+                    )
+                }.onFailure { Log.w(TAG, "Could not keep the APK of $portId in Download", it) }
+                apk.delete()
+            }
+        } else {
+            apk.delete()
+        }
         pendingReinstalls.remove(portId)?.apkPath?.let { File(it).delete() }
         lastRequests.remove(portId)
         DownloadService.cancelConfirm(context, portId)

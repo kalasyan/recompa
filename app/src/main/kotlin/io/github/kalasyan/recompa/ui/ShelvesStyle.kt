@@ -136,22 +136,26 @@ internal fun ShelvesLibrary(ui: LibraryUi) {
         }
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val name: @Composable () -> Unit = {
-                Text(
-                    stringResource(R.string.app_name).uppercase(),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp),
-                    color = Color.White,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HubButton(ui.onHub)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(R.string.app_name).uppercase(),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black, letterSpacing = 1.sp),
+                        color = Color.White,
+                    )
+                }
             }
             if (portrait) {
                 // In portrait the tabs get a line of their own under the name and the buttons.
                 HeaderLine(
-                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 4.dp, top = 6.dp),
+                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 6.dp),
                     name = name,
                     actions = { LibraryActions(ui, compact = true) },
                 )
             } else {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 28.dp, end = 12.dp, top = 6.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     name()
@@ -182,6 +186,7 @@ internal fun ShelvesLibrary(ui: LibraryUi) {
                         ButtonHint("Y", stringResource(R.string.favorite))
                         ButtonHint("Select", stringResource(ui.sort.label))
                         ButtonHint("L2/R2", ui.platform?.let { platformName(it) } ?: stringResource(R.string.hint_platform))
+                        ButtonHint("START", stringResource(R.string.hint_hub))
                     }
                 }
             }

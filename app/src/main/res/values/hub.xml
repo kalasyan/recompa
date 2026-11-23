@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_title">Main menu</string>
+    <string name="hub_ports">Ports</string>
+    <string name="hub_emulators">Emulators</string>
+    <string name="hub_drivers">Drivers</string>
+    <plurals name="hub_count_ports"><item quantity="one">%d port</item><item quantity="other">%d ports</item></plurals>
+    <plurals name="hub_count_emulators"><item quantity="one">%d emulator</item><item quantity="other">%d emulators</item></plurals>
+    <plurals name="hub_count_drivers"><item quantity="one">%d driver</item><item quantity="other">%d drivers</item></plurals>
+    <plurals name="hub_updates"><item quantity="one">%d update</item><item quantity="other">%d updates</item></plurals>
+    <string name="hint_hub">Menu</string>
+    <string name="settings_start">Start screen</string>
+    <string name="settings_start_ports">Ports</string>
+    <string name="settings_start_hub">Main menu</string>
+    <string name="settings_start_help">Where Recompa opens. Back from Ports always goes to the menu.</string>
+    <string name="section_filter_downloaded">Downloaded</string>
+    <string name="section_filter_updates">With update</string>
+    <string name="section_install">Install</string>
+    <string name="section_update">Update</string>
+    <string name="section_open">Open</string>
+    <string name="section_uninstall">Uninstall</string>
+    <string name="driver_download">Download</string>
+    <string name="driver_downloaded">Downloaded ✓</string>
+    <string name="section_version">Latest version</string>
+    <string name="section_installed">Installed</string>
+    <string name="section_downloaded">Downloaded</string>
+    <string name="section_size">Size</string>
+    <string name="section_folder">Folder</string>
+    <string name="section_systems">Systems</string>
+    <string name="section_gpus">Compatible GPUs</string>
+    <string name="section_open_folder">Open folder</string>
+    <string name="section_share">Share</string>
+    <string name="section_delete">Delete</string>
+    <string name="driver_gpu">Your GPU: %1$s (%2$s).</string>
+    <string name="driver_gpu_other">Your GPU: %1$s.</string>
+    <string name="driver_gpu_unknown">Your GPU could not be checked: these drivers may or may not work.</string>
+    <string name="driver_only_download">Recompa only downloads the driver; import it from your emulator.</string>
+    <string name="driver_not_for_gpu">Not for your GPU</string>
+    <string name="driver_fits">Made for your GPU (%1$s).</string>
+    <string name="driver_warn_gpu">This driver is not made for your GPU (%1$s, %2$s). You can download it, but your emulator will probably not start with it.</string>
+    <string name="driver_versions">Versions</string>
+    <string name="driver_versions_help">Download any version: they are kept side by side in the folder, since an older one sometimes runs a game better.</string>
+    <string name="driver_latest">Latest</string>
+    <string name="hub_empty_emulators">No emulators yet</string>
+    <string name="hub_empty_drivers">No drivers yet</string>
+    <string name="driver_gpu_unchecked">GPU not checked</string>
+    <string name="driver_no_files_app">No app here can open the folder. Look in Download/Recompa/drivers with a file manager.</string>
+    <string name="driver_error_network">The download failed. Check the connection and try again.</string>
+    <string name="driver_error_hash">The file does not match the catalog\'s checksum, so it was deleted. Try again later.</string>
+    <string name="driver_error_storage">It could not be saved in Download/Recompa/drivers. Check the free space.</string>
+    <string name="driver_error_permission">Recompa needs permission to save in Download on this Android version.</string>
+    <string name="type_emulator_app">Emulator</string>
+</resources>

@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.core.catalog.Driver
+import io.github.kalasyan.recompa.core.catalog.Gpu
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.LiveReports
 import io.github.kalasyan.recompa.core.catalog.Port
@@ -52,6 +54,10 @@ sealed interface CatalogState {
         val feedbackUrls: List<String> = emptyList(),
         /** Platform names from the catalog, by id. */
         val platformNames: Map<String, String> = emptyMap(),
+        /** The catalog's emulator apps, as ports, with whether they run here. */
+        val emulators: List<PortItem> = emptyList(),
+        val drivers: List<Driver> = emptyList(),
+        val gpus: List<Gpu> = emptyList(),
     ) : CatalogState
     data class Failed(val reason: Reason) : CatalogState
 
@@ -299,6 +305,11 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             fromCache = loaded.source == CatalogSource.CACHE,
             feedbackUrls = feedbackUrls(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
+            emulators = loaded.index.emulators.map { it.localized(language) }
+                .map { PortItem(it, Compatibility.check(it, device)) }
+                .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() })),
+            drivers = loaded.index.drivers.sortedBy { (it.sortName ?: it.name).lowercase() },
+            gpus = loaded.index.gpus,
         )
     }
 

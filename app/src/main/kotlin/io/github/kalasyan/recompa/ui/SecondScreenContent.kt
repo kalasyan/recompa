@@ -166,7 +166,7 @@ private fun Info(item: PortItem, modifier: Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Pill(platformName(port.originalPlatform))
+            Pill(platformLabel(port))
             Pill(typeName(port.type))
             StatusPill(item, status)
         }

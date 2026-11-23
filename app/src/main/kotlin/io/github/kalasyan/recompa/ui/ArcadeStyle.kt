@@ -138,9 +138,15 @@ internal fun ArcadeLibrary(ui: LibraryUi) {
     Box(Modifier.fillMaxSize().background(Deep)) {
         SynthwaveBackground(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // The PORTS counter is the menu button: "◀ PORTS" leads back to the main menu.
             val counter: @Composable () -> Unit = {
-                Column {
-                    Text("PORTS", style = pixel(8, Violet))
+                Column(
+                    Modifier
+                        .clickable(onClick = ui.onHub)
+                        .focusRing(RectangleShape)
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                ) {
+                    Text("◀ PORTS", style = pixel(8, Cyan))
                     Spacer(Modifier.height(4.dp))
                     Text("${ui.filterCounts[Filter.ALL] ?: ui.items.size}", style = pixel(11))
                 }

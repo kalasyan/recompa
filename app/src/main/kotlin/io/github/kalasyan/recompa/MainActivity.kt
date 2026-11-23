@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val prefs = (application as RecompaApplication).prefs
+        if (BuildConfig.DEBUG) intent?.getStringExtra("hub_style")?.let { prefs.setStyle(io.github.kalasyan.recompa.data.AppStyle.fromId(it)) }
         if (savedInstanceState == null) DeepLinks.handle(intent)
         setContent {
             // Frontend mode hides the system bars; a swipe from the edge shows them for a moment.
@@ -61,6 +62,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (BuildConfig.DEBUG) intent.getStringExtra("hub_style")?.let { (application as RecompaApplication).prefs.setStyle(io.github.kalasyan.recompa.data.AppStyle.fromId(it)) }
         DeepLinks.handle(intent)
     }
 

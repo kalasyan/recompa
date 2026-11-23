@@ -157,7 +157,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         (pickedFork(port).rating ?: port.rating)?.takeIf { it.n >= 1 }?.let {
                             Pill(if (it.shown) "★ " + starText(it.avg) else "★ –", color = Accent, textColor = Night)
                         }
-                        Pill(platformName(port.originalPlatform))
+                        Pill(platformLabel(port))
                         Pill(typeName(pickedFork(port).type ?: port.type))
                         port.genres.forEach { Pill(genreName(it)) }
                         port.downloads?.takeIf { it > 0 }?.let { Pill(stringResource(R.string.downloads_count, countText(it))) }

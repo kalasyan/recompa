@@ -130,18 +130,22 @@ internal fun ShowcaseLibrary(ui: LibraryUi) {
                 }
             }
             val name: @Composable () -> Unit = {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Playfair))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HubButton(ui.onHub, tint = Accent)
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Playfair))
+                }
             }
             if (portrait) {
                 // In portrait the filters get a line of their own, centred under the name.
                 HeaderLine(
-                    Modifier.fillMaxWidth().padding(start = 18.dp, end = 4.dp, top = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp),
                     name = name,
                     actions = { LibraryActions(ui, compact = true) },
                 )
             } else {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     name()
@@ -209,6 +213,7 @@ internal fun ShowcaseLibrary(ui: LibraryUi) {
                     ButtonHint("A", stringResource(R.string.hint_open))
                     ButtonHint("Y", stringResource(R.string.favorite))
                     ButtonHint("Select", stringResource(ui.sort.label))
+                    ButtonHint("START", stringResource(R.string.hint_hub))
                     Text(
                         "${ui.selectedIndex + 1} / ${ui.items.size}",
                         style = MaterialTheme.typography.labelMedium,
@@ -349,7 +354,7 @@ internal fun ShowcasePortPage(item: PortItem, header: @Composable () -> Unit) {
             }
             Text(port.name, style = MaterialTheme.typography.displaySmall.copy(fontFamily = Playfair))
             Text(
-                "${port.game} · ${platformName(port.originalPlatform)}",
+                "${port.game} · ${platformLabel(port)}",
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = Playfair, fontStyle = FontStyle.Italic),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

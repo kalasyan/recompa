@@ -65,6 +65,7 @@ import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.catalog.PortSort
 import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.ui.theme.Accent
+import io.github.kalasyan.recompa.ui.theme.LocalPalette
 import io.github.kalasyan.recompa.ui.theme.Night
 import io.github.kalasyan.recompa.ui.theme.Rajdhani
 
@@ -127,7 +128,9 @@ internal fun ListLibrary(ui: LibraryUi) {
                     LibraryActions(ui, compact = true)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                // This view has no RECOMPA name: the menu button opens the line, before the platform.
+                HubButton(ui.onHub, tint = Accent, shape = RoundedCornerShape(LocalPalette.current.corner))
                 // The platform takes all the room the count and buttons leave (a weighted spacer
                 // beside it used to take half, leaving none for the name).
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -184,6 +187,7 @@ internal fun ListLibrary(ui: LibraryUi) {
                 ButtonHint("L2/R2", stringResource(R.string.hint_platform))
                 ButtonHint("Y", stringResource(R.string.favorite))
                 ButtonHint("Select", stringResource(ui.sort.label))
+                ButtonHint("START", stringResource(R.string.hint_hub))
             }
         }
     }
@@ -261,7 +265,7 @@ private fun portFactsTable(ui: LibraryUi?, item: PortItem): List<Pair<String, St
     val status = ui?.statuses?.get(port.id)
     val genres = port.genres.map { genreName(it) }.joinToString()
     return listOfNotNull(
-        stringResource(R.string.fact_original) to "${port.game} · ${platformName(port.originalPlatform)}",
+        stringResource(R.string.fact_original) to "${port.game} · ${platformLabel(port)}",
         stringResource(R.string.fact_type) to typeName(port.type),
         genres.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.genre_title) to it },
         port.downloads?.takeIf { it > 0 }?.let { stringResource(R.string.stat_downloads).replaceFirstChar { c -> c.uppercase() } to countText(it) },

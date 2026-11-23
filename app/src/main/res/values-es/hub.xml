@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_title">Menú principal</string>
+    <string name="hub_ports">Ports</string>
+    <string name="hub_emulators">Emuladores</string>
+    <string name="hub_drivers">Drivers</string>
+    <plurals name="hub_count_ports"><item quantity="one">%d port</item><item quantity="other">%d ports</item></plurals>
+    <plurals name="hub_count_emulators"><item quantity="one">%d emulador</item><item quantity="other">%d emuladores</item></plurals>
+    <plurals name="hub_count_drivers"><item quantity="one">%d driver</item><item quantity="other">%d drivers</item></plurals>
+    <plurals name="hub_updates"><item quantity="one">%d actualización</item><item quantity="other">%d actualizaciones</item></plurals>
+    <string name="hint_hub">Menú</string>
+    <string name="settings_start">Pantalla de inicio</string>
+    <string name="settings_start_ports">Ports</string>
+    <string name="settings_start_hub">Menú principal</string>
+    <string name="settings_start_help">Dónde abre Recompa. Atrás desde Ports lleva siempre al menú.</string>
+    <string name="section_filter_downloaded">Descargados</string>
+    <string name="section_filter_updates">Con actualización</string>
+    <string name="section_install">Instalar</string>
+    <string name="section_update">Actualizar</string>
+    <string name="section_open">Abrir</string>
+    <string name="section_uninstall">Desinstalar</string>
+    <string name="driver_download">Descargar</string>
+    <string name="driver_downloaded">Descargado ✓</string>
+    <string name="section_version">Última versión</string>
+    <string name="section_installed">Instalada</string>
+    <string name="section_downloaded">Descargada</string>
+    <string name="section_size">Tamaño</string>
+    <string name="section_folder">Carpeta</string>
+    <string name="section_systems">Sistemas</string>
+    <string name="section_gpus">GPU compatibles</string>
+    <string name="section_open_folder">Abrir carpeta</string>
+    <string name="section_share">Compartir</string>
+    <string name="section_delete">Borrar</string>
+    <string name="driver_gpu">Tu GPU: %1$s (%2$s).</string>
+    <string name="driver_gpu_other">Tu GPU: %1$s.</string>
+    <string name="driver_gpu_unknown">No se ha podido comprobar tu GPU: estos drivers pueden funcionar o no.</string>
+    <string name="driver_only_download">Recompa solo descarga el driver; impórtalo desde tu emulador.</string>
+    <string name="driver_not_for_gpu">No es para tu GPU</string>
+    <string name="driver_fits">Hecho para tu GPU (%1$s).</string>
+    <string name="driver_warn_gpu">Este driver no es para tu GPU (%1$s, %2$s). Puedes descargarlo, pero lo más probable es que tu emulador no arranque con él.</string>
+    <string name="driver_versions">Versiones</string>
+    <string name="driver_versions_help">Descarga la versión que quieras: se guardan juntas en la carpeta, porque a veces una anterior va mejor con un juego.</string>
+    <string name="driver_latest">Última</string>
+    <string name="hub_empty_emulators">Aún no hay emuladores</string>
+    <string name="hub_empty_drivers">Aún no hay drivers</string>
+    <string name="driver_gpu_unchecked">GPU sin comprobar</string>
+    <string name="driver_no_files_app">Ninguna app puede abrir la carpeta. Búscala en Download/Recompa/drivers con un gestor de archivos.</string>
+    <string name="driver_error_network">La descarga ha fallado. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="driver_error_hash">El archivo no coincide con la suma del catálogo y se ha borrado. Prueba más tarde.</string>
+    <string name="driver_error_storage">No se ha podido guardar en Download/Recompa/drivers. Comprueba el espacio libre.</string>
+    <string name="driver_error_permission">En esta versión de Android Recompa necesita permiso para guardar en Download.</string>
+    <string name="type_emulator_app">Emulador</string>
+</resources>

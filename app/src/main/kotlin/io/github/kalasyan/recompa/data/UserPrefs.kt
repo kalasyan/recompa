@@ -29,6 +29,15 @@ class UserPrefs(private val context: Context) {
     private val _style = MutableStateFlow(AppStyle.fromId(prefs.getString(STYLE, null)))
     val style: StateFlow<AppStyle> = _style.asStateFlow()
 
+    private val _startScreen = MutableStateFlow(prefs.getString(START_SCREEN, null) ?: "ports")
+    /** Where the app opens: "ports" (the library, the default) or "hub" (the main menu). */
+    val startScreen: StateFlow<String> = _startScreen.asStateFlow()
+
+    fun setStartScreen(value: String) {
+        prefs.edit().putString(START_SCREEN, value).apply()
+        _startScreen.value = value
+    }
+
     private val _sort = MutableStateFlow(PortSort.fromId(prefs.getString(SORT, null)))
     val sort: StateFlow<PortSort> = _sort.asStateFlow()
 
@@ -186,6 +195,7 @@ class UserPrefs(private val context: Context) {
         const val NOTIFY = "update_notifications"
         const val SECOND_SCREEN = "second_screen"
         const val STYLE = "style"
+        const val START_SCREEN = "start_screen"
         const val SORT = "library_sort"
         const val STORAGE = "download_storage"
         const val PORT_STORAGE = "port_download_storage"

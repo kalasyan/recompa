@@ -111,6 +111,8 @@ internal class LibraryUi(
     val searchBar: @Composable (Modifier) -> Unit,
     /** What to show when no port matches. */
     val emptyState: @Composable (Modifier) -> Unit,
+    /** Opens the main menu. */
+    val onHub: () -> Unit = {},
 ) {
     val selectedIndex: Int get() = items.indexOfFirst { it.port.id == selected?.port?.id }
 
@@ -140,7 +142,7 @@ internal fun LibraryUi.badge(item: PortItem): Pair<String, Color>? {
 /** Platform, type, first genre, dual screen and whether the port runs here, in one line. */
 @Composable
 internal fun portFacts(item: PortItem): String = listOfNotNull(
-    platformName(item.port.originalPlatform),
+    platformLabel(item.port),
     typeName(item.port.type),
     item.port.genres.firstOrNull()?.let { genreName(it) },
     if (item.port.dualScreen) stringResource(R.string.dual_screen) else null,
