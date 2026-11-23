@@ -73,4 +73,15 @@ class EmulatorDriverParseTest {
         assertEquals(DriverFit.NO, driver.compatibility("mali", 33))
         assertEquals(DriverFit.UNKNOWN, driver.compatibility(null, 33))
     }
+
+    @Test
+    fun parsesTheSeparateFiles() {
+        val emulators = CatalogParser.parseEmulators(
+            withExtras.replace("\"ports\": [],", "").replace(Regex(",\\s*\"drivers\"[\\s\\S]*\\]\\s*}\\s*$"), "}"),
+        )
+        assertEquals("lemuroid", emulators.emulators.single().id)
+        val drivers = CatalogParser.parseDrivers(withExtras)
+        assertEquals(listOf("r8", "r7"), drivers.drivers.single().versions.map { it.tag })
+        assertEquals(2, drivers.gpus.size)
+    }
 }

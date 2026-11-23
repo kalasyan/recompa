@@ -88,3 +88,20 @@ data class Gpu(
         }
     }
 }
+
+/** `emulators.json`: the catalog's emulators, published on their own. */
+@Serializable
+data class EmulatorsFile(
+    @SerialName("schema_version") val schemaVersion: Int,
+    @SerialName("generated_at") val generatedAt: String,
+    val emulators: List<Port> = emptyList(),
+)
+
+/** `drivers.json`: the catalog's drivers and GPU families, published on their own. */
+@Serializable
+data class DriversFile(
+    @SerialName("schema_version") val schemaVersion: Int,
+    @SerialName("generated_at") val generatedAt: String,
+    val drivers: List<Driver> = emptyList(),
+    val gpus: List<Gpu> = emptyList(),
+)

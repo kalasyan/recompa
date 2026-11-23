@@ -34,6 +34,22 @@ object CatalogParser {
         }
         return index.copy(ports = index.ports.filterNot { it.id in HIDDEN_PORT_IDS })
     }
+
+    /** Parses `emulators.json`, published apart from `index.json`. */
+    fun parseEmulators(text: String): EmulatorsFile = decode(EmulatorsFile.serializer(), text).also { check(it.schemaVersion) }
+
+    /** Parses `drivers.json`, published apart from `index.json`. */
+    fun parseDrivers(text: String): DriversFile = decode(DriversFile.serializer(), text).also { check(it.schemaVersion) }
+
+    private fun <T> decode(serializer: kotlinx.serialization.KSerializer<T>, text: String): T = try {
+        json.decodeFromString(serializer, text)
+    } catch (e: SerializationException) {
+        throw IllegalArgumentException("Malformed catalog: ${e.message}", e)
+    }
+
+    private fun check(schemaVersion: Int) {
+        if (schemaVersion > SUPPORTED_SCHEMA_VERSION) throw UnsupportedCatalogException(schemaVersion)
+    }
 }
 
 class UnsupportedCatalogException(val schemaVersion: Int) :

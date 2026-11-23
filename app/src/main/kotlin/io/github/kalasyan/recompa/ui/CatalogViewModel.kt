@@ -16,6 +16,8 @@ import io.github.kalasyan.recompa.core.device.CompatibilityIssue
 import io.github.kalasyan.recompa.core.device.DeviceProfile
 import io.github.kalasyan.recompa.core.net.CatalogRefresh
 import io.github.kalasyan.recompa.core.net.Servers
+import io.github.kalasyan.recompa.data.Sections
+import io.github.kalasyan.recompa.data.SectionsRepository
 import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.CatalogRefreshResult
@@ -72,6 +74,13 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         cacheFile = File(application.filesDir, "catalog/index.json"),
     )
     private val device: DeviceProfile = AndroidDevice.profile(application)
+    private val sectionsRepository = SectionsRepository(
+        catalogUrls = prefs.servers(Servers.CATALOG),
+        cacheDir = File(application.filesDir, "catalog"),
+    )
+    /** Emulators and drivers: their own files, loaded beside the ports' catalog. */
+    private var sections: Sections = Sections()
+    private var sectionsJob: Job? = null
 
     private val _state = MutableStateFlow<CatalogState>(CatalogState.Loading)
     val state: StateFlow<CatalogState> = _state.asStateFlow()
@@ -89,9 +98,29 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         refresh()
+        refreshSections()
+    }
+
+    /** Fetches emulators.json and drivers.json; whatever arrives is shown with the catalog. */
+    private fun refreshSections() {
+        if (sectionsJob?.isActive == true) return
+        sectionsJob = viewModelScope.launch {
+            if (sections.emulators == null && sections.drivers == null) {
+                sections = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { sectionsRepository.cached() }
+                republish()
+            }
+            sections = sectionsRepository.load(sections)
+            republish()
+        }
+    }
+
+    private fun republish() {
+        val current = loaded ?: return
+        if (_state.value is CatalogState.Ready) _state.value = ready(current)
     }
 
     fun refresh() {
+        refreshSections()
         if (loadJob?.isActive == true) return
         _state.value = CatalogState.Loading
         prefs.recordCatalogCheck()
@@ -129,6 +158,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         // Applying a new catalog now could reorder the list under the user's finger.
         if (installing()) return
         prefs.recordCatalogCheck(now)
+        refreshSections()
         loadJob = viewModelScope.launch {
             when (val result = repository.refresh(prefs.catalogEtag)) {
                 CatalogRefreshResult.NotModified -> Log.i(TAG, "Catalog check: 304, unchanged")
@@ -305,11 +335,11 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             fromCache = loaded.source == CatalogSource.CACHE,
             feedbackUrls = feedbackUrls(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
-            emulators = loaded.index.emulators.map { it.localized(language) }
+            emulators = (sections.emulators?.emulators ?: loaded.index.emulators).map { it.localized(language) }
                 .map { PortItem(it, Compatibility.check(it, device)) }
                 .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() })),
-            drivers = loaded.index.drivers.sortedBy { (it.sortName ?: it.name).lowercase() },
-            gpus = loaded.index.gpus,
+            drivers = (sections.drivers?.drivers ?: loaded.index.drivers).sortedBy { (it.sortName ?: it.name).lowercase() },
+            gpus = sections.drivers?.gpus ?: loaded.index.gpus,
         )
     }
 
