@@ -110,7 +110,7 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
                     LibraryActions(ui, compact = true)
                 }
             }
-            ConsolePlatformBar(ui, onShowAll = { showAll = true }, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 6.dp))
+            ConsolePlatformBar(ui, onShowAll = { showAll = true }, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 2.dp))
             ui.searchBar(Modifier.padding(horizontal = 28.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.5f))
 
             if (ui.items.isEmpty()) {
@@ -120,17 +120,17 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
             // The row of games: square tiles, the focused one bigger with its name under it.
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 28.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth().height(if (portrait) 156.dp else 140.dp),
+                modifier = Modifier.fillMaxWidth().height(if (portrait) 156.dp else 120.dp),
             ) {
                 itemsIndexed(ui.items, key = { _, it -> it.port.id }) { _, item ->
                     ConsoleTile(
                         item,
                         badge = ui.badge(item),
-                        big = if (portrait) 132.dp else 118.dp,
-                        small = if (portrait) 96.dp else 84.dp,
+                        big = if (portrait) 132.dp else 100.dp,
+                        small = if (portrait) 96.dp else 74.dp,
                         onClick = { ui.onOpen(item) },
                         onFocused = { ui.onSelect(item) },
                         focusRequester = ui.focusTarget.takeIf { item == selected },
@@ -140,11 +140,11 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
             // The focused game, big: logo, facts, one button and a short description.
             if (selected != null && !ui.secondShowing) {
                 Crossfade(targetState = selected, animationSpec = tween(250), label = "consoleDetails", modifier = Modifier.weight(1f)) { item ->
-                    Column(Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 8.dp)) {
-                        PortTitle(item.port, logoHeight = if (portrait) 76.dp else 72.dp,
+                    Column(Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 2.dp)) {
+                        PortTitle(item.port, logoHeight = if (portrait) 76.dp else 52.dp,
                             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                             modifier = Modifier.fillMaxWidth(if (portrait) 1f else 0.5f))
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(4.dp))
                         Text(portFacts(item), style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.75f))
                         Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,7 +156,8 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
                                 Text(text, style = MaterialTheme.typography.labelLarge, color = color)
                             }
                         }
-                        item.port.description?.let {
+                        // In landscape the screen is short: the description waits on the game's page.
+                        item.port.description?.takeIf { portrait }?.let {
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 it,
@@ -173,7 +174,7 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
                 Spacer(Modifier.weight(1f))
             }
             FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 ButtonHint("A", stringResource(R.string.hint_open))
@@ -234,9 +235,7 @@ private fun ConsoleGrid(ui: LibraryUi, portrait: Boolean, onClose: () -> Unit) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 ConsoleRound("✕", onClick = onClose)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(ui.filter.label), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(8.dp))
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                     ui.filters.forEach { f -> ConsoleSection(stringResource(f.label), f == ui.filter) { ui.onFilter(f) } }
                 }
@@ -244,7 +243,7 @@ private fun ConsoleGrid(ui: LibraryUi, portrait: Boolean, onClose: () -> Unit) {
             ConsolePlatformBar(ui, onShowAll = {}, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 6.dp))
             LazyVerticalGrid(
                 state = gridState,
-                columns = GridCells.Adaptive(if (portrait) 104.dp else 120.dp),
+                columns = GridCells.Adaptive(if (portrait) 96.dp else 100.dp),
                 contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 14.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -318,7 +317,7 @@ private fun ConsoleRound(symbol: String, onClick: () -> Unit) {
     val focused by interaction.collectIsFocusedAsState()
     Box(
         Modifier
-            .size(36.dp)
+            .size(32.dp)
             .clip(RoundedCornerShape(50))
             .background(if (focused) Color.White else Color.White.copy(alpha = 0.14f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
@@ -341,7 +340,7 @@ private fun ConsoleGhost(label: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .background(if (focused) Color.White else Color.White.copy(alpha = 0.16f))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 28.dp, vertical = 12.dp),
+            .padding(horizontal = 26.dp, vertical = 10.dp),
     )
 }
 
@@ -448,6 +447,6 @@ private fun ConsolePill(label: String, onClick: () -> Unit) {
             .background(Color.White)
             .then(if (focused) Modifier.border(3.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(50)) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 44.dp, vertical = 12.dp),
+            .padding(horizontal = 40.dp, vertical = 10.dp),
     )
 }
