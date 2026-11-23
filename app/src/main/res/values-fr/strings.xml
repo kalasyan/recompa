@@ -363,6 +363,7 @@
         <item quantity="other">Afficher plus (%d)</item>
         <item quantity="many">Afficher plus (%d)</item>
     </plurals>
+    <string name="status_signature_badge">Désinstaller</string>
     <string name="status_signature_changed">Nouvelle version : désinstallation requise</string>
     <string name="sig_card_title">%1$s ne peut pas être installé par-dessus votre version</string>
     <string name="sig_card_text">L\'auteur a signé la nouvelle version avec une autre clé, donc Android ne peut pas mettre à jour %1$s. Pour l\'installer, vous devez désinstaller celle que vous avez, ce qui efface ses données, y compris les sauvegardes gardées dans l\'application. Lisez d\'abord les notes de version : l\'auteur peut expliquer comment les conserver.</string>
@@ -371,6 +372,7 @@
     <string name="sig_action_install">Installer la nouvelle version…</string>
     <string name="sig_action_keep">Garder la mienne</string>
     <string name="sig_kept_note">Vous gardez %1$s. %2$s nécessite une désinstallation.</string>
+    <string name="sig_update_all_short">%1$d nécessitent une désinstallation</string>
     <string name="sig_update_all_note">%1$d ports ont une nouvelle version qui nécessite une désinstallation ; vérifiez-les un par un.</string>
     <string name="sig_step1_title">Désinstallation requise</string>
     <string name="sig_step1_text">Vous avez %1$s. %2$s est signé avec une autre clé et Android ne l\'installe qu\'après avoir supprimé la vôtre. La désinstallation efface les données de l\'application : les sauvegardes gardées dans l\'application sont perdues si vous ne les exportez pas avant.</string>

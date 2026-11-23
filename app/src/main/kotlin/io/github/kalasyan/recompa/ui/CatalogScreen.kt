@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
@@ -423,6 +424,7 @@ private fun ClassicLibrary(ui: LibraryUi) {
                             status = ui.statuses[item.port.id],
                             favorite = item.port.id in ui.favorites,
                             new = item.port.id in ui.newIds,
+                            signature = item.port.id in ui.signatureChanges,
                             onClick = { ui.onOpen(item) },
                             onFocused = { ui.onSelect(item) },
                             focusRequester = ui.focusTarget.takeIf { item == selected },
@@ -444,6 +446,7 @@ private fun ClassicLibrary(ui: LibraryUi) {
                 updates = ui.updates,
                 updatingAll = ui.updatingAll,
                 onUpdateAll = ui.onUpdateAll,
+                signatureBreaks = ui.signatureBreakCount,
             )
             ui.searchBar(Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.6f))
             // The order and the genre sit beside the platforms: in the top bar they left no room for the filters.
@@ -520,6 +523,7 @@ private fun TopBar(
     updates: Int = 0,
     updatingAll: Boolean = false,
     onUpdateAll: () -> Unit = {},
+    signatureBreaks: Int = 0,
 ) {
     // Portrait screens are too narrow for the filters and the buttons on one line: the filters
     // go on a second line under the name and the buttons.
@@ -560,6 +564,13 @@ private fun TopBar(
                     if (updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, updates),
                     maxLines = 1,
                 )
+            }
+        }
+        if (signatureBreaks > 0) {
+            TextButton(onClick = { onFilter(Filter.INSTALLED) }, modifier = Modifier.focusRing()) {
+                Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.sig_update_all_note, signatureBreaks), tint = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.sig_update_all_short, signatureBreaks), color = MaterialTheme.colorScheme.error, maxLines = 1)
             }
         }
         val context = LocalContext.current
@@ -802,6 +813,7 @@ private fun Poster(
     status: PortStatus?,
     favorite: Boolean,
     new: Boolean,
+    signature: Boolean,
     onClick: () -> Unit,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
@@ -842,6 +854,7 @@ private fun Poster(
         ) {
             PortCover(item.port, Modifier.fillMaxWidth().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
             val badge = when {
+                signature -> stringResource(R.string.status_signature_badge) to SignatureWarn
                 status is PortStatus.UpdateAvailable -> stringResource(R.string.status_update) to Accent
                 status != null && status != PortStatus.NotInstalled ->
                     stringResource(R.string.status_installed) to MaterialTheme.colorScheme.secondary

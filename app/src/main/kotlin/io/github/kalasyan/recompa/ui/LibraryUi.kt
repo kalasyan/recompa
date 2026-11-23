@@ -117,13 +117,16 @@ internal class LibraryUi(
     fun isInstalled(item: PortItem) = statuses[item.port.id].let { it != null && it != PortStatus.NotInstalled }
 }
 
+/** The library's warning colour for a version that needs an uninstall; readable with dark text. */
+internal val SignatureWarn = Color(0xFFFFB27D)
+
 /** A port's corner badge: Update, Installed or New, or none. */
 @Composable
 internal fun LibraryUi.badge(item: PortItem): Pair<String, Color>? {
     val status = statuses[item.port.id]
     return when {
         item.port.id in signatureChanges ->
-            stringResource(R.string.status_signature_changed) to MaterialTheme.colorScheme.errorContainer
+            stringResource(R.string.status_signature_badge) to SignatureWarn
         status is PortStatus.UpdateAvailable -> stringResource(R.string.status_update) to Accent
         status != null && status != PortStatus.NotInstalled ->
             stringResource(R.string.status_installed) to MaterialTheme.colorScheme.secondary
@@ -231,10 +234,14 @@ internal fun LibraryActions(
         }
         if (ui.signatureBreakCount > 0) {
             TextButton(onClick = { ui.onFilter(Filter.INSTALLED) }, modifier = Modifier.focusRing()) {
-                Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.width(6.dp))
+                Icon(
+                    Icons.Filled.Warning,
+                    contentDescription = stringResource(R.string.sig_update_all_note, ui.signatureBreakCount),
+                    tint = MaterialTheme.colorScheme.error,
+                )
+                Spacer(Modifier.width(4.dp))
                 Text(
-                    stringResource(R.string.sig_update_all_note, ui.signatureBreakCount),
+                    stringResource(R.string.sig_update_all_short, ui.signatureBreakCount),
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 1,
                 )

@@ -364,6 +364,7 @@
         <item quantity="other">Ver más (%d)</item>
         <item quantity="many">Ver más (%d)</item>
     </plurals>
+    <string name="status_signature_badge">Desinstalar</string>
     <string name="status_signature_changed">Versión nueva: hay que desinstalar</string>
     <string name="sig_card_title">%1$s no se puede instalar encima de tu versión</string>
     <string name="sig_card_text">El autor firmó la versión nueva con otra clave, así que Android no puede actualizar la %1$s. Para instalarla hay que desinstalar la que tienes, y eso borra sus datos, también la partida si se guarda dentro de la app. Lee antes las notas de la versión: el autor puede explicar cómo conservarla.</string>
@@ -372,6 +373,7 @@
     <string name="sig_action_install">Instalar la versión nueva…</string>
     <string name="sig_action_keep">Seguir con la mía</string>
     <string name="sig_kept_note">Sigues con la %1$s. La %2$s obliga a desinstalar.</string>
+    <string name="sig_update_all_short">%1$d obligan a desinstalar</string>
     <string name="sig_update_all_note">%1$d ports tienen una versión nueva que obliga a desinstalar; revísalos uno a uno.</string>
     <string name="sig_step1_title">Hay que desinstalar</string>
     <string name="sig_step1_text">Tienes la %1$s. La %2$s está firmada con otra clave y Android solo la instala después de quitar la tuya. Desinstalar borra los datos de la app: la partida que se guarde dentro se pierde si no la exportas antes.</string>

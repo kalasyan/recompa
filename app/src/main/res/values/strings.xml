@@ -360,6 +360,7 @@
         <item quantity="one">Show more (%d)</item>
         <item quantity="other">Show more (%d)</item>
     </plurals>
+    <string name="status_signature_badge">Uninstall</string>
     <string name="status_signature_changed">New version: uninstall needed</string>
     <string name="sig_card_title">%1$s can\'t be installed over your version</string>
     <string name="sig_card_text">The author signed the new version with another key, so Android won\'t update %1$s. To install it you have to uninstall the one you have, which deletes its data, including your saves if they are kept inside the app. Read the release notes first: the author may explain how to keep them.</string>
@@ -368,6 +369,7 @@
     <string name="sig_action_install">Install the new version…</string>
     <string name="sig_action_keep">Keep mine</string>
     <string name="sig_kept_note">You are staying on %1$s. %2$s needs an uninstall.</string>
+    <string name="sig_update_all_short">%1$d need an uninstall</string>
     <string name="sig_update_all_note">%1$d ports have a new version that needs an uninstall; check them one by one.</string>
     <string name="sig_step1_title">Uninstall needed</string>
     <string name="sig_step1_text">You have %1$s. %2$s is signed with another key and Android only installs it after removing yours. Uninstalling deletes the app\'s data: saves kept inside the app are lost unless you export them first.</string>
