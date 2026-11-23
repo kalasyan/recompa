@@ -124,6 +124,9 @@ class InstallManager(
 
     /** Installs that wait for the user to uninstall the port's current build, kept on disk. */
     private val pendingReinstalls = PendingReinstalls(context)
+
+    /** Ports whose uninstaller was opened, to tell a cancelled one from a page shown again. */
+    private val uninstallLaunched = ConcurrentHashMap<String, Boolean>()
     private val jobs = ConcurrentHashMap<String, Job>()
     private val calls = ConcurrentHashMap<String, Call>()
 
@@ -392,6 +395,7 @@ class InstallManager(
     }
 
     fun dismiss(portId: String) {
+        uninstallLaunched.remove(portId)
         pendingReinstalls.remove(portId)?.apkPath?.let { File(it).delete() }
         setPhase(portId, InstallPhase.Idle)
     }
@@ -404,6 +408,9 @@ class InstallManager(
         val request = lastRequests[portId] ?: return
         install(request.port, request.fork, request.release, trusted = true, prepareOnly = request.prepareOnly)
     }
+
+    /** The release whose install failed last, for the guided flow that fixes a signing change. */
+    fun failedRelease(portId: String): Release? = lastRequests[portId]?.release
 
     /**
      * For a build Android only installs once the current one is gone (another signer, or an
@@ -418,6 +425,7 @@ class InstallManager(
             ?.takeIf { it.repo == request.fork.repo && it.tag == request.release.tag }?.apkPath
         pendingReinstalls.put(PendingReinstall(port.id, request.fork.repo, request.release.tag, kept,
             request.trusted, System.currentTimeMillis()))
+        uninstallLaunched[port.id] = true
         return intent
     }
 
@@ -428,7 +436,9 @@ class InstallManager(
     fun uninstallToReplace(port: Port): Intent? {
         val pending = pendingReinstalls.get(port.id) ?: return null
         val fork = port.forks.firstOrNull { it.repo == pending.repo } ?: return null
-        return uninstallIntent(port, fork)
+        val intent = uninstallIntent(port, fork) ?: return null
+        uninstallLaunched[port.id] = true
+        return intent
     }
 
     /** Starts the install that waited for an uninstall, once [port] is not installed any more. */
@@ -440,14 +450,15 @@ class InstallManager(
             return
         }
         if (status(port, fork) != PortStatus.NotInstalled) {
-            // Back from the uninstaller without uninstalling: keep the APK an hour for another try.
-            if (phaseOf(port.id) is InstallPhase.ReadyToReplace) {
+            // Only a return from the uninstaller says the user cancelled it.
+            if (uninstallLaunched.remove(port.id) == true && phaseOf(port.id) is InstallPhase.ReadyToReplace) {
                 pendingReinstalls.put(pending.copy(cancelledAt = System.currentTimeMillis()))
                 setPhase(port.id, InstallPhase.Idle)
                 _reinstallCancelled.value = port.id
             }
             return
         }
+        uninstallLaunched.remove(port.id)
         pendingReinstalls.remove(port.id)
         val release = fork.allReleases.firstOrNull { it.tag == pending.tag } ?: fork.release ?: return
         val apk = pending.apkPath?.let(::File)?.takeIf { it.exists() }
@@ -552,6 +563,7 @@ class InstallManager(
         val request = InstallRequest(port, fork, release, trusted, dir, asset, prepareOnly)
         requests[port.id] = request
         lastRequests[port.id] = request
+        uninstallLaunched.remove(port.id)
         pendingReinstalls.remove(port.id)?.apkPath?.let { File(it).delete() }
         DownloadService.cancelPaused(context, port.id)
         DownloadService.start(context)

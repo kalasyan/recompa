@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -60,6 +61,9 @@ internal class LibraryUi(
     val catalogEmpty: Boolean,
     val selected: PortItem?,
     val statuses: Map<String, PortStatus>,
+    /** Ports with a signature change the player has not chosen to skip. */
+    val signatureChanges: Set<String>,
+    val signatureBreakCount: Int,
     val favorites: Set<String>,
     val newIds: Set<String>,
     val filter: Filter,
@@ -118,6 +122,8 @@ internal class LibraryUi(
 internal fun LibraryUi.badge(item: PortItem): Pair<String, Color>? {
     val status = statuses[item.port.id]
     return when {
+        item.port.id in signatureChanges ->
+            stringResource(R.string.status_signature_changed) to MaterialTheme.colorScheme.errorContainer
         status is PortStatus.UpdateAvailable -> stringResource(R.string.status_update) to Accent
         status != null && status != PortStatus.NotInstalled ->
             stringResource(R.string.status_installed) to MaterialTheme.colorScheme.secondary
@@ -219,6 +225,17 @@ internal fun LibraryActions(
                 Text(
                     if (ui.updatingAll) stringResource(R.string.updating_all) else stringResource(R.string.update_all, ui.updates),
                     color = Accent,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (ui.signatureBreakCount > 0) {
+            TextButton(onClick = { ui.onFilter(Filter.INSTALLED) }, modifier = Modifier.focusRing()) {
+                Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.sig_update_all_note, ui.signatureBreakCount),
+                    color = MaterialTheme.colorScheme.error,
                     maxLines = 1,
                 )
             }

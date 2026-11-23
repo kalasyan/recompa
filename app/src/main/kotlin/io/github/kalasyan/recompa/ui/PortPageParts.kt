@@ -59,6 +59,7 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
                 }
                 Text(stringResource(R.string.req_sdk, AndroidDevice.versionName(port.requirements.minSdk)))
                 if (port.requirements.vulkan) Text(stringResource(R.string.req_vulkan))
+                if (fork.signature?.unstable == true) Text(stringResource(R.string.sig_unstable_info))
             },
         )
         // The picked version's releases and reports (see PortActions).

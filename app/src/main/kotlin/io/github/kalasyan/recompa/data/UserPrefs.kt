@@ -168,6 +168,13 @@ class UserPrefs(private val context: Context) {
         edit.apply()
     }
 
+    /** Signature changes already notified, as `port@repo@tag`, so each is told once. */
+    fun signatureNotificationKeys(): Set<String> = prefs.getStringSet(SIG_NOTIFIED, emptySet()).orEmpty()
+
+    fun setSignatureNotificationKeys(keys: Set<String>) {
+        prefs.edit().putStringSet(SIG_NOTIFIED, keys).apply()
+    }
+
     /** Whether Recompa already asked for the notification permission, so it asks only once. */
     var askedNotificationPermission: Boolean
         get() = prefs.getBoolean(ASKED_NOTIFY, false)
@@ -184,6 +191,7 @@ class UserPrefs(private val context: Context) {
         const val PORT_STORAGE = "port_download_storage"
         const val ASKED_NOTIFY = "asked_notification_permission"
         const val VERSION_STATS = "version_stats"
+        const val SIG_NOTIFIED = "signature_notified"
         const val LAST_CATALOG_CHECK = "last_catalog_check"
         const val CATALOG_ETAG = "catalog_etag"
         const val VERSION_PING_SUCCESS = "version_ping_success"

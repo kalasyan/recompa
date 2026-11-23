@@ -252,9 +252,12 @@ data class Fork(
     /** The repository's name without its owner, to tell versions apart when they have no name. */
     val repoName: String get() = repo.substringAfter('/')
 
+    /** The release page on GitHub for [tag]. */
+    fun notesUrl(tag: String): String =
+        "https://github.com/$repo/releases/tag/${java.net.URLEncoder.encode(tag, "UTF-8").replace("+", "%20")}"
+
     /** The release page on GitHub: the catalog's link, else the one for its tag. */
-    fun notesUrl(release: Release): String = release.notesUrl
-        ?: "https://github.com/$repo/releases/tag/${java.net.URLEncoder.encode(release.tag, "UTF-8").replace("+", "%20")}"
+    fun notesUrl(release: Release): String = release.notesUrl ?: notesUrl(release.tag)
 
     /**
      * The earlier signing line an installed build belongs to, from its signers and its package,

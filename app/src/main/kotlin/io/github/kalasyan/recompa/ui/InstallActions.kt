@@ -3,6 +3,7 @@ package io.github.kalasyan.recompa.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.install.ApkCheck
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.device.AbiChoice
 import io.github.kalasyan.recompa.core.install.ApkCheckResult
 import io.github.kalasyan.recompa.core.install.PortStatus
@@ -89,6 +91,7 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
     val revision by manager.revision.collectAsStateWithLifecycle()
     LifecycleResumeEffect(manager) {
         manager.refresh()
+        manager.resumeReinstall(port)
         onPauseOrDispose { }
     }
     val status = remember(port, fork, revision) { manager.status(port, fork) }
@@ -98,6 +101,8 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
     var mismatch by remember { mutableStateOf<LinkCandidate?>(null) }
     var confirmAnyway by remember { mutableStateOf(false) }
     var confirmReinstall by remember { mutableStateOf(false) }
+    var signatureTarget by remember { mutableStateOf<Release?>(null) }
+    val pending = remember(port.id, revision) { manager.pendingReinstall(port) }
     val prefs = rememberUserPrefs()
     val storage = rememberDownloadStorage()
     val downloadStorage by prefs.downloadStorage.collectAsStateWithLifecycle()
@@ -196,22 +201,59 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                 }) { Text(stringResource(R.string.open_settings)) }
             }
             is InstallPhase.Failed -> {
-                Text(errorText(phase.error), color = MaterialTheme.colorScheme.error)
+                val error = phase.error
+                val conflict = error is InstallError.Check &&
+                    error.result is ApkCheckResult.ConflictsWithInstalled
+                Text(errorText(error), color = MaterialTheme.colorScheme.error)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     when {
-                        phase.error.canInstallAnyway() -> TextButton(onClick = { confirmAnyway = true }, modifier = Modifier.focusRing()) {
+                        error.canInstallAnyway() -> TextButton(onClick = { confirmAnyway = true }, modifier = Modifier.focusRing()) {
                             Text(stringResource(R.string.action_install_anyway))
                         }
-                        phase.error.needsUninstall() && status != PortStatus.NotInstalled -> TextButton(
+                        conflict && status != PortStatus.NotInstalled -> TextButton(
+                            onClick = {
+                                signatureTarget = manager.failedRelease(port.id) ?: fork.release
+                            },
+                            modifier = Modifier.focusRing(),
+                        ) { Text(stringResource(R.string.sig_action_install)) }
+                        error == InstallError.Downgrade && status != PortStatus.NotInstalled -> TextButton(
                             onClick = { confirmReinstall = true },
                             modifier = Modifier.focusRing(),
                         ) { Text(stringResource(R.string.action_reinstall)) }
+                    }
+                    if (error == InstallError.Downgrade) {
+                        fork.release?.let { release ->
+                            TextButton(
+                                onClick = {
+                                    context.startSafely(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(fork.notesUrl(release))),
+                                    )
+                                },
+                                modifier = Modifier.focusRing(),
+                            ) { Text(stringResource(R.string.sig_action_notes_version, release.tag)) }
+                        }
                     }
                     TextButton(onClick = { manager.dismiss(port.id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.dismiss)) }
                 }
             }
             InstallPhase.Idle -> Unit
             is InstallPhase.ReadyToReplace -> Unit
+        }
+
+        if (status == PortStatus.NotInstalled && pending != null) {
+            Text(stringResource(R.string.sig_resume_banner, port.name), style = MaterialTheme.typography.bodySmall)
+            Button(onClick = { manager.resumeReinstall(port) }, modifier = Modifier.focusRing()) {
+                Text(stringResource(R.string.sig_resume_action))
+            }
+        }
+        val sigStatus = status
+        if (sigStatus is PortStatus.SignatureChanged || sigStatus is PortStatus.PackageChanged) {
+            fork.release?.let { target ->
+                SignatureChangeCard(item, fork, sigStatus, manager, target) { signatureTarget = target }
+            }
+        }
+        signatureTarget?.let { target ->
+            SignatureChangeDialog(item, fork, target) { signatureTarget = null }
         }
 
         val busy = phase !is InstallPhase.Idle && phase !is InstallPhase.Failed && phase != InstallPhase.NeedsPermission
@@ -304,7 +346,7 @@ private fun InstallError.needsUninstall() = this == InstallError.Downgrade || th
     this is InstallError.Check && result is ApkCheckResult.ConflictsWithInstalled
 
 @Composable
-private fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },

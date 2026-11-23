@@ -199,6 +199,8 @@ private fun Library(
     LaunchedEffect(state.items) { manager.recoverRecords(state.items.map { it.port }) }
     val statuses = remember(state.items, revision) { state.items.associate { it.port.id to manager.status(it.port) } }
     val updates = remember(state.items, revision) { manager.pendingUpdates(state.items.map { it.port }) }
+    val signatureBreaks = remember(state.items, revision) { manager.signatureBreaks(state.items.map { it.port }) }
+    val signatureChanges = remember(signatureBreaks) { signatureBreaks.map { it.port.id }.toSet() }
     val newIds = remember(state.items) { NewPorts.latestBatch(state.items.map { it.port }) }
 
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
@@ -278,6 +280,8 @@ private fun Library(
         catalogEmpty = state.items.isEmpty(),
         selected = selected,
         statuses = statuses,
+        signatureChanges = signatureChanges,
+        signatureBreakCount = signatureBreaks.size,
         favorites = favorites,
         newIds = newIds,
         filter = filter,
@@ -777,6 +781,10 @@ private fun Featured(
 @Composable
 fun StatusPill(item: PortItem, status: PortStatus?) {
     when {
+        status is PortStatus.SignatureChanged || status is PortStatus.PackageChanged ->
+            Pill(stringResource(R.string.status_signature_changed),
+                color = MaterialTheme.colorScheme.errorContainer,
+                textColor = MaterialTheme.colorScheme.onErrorContainer)
         status is PortStatus.UpdateAvailable ->
             Pill(stringResource(R.string.status_update), color = Accent, textColor = Night)
         status != null && status != PortStatus.NotInstalled ->

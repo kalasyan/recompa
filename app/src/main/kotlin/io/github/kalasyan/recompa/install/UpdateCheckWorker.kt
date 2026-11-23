@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -40,6 +41,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
@@ -76,6 +78,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         app.installManager.recoverRecords(index.ports)
         val pending = app.installManager.pendingUpdates(index.ports)
         val notifications = NotificationManagerCompat.from(app)
+        notifySignatureBreaks(app, index.ports, notifications)
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (pending.isEmpty()) {
             notifications.cancel(NOTIFICATION_ID)
@@ -104,6 +107,45 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             // The permission was revoked between the check and the call.
         }
         return Result.success()
+    }
+
+    /**
+     * Tells once per port and release about an installed version whose author changed signing
+     * keys: the update needs an uninstall, so the player should see what to do first.
+     */
+    @SuppressLint("MissingPermission") // canNotify() checks it.
+    private fun notifySignatureBreaks(app: RecompaApplication, ports: List<io.github.kalasyan.recompa.core.catalog.Port>,
+                                      notifications: NotificationManagerCompat) {
+        val breaks = app.installManager.signatureBreaks(ports)
+        if (breaks.isEmpty()) return
+        val seen = app.prefs.signatureNotificationKeys().toMutableSet()
+        val texts = AppLanguage.wrap(app)
+        var channelReady = false
+        for ((port, fork) in breaks) {
+            val tag = fork.release?.tag ?: continue
+            val key = "${port.id}@${fork.repo}@$tag"
+            if (key in seen) continue
+            if (!canNotify(app)) return
+            if (!channelReady) {
+                createChannel(app)
+                channelReady = true
+            }
+            val notification = NotificationCompat.Builder(app, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(texts.getString(R.string.sig_notif_title, port.name))
+                .setContentText(texts.getString(R.string.sig_notif_text, tag))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(texts.getString(R.string.sig_notif_text, tag)))
+                .setContentIntent(openPort(app, port.id))
+                .setAutoCancel(true)
+                .build()
+            try {
+                notifications.notify(SIGNATURE_NOTIFICATION_ID + abs(port.id.hashCode()), notification)
+                seen += key
+            } catch (e: SecurityException) {
+                return
+            }
+        }
+        app.prefs.setSignatureNotificationKeys(seen)
     }
 
     /**
@@ -170,6 +212,14 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    private fun openPort(context: Context, portId: String): PendingIntent = PendingIntent.getActivity(
+        context,
+        portId.hashCode(),
+        Intent(Intent.ACTION_VIEW, Uri.parse("recompa://port/$portId"), context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
     private fun canNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -188,6 +238,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val CHANNEL_ID = "port-updates"
         private const val NOTIFICATION_ID = 1
         private const val APP_NOTIFICATION_ID = 2
+        private const val SIGNATURE_NOTIFICATION_ID = 1000
         private const val PREFS = "update_check"
         private const val LAST_NOTIFIED = "last_notified"
         private const val LAST_APP_NOTIFIED = "last_app_notified"

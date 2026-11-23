@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +56,7 @@ fun VersionsSection(item: PortItem, fork: Fork) {
     // Going back only makes sense for the fork that is installed, or before installing anything.
     val canPick = item.compatible && !busy && (status is PortStatus.NotInstalled || status is PortStatus.UpToDate ||
         status is PortStatus.UpdateAvailable)
+    var signatureTarget by remember { mutableStateOf<Release?>(null) }
 
     Text(
         stringResource(R.string.versions_help),
@@ -73,6 +75,33 @@ fun VersionsSection(item: PortItem, fork: Fork) {
             onInstall = { manager.install(port, fork, release) },
         )
     }
+    if (fork.formerLines.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.versions_former_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(R.string.versions_former_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val installedLine = (status as? PortStatus.SignatureChanged)?.line
+            ?: (status as? PortStatus.PackageChanged)?.line
+        fork.formerLines.forEach { line ->
+            (listOfNotNull(line.release) + line.history).forEach { release ->
+                VersionRow(
+                    release = release,
+                    latest = false,
+                    installed = status.installed && release.tag == installedTag,
+                    enabled = item.compatible && !busy,
+                    onInstall = {
+                        val normal = status is PortStatus.NotInstalled ||
+                            (installedLine != null && installedLine.signerSha256.equals(line.signerSha256, ignoreCase = true))
+                        if (normal) manager.install(port, fork, release) else signatureTarget = release
+                    },
+                )
+            }
+        }
+    }
+    signatureTarget?.let { SignatureChangeDialog(item, fork, it) { signatureTarget = null } }
 }
 
 @Composable
