@@ -339,7 +339,7 @@
     <string name="bug_err_short">Décrivez le problème un peu plus précisément</string>
     <string name="bug_err_links">Retirez quelques liens</string>
     <string name="bug_err_failed">L’envoi a échoué. Votre texte est toujours là ; réessayez</string>
-    <string name="settings_privacy_ratings">Notes et bugs : Recompa garde vos étoiles avec un code aléatoire différent pour chaque version, uniquement pour que vous puissiez les modifier. Les rapports de bug partent avec les données de l’appareil que vous voyez avant l’envoi. Votre IP et aucun identifiant ne sont conservés.</string>
+    <string name="settings_privacy_ratings">Notes et bugs : Recompa garde vos étoiles avec un code aléatoire différent pour chaque version, uniquement pour que vous puissiez les modifier. Les rapports de bug partent avec les données de l’appareil que vous voyez avant l’envoi. Ni votre IP ni aucun identifiant ne sont conservés.</string>
     <string name="settings_forget_ratings">Oublier mes notes sur cet appareil</string>
     <string name="settings_forget_ratings_confirm">Cela supprime les codes qui vous permettent de modifier vos notes sur cet appareil. Les notes déjà envoyées restent, mais vous ne pourrez plus les modifier ni les retirer. Continuer ?</string>
     <string name="settings_forget_ratings_done">Notes oubliées sur cet appareil.</string>

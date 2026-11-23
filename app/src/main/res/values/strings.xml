@@ -340,7 +340,7 @@
     <string name="bug_err_short">Describe the problem with a bit more detail</string>
     <string name="bug_err_links">Remove some links</string>
     <string name="bug_err_failed">Couldn’t send it. Your text is still here; try again</string>
-    <string name="settings_privacy_ratings">Ratings and bugs: Recompa keeps your stars with a random code for each version, only so you can change them. Bug reports go with the device data you see before sending. Your IP and any identifier are not kept.</string>
+    <string name="settings_privacy_ratings">Ratings and bugs: Recompa keeps your stars with a random code for each version, only so you can change them. Bug reports go with the device data you see before sending. Neither your IP nor any identifier is kept.</string>
     <string name="settings_forget_ratings">Forget my ratings on this phone</string>
     <string name="settings_forget_ratings_confirm">This deletes the codes that let you change your ratings on this phone. Ratings already sent stay, but you won’t be able to change or remove them. Continue?</string>
     <string name="settings_forget_ratings_done">Ratings forgotten on this phone.</string>

@@ -339,7 +339,7 @@
     <string name="bug_err_short">Descreva a falha com um pouco mais de detalhe</string>
     <string name="bug_err_links">Remova algumas ligações</string>
     <string name="bug_err_failed">Não foi possível enviar. O seu texto continua aqui; tente outra vez</string>
-    <string name="settings_privacy_ratings">Avaliações e erros: a Recompa guarda as suas estrelas com um código aleatório diferente para cada versão, apenas para que as possa alterar. Os relatórios de erro são enviados com os dados do dispositivo que vê antes de enviar. O seu IP e nenhum identificador são guardados.</string>
+    <string name="settings_privacy_ratings">Avaliações e erros: a Recompa guarda as suas estrelas com um código aleatório diferente para cada versão, apenas para que as possa alterar. Os relatórios de erro são enviados com os dados do dispositivo que vê antes de enviar. Não são guardados o seu IP nem nenhum identificador.</string>
     <string name="settings_forget_ratings">Esquecer as minhas avaliações neste telemóvel</string>
     <string name="settings_forget_ratings_confirm">Isto apaga os códigos que permitem alterar as suas avaliações neste telemóvel. As avaliações já enviadas ficam, mas não as poderá alterar nem remover. Continuar?</string>
     <string name="settings_forget_ratings_done">Avaliações esquecidas neste telemóvel.</string>
