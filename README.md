@@ -48,6 +48,7 @@ Pick a game, install its port straight from the author's GitHub, set up your cop
 - 🔍 **Search and favorites**, both one button away on the gamepad (X and Y).
 - 🕹 **Frontend mode:** full screen, and Recompa can be your handheld's home screen.
 - 📊 **Compatibility reports:** see how each port runs on other players' devices, and report your own. No GitHub account needed.
+- ⭐ **Ratings and bug reports:** rate each version you install from 1 to 5 stars and report bugs from the port's page, no account needed. Stars are kept with a random code per version, and bug reports carry only the device data you choose to include; no IP or identifier is stored.
 - 💡 **Suggest a port:** send a GitHub repository for the catalog from the library, or when a search finds nothing. Also without a GitHub account.
 - 🌍 **Languages:** English, Spanish, French, Portuguese and German, picked in Settings (or in Android's app language settings on Android 13+).
 
