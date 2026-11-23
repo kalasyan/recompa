@@ -14,17 +14,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.core.device.AbiChoice
 import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.ui.theme.LocalPalette
 
 /** One section of a port's page: a titled block, or a tab in the styles that use tabs. */
 internal class PortTab(val title: String, val content: @Composable () -> Unit)
+
+/** The architectures of this device, to pick the APK of a release that publishes one per ABI. */
+@Composable
+internal fun deviceAbis(): List<String> {
+    val context = LocalContext.current
+    return remember(context) { AndroidDevice.profile(context).supportedAbis }
+}
 
 /** The sections of a port's page, in the order every style shows them. */
 @Composable
@@ -40,8 +49,12 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         if (assets.isNotEmpty()) add(PortTab(stringResource(R.string.section_files)) { AssetWizard(port, assets) })
         add(
             PortTab(stringResource(R.string.section_requirements)) {
-                if (port.requirements.abi.isNotEmpty()) {
-                    Text(stringResource(R.string.req_abi, port.requirements.abi.joinToString()))
+                // With one APK per ABI, the requirements name them all, not only the port's own.
+                val published = fork.release?.takeIf { it.variants.isNotEmpty() }
+                    ?.let(AbiChoice::supportedAbis)
+                val abis = if (!published.isNullOrEmpty()) published.toList() else port.requirements.abi
+                if (abis.isNotEmpty()) {
+                    Text(stringResource(R.string.req_abi, abis.joinToString()))
                 }
                 Text(stringResource(R.string.req_sdk, AndroidDevice.versionName(port.requirements.minSdk)))
                 if (port.requirements.vulkan) Text(stringResource(R.string.req_vulkan))
@@ -79,7 +92,8 @@ internal fun portStats(item: PortItem): List<PortStat> {
         }
         val tag = (if (status.installed) installedTag else null) ?: release?.tag
         tag?.let { add(PortStat(it.removePrefix("v").take(16), stringResource(R.string.stat_version))) }
-        release?.asset?.size?.let { add(PortStat(sizeText(it), stringResource(R.string.stat_size))) }
+        release?.let { AbiChoice.assetFor(it, deviceAbis()).size }
+            ?.let { add(PortStat(sizeText(it), stringResource(R.string.stat_size))) }
         port.downloads?.takeIf { it > 0 }?.let { add(PortStat(countText(it), stringResource(R.string.stat_downloads))) }
     }
 }

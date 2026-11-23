@@ -41,6 +41,16 @@ class InstalledReleaseTest {
     }
 
     @Test
+    fun matchesAVariantApkHash() {
+        val withVariant = fork.copy(
+            release = release("v0.2.0", "AAA").copy(
+                variants = listOf(ReleaseAsset(name = "a-armeabi-v7a.apk", url = "u", sha256 = "VVV")),
+            ),
+        )
+        assertEquals("v0.2.0", InstalledRelease.find(withVariant, "vvv", null)?.tag)
+    }
+
+    @Test
     fun fallsBackToTheVersionName() {
         assertEquals("v1.1.0", InstalledRelease.find(fork, "unknown", "1.1.0")?.tag)
         assertEquals("v1.2.0", InstalledRelease.find(fork, null, "V1.2.0")?.tag)

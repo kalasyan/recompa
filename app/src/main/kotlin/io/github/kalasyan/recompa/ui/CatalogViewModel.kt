@@ -206,7 +206,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 }
                 port.copy(reports = rows, forks = forks)
             }
-            .map { PortItem(it, Compatibility.check(it.requirements, device)) }
+            .map { PortItem(it, Compatibility.check(it, device)) }
             .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() }))
         return CatalogState.Ready(
             items,

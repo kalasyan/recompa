@@ -32,6 +32,7 @@ import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.install.ApkCheck
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.device.AbiChoice
 import io.github.kalasyan.recompa.core.install.ApkCheckResult
 import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.data.UserPrefs
@@ -221,7 +222,7 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                     enabled = canInstall,
                     modifier = Modifier.weight(1f).focusRing(),
                 ) {
-                    val size = fork.release?.asset?.size
+                    val size = fork.release?.let { AbiChoice.assetFor(it, deviceAbis()) }?.size
                     Text(if (size != null) stringResource(R.string.action_install_size, sizeText(size)) else stringResource(R.string.action_install))
                 }
                 is PortStatus.UpdateAvailable -> {

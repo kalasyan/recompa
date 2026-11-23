@@ -177,7 +177,15 @@ data class Release(
     @SerialName("published_at") val publishedAt: String? = null,
     val prerelease: Boolean = false,
     val asset: ReleaseAsset,
-)
+    /**
+     * The release's other APKs, one per architecture, when it publishes more than one.
+     * They share the main asset's package and signer; the catalog guarantees it.
+     */
+    val variants: List<ReleaseAsset> = emptyList(),
+) {
+    /** The main APK and the variants. */
+    val allAssets: List<ReleaseAsset> get() = listOf(asset) + variants
+}
 
 @Serializable
 data class ReleaseAsset(
@@ -189,6 +197,11 @@ data class ReleaseAsset(
     val entry: ArchiveEntry? = null,
     /** The same file on Recompa's other servers, tried when [url] fails (the app's own update). */
     val mirrors: List<String> = emptyList(),
+    /**
+     * The APK's architectures, read from its native libraries. `[]` means it has none and
+     * runs anywhere; null, that the catalog did not say (see `AbiChoice`).
+     */
+    val abis: List<String>? = null,
 )
 
 @Serializable

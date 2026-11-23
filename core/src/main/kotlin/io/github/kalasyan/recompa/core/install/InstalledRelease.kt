@@ -18,9 +18,12 @@ object InstalledRelease {
     fun find(fork: Fork, apkSha256: String?, versionName: String?): Release? {
         val releases = listOfNotNull(fork.release) + fork.history
         if (apkSha256 != null) {
+            // Any of the release's APKs (one per architecture), not only the main one.
             releases.firstOrNull { release ->
-                val expected = release.asset.entry?.sha256 ?: release.asset.sha256
-                expected != null && expected.equals(apkSha256, ignoreCase = true)
+                release.allAssets.any { asset ->
+                    val expected = asset.entry?.sha256 ?: asset.sha256
+                    expected != null && expected.equals(apkSha256, ignoreCase = true)
+                }
             }?.let { return it }
         }
         val version = versionName?.let(::normalize)?.takeIf { it.isNotEmpty() } ?: return null

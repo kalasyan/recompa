@@ -23,6 +23,8 @@ import io.github.kalasyan.recompa.core.install.Sha256
 import io.github.kalasyan.recompa.core.install.ZipEntries
 import io.github.kalasyan.recompa.core.net.DownloadHosts
 import io.github.kalasyan.recompa.core.net.Servers
+import io.github.kalasyan.recompa.core.device.AbiChoice
+import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.data.DownloadStorage
 import io.github.kalasyan.recompa.data.NightlyToken
 import io.github.kalasyan.recompa.BuildConfig
@@ -438,17 +440,23 @@ class InstallManager(
             setPhase(port.id, InstallPhase.NeedsPermission)
             return
         }
-        // A paused download resumes where its bytes are, even if the choice changed meanwhile.
-        val dir = (requests[port.id]?.takeIf { current is InstallPhase.Paused }?.dir) ?: downloadDir(port.id)
-        noSpace(release, dir, port.id)?.let {
+        // The APK for this device: a release may publish one per architecture.
+        val asset = AbiChoice.assetFor(release, AndroidDevice.profile(context).supportedAbis)
+        // A paused download resumes where its bytes are, but only for the same file.
+        val paused = requests[port.id]?.takeIf { current is InstallPhase.Paused }
+        val dir = paused?.dir ?: downloadDir(port.id)
+        val restart = paused != null && paused.asset.name != asset.name
+        if (restart) listOf(apkFile(dir, port.id), zipFile(dir, port.id)).forEach { discard(it) }
+        noSpace(asset, dir, port.id)?.let {
             setPhase(port.id, InstallPhase.Failed(it))
             return
         }
         val held = release.tag != fork.release?.tag
         // Set before the download starts, so callers waiting on the phase see the install begin.
-        setPhase(port.id, InstallPhase.Downloading((current as? InstallPhase.Paused)?.progress))
+        val progress = if (restart) null else (current as? InstallPhase.Paused)?.progress
+        setPhase(port.id, InstallPhase.Downloading(progress))
         labels[port.id] = port.name
-        val request = InstallRequest(port, fork, release, trusted, dir)
+        val request = InstallRequest(port, fork, release, trusted, dir, asset)
         requests[port.id] = request
         lastRequests[port.id] = request
         reinstalls.remove(port.id)
@@ -460,9 +468,9 @@ class InstallManager(
         job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 previous?.join()
-                val entry = release.asset.entry
+                val entry = asset.entry
                 val apk = apkFile(dir, port.id)
-                val downloaded = download(port.id, release.asset, if (entry != null) zipFile(dir, port.id) else apk)
+                val downloaded = download(port.id, asset, if (entry != null) zipFile(dir, port.id) else apk)
                 if (port.id == SELF_ID) countUpdateDownload()
                 // A pause that came as the last bytes arrived wins: the file stays for resume.
                 if (!startVerifying(port.id)) return@launch
@@ -472,7 +480,7 @@ class InstallManager(
                     if (entry != null) {
                         // Some ports only publish a ZIP; the catalog names the APK inside it.
                         apk.delete()
-                        val found = (trusted || sha.equals(release.asset.sha256, ignoreCase = true)) &&
+                        val found = (trusted || sha.equals(asset.sha256, ignoreCase = true)) &&
                             ZipEntries.extract(downloaded, entry.path, apk)
                         downloaded.delete()
                         if (found) entrySha = apk.inputStream().use { Sha256.hex(it) }
@@ -480,7 +488,7 @@ class InstallManager(
                     val info = if (apk.exists()) context.packageManager.archiveInfo(apk.absolutePath) else null
                     Triple(sha, entrySha, info)
                 }
-                val expected = release.asset.sha256
+                val expected = asset.sha256
                 if (!trusted && (expected == null || !expected.equals(sha, ignoreCase = true))) {
                     val result = if (expected == null) ApkCheckResult.HashUnavailable else ApkCheckResult.HashMismatch(expected, sha)
                     fail(port.id, InstallError.Check(result), apk)
@@ -492,7 +500,7 @@ class InstallManager(
                 }
                 val installedInfo = context.packageManager.packageInfoOrNull(info.packageName)
                 val installed = installedInfo?.toInstalledPackage()
-                val check = ApkCheck.check(release.asset, sha, fork, info.packageName, info.signerSha256(), installed, entrySha, trusted)
+                val check = ApkCheck.check(asset, sha, fork, info.packageName, info.signerSha256(), installed, entrySha, trusted)
                 if (check != ApkCheckResult.Ok) {
                     fail(port.id, InstallError.Check(check), apk)
                     return@launch
@@ -509,7 +517,7 @@ class InstallManager(
             } catch (e: IOException) {
                 // Cancelling the request on pause ends the download with an IOException too.
                 if (phaseOf(port.id) !is InstallPhase.Paused) {
-                    val error = if (DownloadHosts.isGitHub(release.asset.url)) InstallError.GitHub else InstallError.Network
+                    val error = if (DownloadHosts.isGitHub(asset.url)) InstallError.GitHub else InstallError.Network
                     setPhase(port.id, InstallPhase.Failed(error))
                 }
             } catch (e: Exception) {
@@ -744,12 +752,12 @@ class InstallManager(
      * installing. When [dir] is on the SD card each storage is checked on its own. Null when it
      * fits or the catalog has no size.
      */
-    private fun noSpace(release: Release, dir: File, portId: String): InstallError.NoSpace? {
-        val download = release.asset.size ?: return null
-        val apk = release.asset.entry?.size ?: download
-        val target = if (release.asset.entry != null) zipFile(dir, portId) else apkFile(dir, portId)
+    private fun noSpace(asset: ReleaseAsset, dir: File, portId: String): InstallError.NoSpace? {
+        val download = asset.size ?: return null
+        val apk = asset.entry?.size ?: download
+        val target = if (asset.entry != null) zipFile(dir, portId) else apkFile(dir, portId)
         val done = target.length().coerceAtMost(download)
-        val extracted = if (release.asset.entry != null) apk else 0L
+        val extracted = if (asset.entry != null) apk else 0L
         val inDir = download - done + extracted
         val internal = storage.freeInternalBytes()
         if (!storage.isOnSd(dir)) {
@@ -782,6 +790,8 @@ class InstallManager(
         val trusted: Boolean = false,
         /** The folder the download goes to, kept so a paused one resumes in the same place. */
         val dir: File,
+        /** The APK chosen for this device: a paused download only resumes for the same file. */
+        val asset: ReleaseAsset = release.asset,
     )
 
     private companion object {

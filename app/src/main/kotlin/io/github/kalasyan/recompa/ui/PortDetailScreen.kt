@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.device.AbiChoice
 import io.github.kalasyan.recompa.core.device.CompatibilityIssue
 import io.github.kalasyan.recompa.data.AndroidDevice
 import io.github.kalasyan.recompa.ui.theme.Accent
@@ -141,6 +142,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    val chosen = pickedFork(port).release?.let { AbiChoice.assetFor(it, deviceAbis()) }
                     PortTitle(
                         port,
                         logoHeight = if (wide) 96.dp else 64.dp,
@@ -156,8 +158,8 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         Pill(typeName(pickedFork(port).type ?: port.type))
                         port.genres.forEach { Pill(genreName(it)) }
                         port.downloads?.takeIf { it > 0 }?.let { Pill(stringResource(R.string.downloads_count, countText(it))) }
-                        pickedFork(port).release?.asset?.size?.let { Pill(sizeText(it)) }
-                        pickedFork(port).release?.asset?.url?.let(DownloadHosts::host)?.let { host ->
+                        chosen?.size?.let { Pill(sizeText(it)) }
+                        chosen?.url?.let(DownloadHosts::host)?.let { host ->
                             Text(
                                 stringResource(R.string.download_from, host),
                                 style = MaterialTheme.typography.bodySmall,
@@ -359,9 +361,10 @@ internal fun ForkRow(fork: Fork, recommended: Boolean) {
             fork.name?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Text("${fork.repo} ↗", style = MaterialTheme.typography.bodyLarge, color = Accent)
             val release = fork.release
+            val asset = release?.let { AbiChoice.assetFor(it, deviceAbis()) }
             Text(
-                if (release == null) stringResource(R.string.no_release)
-                else stringResource(R.string.fork_release, release.tag, release.asset.name),
+                if (release == null || asset == null) stringResource(R.string.no_release)
+                else stringResource(R.string.fork_release, release.tag, asset.name),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
