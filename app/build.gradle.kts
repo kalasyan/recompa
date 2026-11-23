@@ -47,6 +47,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A preview build that installs beside the real app instead of over it.
+            providers.gradleProperty("recompa.preview").orNull?.let {
+                applicationIdSuffix = ".$it"
+                versionNameSuffix = "-$it"
+            }
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
