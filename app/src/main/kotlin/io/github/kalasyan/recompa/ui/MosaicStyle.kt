@@ -56,9 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
-import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.ui.theme.Accent
 import io.github.kalasyan.recompa.ui.theme.Night
 
@@ -342,13 +340,6 @@ internal fun MosaicPortPage(item: PortItem, header: @Composable () -> Unit) {
     val stats = portStats(item)
     val statColors = listOf(Indigo, Slate, Slate, Slate)
     val portrait = isPortrait()
-    // The warning for a version signed with another key is long: beside the numbers it stretched
-    // the actions tile far below them, so with it the actions take the full width, as in portrait.
-    val manager = rememberInstallManager()
-    val revision by manager.revision.collectAsStateWithLifecycle()
-    val fork = if (port.recommendedFork != null) pickedFork(port) else null
-    val status = remember(port, fork, revision) { fork?.let { manager.status(port, it) } }
-    val wideActions = portrait || status is PortStatus.SignatureChanged || status is PortStatus.PackageChanged
     Column(
         Modifier
             .fillMaxSize()
@@ -383,11 +374,12 @@ internal fun MosaicPortPage(item: PortItem, header: @Composable () -> Unit) {
                 PortActions(item)
             }
         }
-        // In portrait (or with the signature warning) the actions take a full-width tile and the
-        // numbers a row of their own.
-        if (wideActions) actions(Modifier.fillMaxWidth())
+        // The actions take a full-width tile and the numbers a row of their own. Beside the
+        // numbers the actions got two sevenths of the width: the version picker broke its names
+        // a few letters per line, the signature warning stretched the tile far below the numbers
+        // and the numbers themselves were cut ("184 ...").
+        actions(Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-            if (!wideActions) actions(Modifier.weight(2f))
             stats.forEachIndexed { index, stat ->
                 Column(
                     Modifier.weight(1f).height(96.dp).background(statColors.getOrElse(index) { Slate }).padding(if (portrait) 8.dp else 12.dp),
