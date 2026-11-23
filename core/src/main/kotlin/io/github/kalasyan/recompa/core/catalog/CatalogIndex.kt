@@ -16,6 +16,15 @@ data class CatalogIndex(
     val platforms: List<Platform> = emptyList(),
     /** Fallback hosts for the catalog, Recompa's files and feedback; see `core/net/Servers`. */
     val servers: Map<String, List<String>> = emptyMap(),
+    /**
+     * Emulator apps, installed like ports: each has the shape of a [Port] (`type` is
+     * [Port.EMULATOR_APP]) plus [Port.systems]. Apps older than the field ignore it.
+     */
+    val emulators: List<Port> = emptyList(),
+    /** GPU driver packages the app only downloads; see [Driver]. */
+    val drivers: List<Driver> = emptyList(),
+    /** The GPU families drivers are made for, with how to recognise the device's. */
+    val gpus: List<Gpu> = emptyList(),
 )
 
 @Serializable
@@ -52,7 +61,16 @@ data class Port(
     val genres: List<String> = emptyList(),
     /** How many times the APKs of all its versions were downloaded from GitHub; null in older catalogs. */
     val downloads: Long? = null,
+    /** Emulators only: the platforms it emulates (ids of [CatalogIndex.platforms]). */
+    val systems: List<String> = emptyList(),
+    /** Emulators only: who makes it. */
+    val developer: String? = null,
+    /** Emulators only: a warning for its page, in Markdown (say, that it needs your own firmware). */
+    @SerialName("notes_md") val notesMd: String? = null,
 ) {
+    /** Whether this is an emulator app of the catalog's emulator section rather than a game port. */
+    val isEmulator: Boolean get() = type == EMULATOR_APP
+
     /**
      * The versions of the game a player can install: each fork (or separate port of the same
      * game) with a published release.
@@ -91,6 +109,11 @@ data class Port(
                 localized
             },
         )
+    }
+
+    companion object {
+        /** The [type] of the catalog's emulators. */
+        const val EMULATOR_APP = "emulator-app"
     }
 
     /** The stars of this port summed from its versions': null when none of them has votes. */
@@ -436,6 +459,8 @@ data class Art(
     val logo: String? = null,
     val screenshots: List<String> = emptyList(),
     @SerialName("igdb_cover") val igdbCover: String? = null,
+    /** Square icon; emulators and drivers only. */
+    val icon: String? = null,
 ) {
     /** Covers to try in order: SteamGridDB's, then IGDB's. */
     val covers: List<String> get() = listOfNotNull(cover, igdbCover)
