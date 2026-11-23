@@ -303,6 +303,12 @@ a.tag:hover { border-color: var(--accent); }
 .repo svg { width: 16px; height: 16px; flex: none; }
 .repo:hover { color: var(--text); }
 .facts { color: var(--muted); font-size: .88rem; margin-top: 6px; }
+.fork-notes { display: inline-block; margin-top: 4px; font-size: .85rem; }
+.fork-warning { border-left: 3px solid #f5c542; background: rgba(245, 197, 66, .1); padding: .55rem .75rem; margin: .6rem 0; border-radius: 6px; overflow-wrap: anywhere; }
+.fork-warning p { margin: 0; }
+.fork-warning p + p { margin-top: .35rem; }
+.fork-warning a { color: var(--accent); }
+.fork-warning-unstable { color: #FFB27D; }
 .fork-reports { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: .85rem; color: var(--muted); }
 .fork-reports .bar { flex: 0 0 120px; }
 .bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--surface-2); gap: 2px; }

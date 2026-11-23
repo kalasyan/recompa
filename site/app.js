@@ -682,6 +682,20 @@ function knownIssuesBox(p, f) {
     el("ul", {}, (f.known_issues || []).map((issue) => el("li", { text: knownIssueText(p, f, issue) }))));
 }
 
+function forkWarning(f) {
+  if (!f.signature || !f.former_lines?.length) return null;
+  const since = f.signature.since_tag || f.release?.tag || "";
+  const until = f.former_lines[0].until_tag || f.former_lines[0].release?.tag || "";
+  const text = t((f.signature.kind || "").includes("package") ? "port.package" : "port.signature", { since, until });
+  const notes = f.signature.notes_url
+    ? el("a", { href: f.signature.notes_url, rel: "noopener", text: t("port.signature.notes", { since }) })
+    : null;
+  return el("div", { class: "fork-warning" },
+    el("p", { text }),
+    notes ? el("p", { class: "fork-warning-link" }, notes) : null,
+    f.signature.unstable ? el("p", { class: "fork-warning-unstable", text: t("port.signature.unstable") }) : null);
+}
+
 function forkCard(p, f) {
   const owner = f.repo.split("/")[0];
   const s = reportTotals(f.reports);
@@ -710,6 +724,8 @@ function forkCard(p, f) {
       el("div", { class: "fork-title" }, el("strong", { text: f.name || p.name }), ...badges),
       el("a", { class: "repo", href: `https://github.com/${f.repo}`, rel: "noopener" }, svg(ICON.github), f.repo),
       el("p", { class: "facts", text: facts.join(" · ") }),
+      rel?.notes_url ? el("a", { class: "fork-notes", href: rel.notes_url, rel: "noopener", text: t("port.signature.notes", { since: rel.tag }) }) : null,
+      forkWarning(f),
       f.rating && f.rating.n >= 3 ? el("p", { class: "fork-stars", text: `★ ${starAvg(f.rating)} (${f.rating.n})` }) : null,
       f.known_issues?.length ? knownIssuesBox(p, f) : null,
       s.total ? el("div", { class: "fork-reports" }, reportBar(s), el("span", { text: s.total === 1 ? t("port.reports.summary1") : t("port.reports.summary", { n: s.total }) })) : null));
