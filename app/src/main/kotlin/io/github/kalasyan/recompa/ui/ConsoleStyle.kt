@@ -64,7 +64,7 @@ import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.ui.theme.Night
 
-private val TileShape = RoundedCornerShape(16.dp)
+internal val TileShape = RoundedCornerShape(16.dp)
 
 /**
  * Console: the selected game's art fills the whole screen behind a single row of square tiles
@@ -202,7 +202,7 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
  * the platforms of the current list, with how many games each has; "All games" opens the grid.
  */
 @Composable
-private fun ConsolePlatformBar(ui: LibraryUi, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ConsolePlatformBar(ui: LibraryUi, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
     val options = listOf<String?>(null) + ui.platforms.map { it.first }
     val index = options.indexOf(ui.platform).coerceAtLeast(0)
     val step: (Int) -> Unit = { ui.onPlatform(options[(index + it).mod(options.size)]) }
@@ -234,7 +234,7 @@ private fun ConsolePlatformBar(ui: LibraryUi, onShowAll: () -> Unit, modifier: M
 
 /** Every game of the current section and platform in a grid of square tiles. */
 @Composable
-private fun ConsoleGrid(ui: LibraryUi, portrait: Boolean, onClose: () -> Unit) {
+internal fun ConsoleGrid(ui: LibraryUi, portrait: Boolean, onClose: () -> Unit) {
     val gridState = rememberLazyGridState()
     LaunchedEffect(Unit) {
         gridState.scrollToItem(ui.selectedIndex.coerceAtLeast(0))
@@ -282,7 +282,7 @@ private fun ConsoleGrid(ui: LibraryUi, portrait: Boolean, onClose: () -> Unit) {
 
 /** A grid tile: square cover with the game's name under it. */
 @Composable
-private fun ConsoleGridTile(
+internal fun ConsoleGridTile(
     item: PortItem,
     badge: Pair<String, Color>?,
     onClick: () -> Unit,
@@ -323,7 +323,7 @@ private fun ConsoleGridTile(
 
 /** A round icon button, for the platform arrows and closing the grid. */
 @Composable
-private fun ConsoleRound(symbol: String, onClick: () -> Unit) {
+internal fun ConsoleRound(symbol: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Box(
@@ -340,7 +340,7 @@ private fun ConsoleRound(symbol: String, onClick: () -> Unit) {
 
 /** A second, quieter button beside the big white one. */
 @Composable
-private fun ConsoleGhost(label: String, onClick: () -> Unit) {
+internal fun ConsoleGhost(label: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Text(
@@ -357,7 +357,7 @@ private fun ConsoleGhost(label: String, onClick: () -> Unit) {
 
 /** The selected game's wide art over the whole screen, darker where the text goes. */
 @Composable
-private fun ConsoleBackdrop(port: Port?, dim: Float = 0f) {
+internal fun ConsoleBackdrop(port: Port?, dim: Float = 0f) {
     Crossfade(targetState = port, animationSpec = tween(500), label = "consoleBackdrop") { shown ->
         Box(Modifier.fillMaxSize()) {
             if (shown != null) {
@@ -377,7 +377,7 @@ private fun ConsoleBackdrop(port: Port?, dim: Float = 0f) {
 
 /** A section of the top menu: a plain word, bright and bold when it is the current one. */
 @Composable
-private fun ConsoleSection(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ConsoleSection(label: String, selected: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Text(
@@ -400,7 +400,7 @@ private fun ConsoleSection(label: String, selected: Boolean, onClick: () -> Unit
 
 /** A square game tile: its cover cropped to a square; bigger, ringed and named when focused. */
 @Composable
-private fun ConsoleTile(
+internal fun ConsoleTile(
     item: PortItem,
     badge: Pair<String, Color>?,
     big: androidx.compose.ui.unit.Dp,
@@ -446,7 +446,7 @@ private fun ConsoleTile(
 
 /** The one big white button under the focused game. */
 @Composable
-private fun ConsolePill(label: String, onClick: () -> Unit) {
+internal fun ConsolePill(label: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Text(

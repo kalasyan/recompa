@@ -172,7 +172,7 @@ fun NoticeDialog(notice: Notice, onClose: () -> Unit, onOpenLink: () -> Unit) {
                 AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, content)
                 AppStyle.MOSAIC -> MosaicSettings(skin, onClose, title, scroll, content)
                 AppStyle.SHOWCASE -> ShowcaseSettings(skin, onClose, title, scroll, content)
-                AppStyle.CONSOLE -> ClassicSettings(skin, onClose, title, scroll, content)
+                AppStyle.PANORAMA, AppStyle.GALLERY, AppStyle.SIMPLE -> ClassicSettings(skin, onClose, title, scroll, content)
             }
         }
     }

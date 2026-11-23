@@ -23,8 +23,14 @@ enum class AppStyle(val id: String) {
     /** Game boxes on a lit shelf, turned in 3D, the selected one in front. */
     SHOWCASE("showcase"),
 
-    /** A console-style home: the game's art fills the screen behind one row of square tiles. */
-    CONSOLE("console");
+    /** The game's art fills the screen behind one row of square tiles. */
+    PANORAMA("panorama"),
+
+    /** The selected game's art on top and rows of wide tiles below, one row per platform. */
+    GALLERY("gallery"),
+
+    /** A plain dark screen with one big row of square tiles and round buttons under it. */
+    SIMPLE("simple");
 
     companion object {
         fun fromId(id: String?): AppStyle = entries.firstOrNull { it.id == id } ?: CLASSIC

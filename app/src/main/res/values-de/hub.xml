@@ -50,9 +50,13 @@
     <string name="driver_error_storage">Sie konnte nicht in Download/Recompa/drivers gespeichert werden. Prüfe den freien Speicher.</string>
     <string name="driver_error_permission">Auf dieser Android-Version braucht Recompa die Berechtigung, in Download zu speichern.</string>
     <string name="type_emulator_app">Emulator</string>
-    <string name="style_console">Konsole</string>
-    <string name="style_console_help">Spielbilder über den ganzen Bildschirm hinter einer Reihe quadratischer Kacheln, wie der Startbildschirm einer Konsole.</string>
     <string name="console_see_game">Spiel ansehen</string>
     <string name="console_all_games">Alle Spiele (%1$d)</string>
     <string name="console_back_to_row">Zurück zur Reihe</string>
+    <string name="style_panorama">Panorama</string>
+    <string name="style_panorama_help">Spielbilder über den ganzen Bildschirm hinter einer Reihe quadratischer Kacheln.</string>
+    <string name="style_gallery">Galerie</string>
+    <string name="style_gallery_help">Das gewählte Spiel oben und darunter Reihen breiter Kacheln, eine pro Plattform.</string>
+    <string name="style_simple">Schlicht</string>
+    <string name="style_simple_help">Schlichter dunkler Hintergrund, eine große Reihe quadratischer Kacheln und runde Knöpfe darunter.</string>
 </resources>

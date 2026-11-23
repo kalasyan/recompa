@@ -104,7 +104,9 @@ internal fun hubSkin(): HubSkin {
         AppStyle.LIST -> HubSkin(RoundedCornerShape(corner), TextStyle(fontFamily = Rajdhani, fontWeight = FontWeight.Bold, fontSize = 30.sp, letterSpacing = 3.sp), true, false, Accent)
         AppStyle.ARCADE -> HubSkin(RectangleShape, TextStyle(fontFamily = PressStart, fontSize = 16.sp, lineHeight = 24.sp, color = ArcadeYellow), true, false, ArcadeCyan)
         AppStyle.MOSAIC -> HubSkin(RectangleShape, TextStyle(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 34.sp), false, true, Color.White)
-        AppStyle.CONSOLE -> HubSkin(RoundedCornerShape(18.dp), type.headlineMedium.copy(fontWeight = FontWeight.Bold), false, false, Color.White)
+        AppStyle.PANORAMA -> HubSkin(RoundedCornerShape(18.dp), type.headlineMedium.copy(fontWeight = FontWeight.Bold), false, false, Color.White)
+        AppStyle.GALLERY -> HubSkin(RoundedCornerShape(6.dp), type.headlineMedium.copy(fontWeight = FontWeight.SemiBold), false, false, Accent)
+        AppStyle.SIMPLE -> HubSkin(RoundedCornerShape(12.dp), type.headlineMedium.copy(fontWeight = FontWeight.Bold), false, false, Accent)
         AppStyle.SHOWCASE -> HubSkin(RoundedCornerShape(corner + 4.dp), TextStyle(fontFamily = Playfair, fontWeight = FontWeight.Bold, fontSize = 32.sp), false, false, Accent)
     }
 }
@@ -135,7 +137,7 @@ internal fun HubBrand() {
             color = Accent,
         )
         AppStyle.SHOWCASE -> Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontFamily = Playfair))
-        AppStyle.CONSOLE -> Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Color.White)
+        AppStyle.PANORAMA, AppStyle.GALLERY, AppStyle.SIMPLE -> Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = Color.White)
     }
 }
 

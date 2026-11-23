@@ -314,7 +314,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             AppStyle.ARCADE -> ArcadeSettings(skin, focusedHelp, rows = rows)
             AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, rows = rows)
             AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, rows = rows)
-            AppStyle.CONSOLE -> ClassicSettings(skin, onDismiss, rows = rows)
+            AppStyle.PANORAMA, AppStyle.GALLERY, AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, rows = rows)
         }
         if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
         if (editingToken) {
@@ -394,7 +394,7 @@ internal fun skinFor(style: AppStyle): SettingsSkin {
     val accent = Accent
     val night = Night
     return when (style) {
-        AppStyle.CLASSIC, AppStyle.CONSOLE -> SettingsSkin(
+        AppStyle.CLASSIC, AppStyle.PANORAMA, AppStyle.GALLERY, AppStyle.SIMPLE -> SettingsSkin(
             shape = RoundedCornerShape(14.dp),
             title = type.headlineSmall.copy(color = accent),
             label = type.titleSmall, help = type.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
@@ -942,7 +942,9 @@ private val AppStyle.label: Int
         AppStyle.ARCADE -> R.string.style_arcade
         AppStyle.MOSAIC -> R.string.style_mosaic
         AppStyle.SHOWCASE -> R.string.style_showcase
-        AppStyle.CONSOLE -> R.string.style_console
+        AppStyle.PANORAMA -> R.string.style_panorama
+        AppStyle.GALLERY -> R.string.style_gallery
+        AppStyle.SIMPLE -> R.string.style_simple
     }
 
 private val AppStyle.help: Int
@@ -953,7 +955,9 @@ private val AppStyle.help: Int
         AppStyle.ARCADE -> R.string.style_arcade_help
         AppStyle.MOSAIC -> R.string.style_mosaic_help
         AppStyle.SHOWCASE -> R.string.style_showcase_help
-        AppStyle.CONSOLE -> R.string.style_console_help
+        AppStyle.PANORAMA -> R.string.style_panorama_help
+        AppStyle.GALLERY -> R.string.style_gallery_help
+        AppStyle.SIMPLE -> R.string.style_simple_help
     }
 
 private tailrec fun Context.findActivity(): Activity = when (this) {
