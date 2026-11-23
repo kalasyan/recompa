@@ -272,9 +272,9 @@
     <string name="sort_game">By game</string>
     <string name="sort_added">Recently added</string>
     <string name="sort_updated">Recently updated</string>
-    <string name="sort_rating">Best rated</string>
+    <string name="sort_rating">Works best</string>
 
-    <string name="sort_stars">Most stars</string>
+    <string name="sort_stars">Top rated</string>
     <string name="settings_sort_help">How the library is sorted. Compatible ports always come first. Select on the gamepad changes it too.</string>
     <string name="genre_title">Genre</string>
     <string name="genre_all">All genres</string>
@@ -310,4 +310,54 @@
     <string name="error_download_github">This port downloads from GitHub, where its author publishes it. GitHub is not answering right now; try again later.</string>
     <string name="settings_version_stats">Send anonymous version statistics</string>
     <string name="settings_version_stats_help">Only the app version, the build channel and the country Cloudflare sees, once every few days. No identifier and no address.</string>
+    <string name="section_rating">Rating</string>
+    <string name="rating_all_versions">%1$s on average across all versions (%2$d)</string>
+    <string name="rating_yours">Your rating</string>
+    <string name="rating_remove">Remove my rating</string>
+    <string name="rating_pending">Will be sent when you’re online</string>
+    <string name="rating_install_first">Install this version to rate it</string>
+    <string name="known_issues">Known issues</string>
+    <string name="bug_report">Report a bug</string>
+    <string name="bug_help">Only the Recompa team sees it. No account needed.</string>
+    <string name="bug_title">Report a bug in %s</string>
+    <string name="bug_cat_crash_start">Won’t start or closes on launch</string>
+    <string name="bug_cat_crash_play">Closes while playing</string>
+    <string name="bug_cat_graphics">Graphics</string>
+    <string name="bug_cat_audio">Sound</string>
+    <string name="bug_cat_controls">Controller or controls</string>
+    <string name="bug_cat_performance">Performance</string>
+    <string name="bug_cat_second_screen">Second screen</string>
+    <string name="bug_cat_files">Game files</string>
+    <string name="bug_cat_install">Download or install from Recompa</string>
+    <string name="bug_cat_other">Other</string>
+    <string name="bug_install_hint">This is a Recompa problem, not the port’s: thanks for telling us.</string>
+    <string name="bug_description">What happened?</string>
+    <string name="bug_description_hint">What happens and when? For example: it closes when entering level 2</string>
+    <string name="bug_include_device">Include device data</string>
+    <string name="bug_sent">Thanks. We’ll look into it.</string>
+    <string name="bug_open_issue">Open an issue in the port’s repository</string>
+    <string name="bug_issue_extra">Also sent to Recompa.</string>
+    <string name="bug_err_short">Describe the problem with a bit more detail</string>
+    <string name="bug_err_links">Remove some links</string>
+    <string name="bug_err_failed">Couldn’t send it. Your text is still here; try again</string>
+    <string name="settings_privacy_ratings">Ratings and bugs: Recompa keeps your stars with a random code for each version, only so you can change them. Bug reports go with the device data you see before sending. Your IP and any identifier are not kept.</string>
+    <string name="settings_forget_ratings">Forget my ratings on this phone</string>
+    <string name="settings_forget_ratings_confirm">This deletes the codes that let you change your ratings on this phone. Ratings already sent stay, but you won’t be able to change or remove them. Continue?</string>
+    <string name="settings_forget_ratings_done">Ratings forgotten on this phone.</string>
+    <plurals name="stat_ratings">
+        <item quantity="one">%d rating</item>
+        <item quantity="other">%d ratings</item>
+    </plurals>
+    <plurals name="rating_this_version">
+        <item quantity="one">%d rating for this version</item>
+        <item quantity="other">%d ratings for this version</item>
+    </plurals>
+    <plurals name="rating_star_cd">
+        <item quantity="one">%d out of 5 stars</item>
+        <item quantity="other">%d out of 5 stars</item>
+    </plurals>
+    <plurals name="reports_more">
+        <item quantity="one">Show more (%d)</item>
+        <item quantity="other">Show more (%d)</item>
+    </plurals>
 </resources>

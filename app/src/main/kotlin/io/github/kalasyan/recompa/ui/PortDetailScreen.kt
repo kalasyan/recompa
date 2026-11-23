@@ -154,6 +154,9 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (pickedFork(port).rating ?: port.rating)?.takeIf { it.n >= 1 }?.let {
+                            Pill(if (it.shown) "★ " + starText(it.avg) else "★ –", color = Accent, textColor = Night)
+                        }
                         Pill(platformName(port.originalPlatform))
                         Pill(typeName(pickedFork(port).type ?: port.type))
                         port.genres.forEach { Pill(genreName(it)) }

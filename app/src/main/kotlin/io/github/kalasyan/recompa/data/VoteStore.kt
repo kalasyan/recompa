@@ -65,6 +65,12 @@ class VoteStore internal constructor(private val storage: VoteStorage) {
     /** The votes the endpoint hasn't taken yet, to retry (at most a few per catalog load). */
     fun pending(): List<Pair<String, Vote>> = _votes.value.filterValues { it.pending }.toList()
 
+    /** Forgets the tokens and votes of this phone (sent votes stay, but can't be changed any more). */
+    fun forgetAll() {
+        storage.read().keys.forEach { storage.write(it, null) }
+        _votes.value = emptyMap()
+    }
+
     private fun write(key: String, vote: Vote?) {
         storage.write(key, vote?.let { "${it.token}|${it.stars}|${it.pending}" })
         _votes.value = read()

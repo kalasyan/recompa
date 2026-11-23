@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -62,6 +63,7 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         )
         // The picked version's releases and reports (see PortActions).
         if (fork.release != null) add(PortTab(stringResource(R.string.section_versions)) { VersionsSection(item, fork) })
+        add(PortTab(stringResource(R.string.section_rating)) { RatingSection(item, fork) })
         add(PortTab(stringResource(R.string.section_reports)) { ReportsSection(port, fork) })
         add(
             PortTab(stringResource(R.string.section_forks)) {
@@ -86,6 +88,12 @@ internal fun portStats(item: PortItem): List<PortStat> {
     val reports = port.reportSummary()
     val release = fork.release
     return buildList {
+        // The stars go first: they tell at a glance how the version is liked.
+        val rating = fork.rating ?: port.rating
+        if (rating != null && rating.n >= 1) {
+            val value = if (rating.shown) "★ " + starText(rating.avg) else "★ –"
+            add(PortStat(value, pluralStringResource(R.plurals.stat_ratings, rating.n, rating.n)))
+        }
         if (reports.total > 0) {
             add(PortStat("${reports.workingPercent}%", stringResource(R.string.stat_working)))
             add(PortStat(reports.total.toString(), stringResource(R.string.stat_reports)))

@@ -272,9 +272,9 @@
     <string name="sort_game">Por juego</string>
     <string name="sort_added">Añadidos recientemente</string>
     <string name="sort_updated">Actualizados recientemente</string>
-    <string name="sort_rating">Mejor valorados</string>
+    <string name="sort_rating">Funciona mejor</string>
 
-    <string name="sort_stars">Más estrellas</string>
+    <string name="sort_stars">Mejor valorados</string>
     <string name="settings_sort_help">Cómo se ordena la biblioteca. Los ports compatibles siempre van primero. El botón Select del mando también lo cambia.</string>
     <string name="genre_title">Género</string>
     <string name="genre_all">Todos los géneros</string>
@@ -310,4 +310,58 @@
     <string name="error_download_github">Este port se descarga de GitHub, donde lo publica su autor. GitHub no responde ahora mismo; inténtalo más tarde.</string>
     <string name="settings_version_stats">Enviar estadísticas anónimas de versión</string>
     <string name="settings_version_stats_help">Solo la versión de la app, el canal y el país que ve Cloudflare, cada pocos días. Sin identificador ni dirección.</string>
+    <string name="section_rating">Valoración</string>
+    <string name="rating_all_versions">%1$s de media entre todas las versiones (%2$d)</string>
+    <string name="rating_yours">Tu valoración</string>
+    <string name="rating_remove">Quitar mi valoración</string>
+    <string name="rating_pending">Se enviará cuando haya conexión</string>
+    <string name="rating_install_first">Instala esta versión para valorarla</string>
+    <string name="known_issues">Problemas conocidos</string>
+    <string name="bug_report">Reportar un error</string>
+    <string name="bug_help">Solo lo ve el equipo de Recompa. No hace falta cuenta.</string>
+    <string name="bug_title">Reportar un error en %s</string>
+    <string name="bug_cat_crash_start">No arranca o se cierra al abrir</string>
+    <string name="bug_cat_crash_play">Se cierra mientras juego</string>
+    <string name="bug_cat_graphics">Gráficos</string>
+    <string name="bug_cat_audio">Sonido</string>
+    <string name="bug_cat_controls">Mando o controles</string>
+    <string name="bug_cat_performance">Rendimiento</string>
+    <string name="bug_cat_second_screen">Segunda pantalla</string>
+    <string name="bug_cat_files">Archivos del juego</string>
+    <string name="bug_cat_install">Descarga o instalación desde Recompa</string>
+    <string name="bug_cat_other">Otro</string>
+    <string name="bug_install_hint">Esto es un fallo de Recompa, no del port: gracias por avisarnos.</string>
+    <string name="bug_description">¿Qué ha pasado?</string>
+    <string name="bug_description_hint">¿Qué pasa y cuándo? Por ejemplo: se cierra al entrar en el nivel 2</string>
+    <string name="bug_include_device">Incluir datos del dispositivo</string>
+    <string name="bug_sent">Gracias. Lo revisaremos.</string>
+    <string name="bug_open_issue">Abrir un issue en el repositorio del port</string>
+    <string name="bug_issue_extra">Enviado también a Recompa.</string>
+    <string name="bug_err_short">Describe el fallo con un poco más de detalle</string>
+    <string name="bug_err_links">Quita algún enlace</string>
+    <string name="bug_err_failed">No se pudo enviar. Tu texto sigue aquí; prueba otra vez</string>
+    <string name="settings_privacy_ratings">Valoraciones y errores: Recompa guarda tus estrellas con un código aleatorio distinto para cada versión, solo para que puedas cambiarlas. Los errores se envían con los datos del dispositivo que ves antes de enviarlos. No se guarda tu IP ni ningún identificador.</string>
+    <string name="settings_forget_ratings">Olvidar mis valoraciones en este móvil</string>
+    <string name="settings_forget_ratings_confirm">Esto borra el código con el que puedes cambiar tus valoraciones en este móvil. Las valoraciones ya enviadas se quedan, pero no podrás cambiarlas ni quitarlas. ¿Seguir?</string>
+    <string name="settings_forget_ratings_done">Valoraciones olvidadas en este móvil.</string>
+    <plurals name="stat_ratings">
+        <item quantity="one">%d valoración</item>
+        <item quantity="other">%d valoraciones</item>
+        <item quantity="many">%d valoraciones</item>
+    </plurals>
+    <plurals name="rating_this_version">
+        <item quantity="one">%d valoración de esta versión</item>
+        <item quantity="other">%d valoraciones de esta versión</item>
+        <item quantity="many">%d valoraciones de esta versión</item>
+    </plurals>
+    <plurals name="rating_star_cd">
+        <item quantity="one">%d estrella de 5</item>
+        <item quantity="other">%d estrellas de 5</item>
+        <item quantity="many">%d estrellas de 5</item>
+    </plurals>
+    <plurals name="reports_more">
+        <item quantity="one">Ver más (%d)</item>
+        <item quantity="other">Ver más (%d)</item>
+        <item quantity="many">Ver más (%d)</item>
+    </plurals>
 </resources>

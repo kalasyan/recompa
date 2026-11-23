@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -118,6 +119,8 @@ fun ReportsSection(port: Port, fork: Fork) {
     val reports = rows.sortedByDescending { it.device.equals(device, ignoreCase = true) }
     val feedbackUrls = LocalFeedbackUrls.current
     var reporting by rememberSaveable { mutableStateOf(false) }
+    // Ten rows at a time: a port with years of reports shouldn't push the button out of reach.
+    var shown by rememberSaveable(port.id, fork.repo) { mutableStateOf(10) }
     // The same view model as the catalog's, which keeps the reports the endpoint counts now.
     val catalog: CatalogViewModel = viewModel()
     LaunchedEffect(port.id) { catalog.refreshReports() }
@@ -144,7 +147,7 @@ fun ReportsSection(port: Port, fork: Fork) {
     if (reports.isEmpty()) {
         Text(stringResource(R.string.reports_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    reports.forEach { report ->
+    reports.take(shown).forEach { report ->
         val mine = report.device.equals(device, ignoreCase = true)
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -173,6 +176,13 @@ fun ReportsSection(port: Port, fork: Fork) {
                 }
             }
         }
+    }
+    val remaining = reports.size - shown
+    if (remaining > 0) {
+        OutlinedButton(
+            onClick = { shown += 10 },
+            modifier = Modifier.padding(top = 8.dp).focusRing(),
+        ) { Text(pluralStringResource(R.plurals.reports_more, remaining, remaining)) }
     }
     OutlinedButton(
         onClick = {

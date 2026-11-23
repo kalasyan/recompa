@@ -36,6 +36,14 @@ data class PortItem(val port: Port, val issues: List<CompatibilityIssue>) {
     val compatible: Boolean get() = issues.isEmpty()
 }
 
+/** A bug report being written, kept in memory so closing the dialog (or rotating) doesn't lose it. */
+data class BugDraft(
+    val category: String? = null,
+    val description: String = "",
+    val version: String = "",
+    val includeDevice: Boolean = true,
+)
+
 sealed interface CatalogState {
     data object Loading : CatalogState
     data class Ready(
@@ -68,6 +76,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
 
     /** Reports from the feedback endpoint, newer than the catalog's; null until they arrive. */
     private var live: LiveReports? = null
+    private val bugDrafts = MutableStateFlow<Map<String, BugDraft>>(emptyMap())
     /** Whether [live] came from the endpoint (all ports) or only holds reports sent from here. */
     private var liveComplete = false
     private var liveAt = 0L
@@ -206,6 +215,17 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             }
             loaded?.let { _state.value = ready(it) }
         }
+    }
+
+    /** The bug report being written for [portId], if any. */
+    fun bugDraft(portId: String): BugDraft? = bugDrafts.value[portId]
+
+    fun saveBugDraft(portId: String, draft: BugDraft) {
+        bugDrafts.value = bugDrafts.value + (portId to draft)
+    }
+
+    fun clearBugDraft(portId: String) {
+        bugDrafts.value = bugDrafts.value - portId
     }
 
     /** Sends up to [PENDING_PER_LOAD] votes left pending by an offline moment, one at a time. */

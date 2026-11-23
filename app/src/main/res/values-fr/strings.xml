@@ -267,9 +267,9 @@
     <string name="sort_game">Par jeu</string>
     <string name="sort_added">Ajoutés récemment</string>
     <string name="sort_updated">Mis à jour récemment</string>
-    <string name="sort_rating">Mieux notés</string>
+    <string name="sort_rating">Fonctionne le mieux</string>
 
-    <string name="sort_stars">Plus d’étoiles</string>
+    <string name="sort_stars">Mieux notés</string>
     <string name="settings_sort_help">Ordre de la bibliothèque. Les ports compatibles passent toujours en premier. Le bouton Select de la manette le change aussi.</string>
     <string name="genre_title">Genre</string>
     <string name="genre_all">Tous les genres</string>
@@ -309,4 +309,58 @@
     <string name="error_download_github">Ce port se télécharge depuis GitHub, où son auteur le publie. GitHub ne répond pas pour le moment ; réessaie plus tard.</string>
     <string name="settings_version_stats">Envoyer des statistiques de version anonymes</string>
     <string name="settings_version_stats_help">Uniquement la version de l’application, le canal et le pays vu par Cloudflare, tous les quelques jours. Sans identifiant ni adresse.</string>
+    <string name="section_rating">Note</string>
+    <string name="rating_all_versions">%1$s en moyenne sur toutes les versions (%2$d)</string>
+    <string name="rating_yours">Votre note</string>
+    <string name="rating_remove">Retirer ma note</string>
+    <string name="rating_pending">Sera envoyé dès que vous serez en ligne</string>
+    <string name="rating_install_first">Installez cette version pour la noter</string>
+    <string name="known_issues">Problèmes connus</string>
+    <string name="bug_report">Signaler un bug</string>
+    <string name="bug_help">Seule l’équipe Recompa le voit. Aucun compte requis.</string>
+    <string name="bug_title">Signaler un bug dans %s</string>
+    <string name="bug_cat_crash_start">Ne démarre pas ou se ferme au lancement</string>
+    <string name="bug_cat_crash_play">Se ferme pendant le jeu</string>
+    <string name="bug_cat_graphics">Graphismes</string>
+    <string name="bug_cat_audio">Son</string>
+    <string name="bug_cat_controls">Manette ou commandes</string>
+    <string name="bug_cat_performance">Performances</string>
+    <string name="bug_cat_second_screen">Second écran</string>
+    <string name="bug_cat_files">Fichiers du jeu</string>
+    <string name="bug_cat_install">Téléchargement ou installation depuis Recompa</string>
+    <string name="bug_cat_other">Autre</string>
+    <string name="bug_install_hint">C’est un problème de Recompa, pas du port : merci de nous l’avoir signalé.</string>
+    <string name="bug_description">Que s’est-il passé ?</string>
+    <string name="bug_description_hint">Que se passe-t-il et quand ? Par exemple : ça se ferme en entrant au niveau 2</string>
+    <string name="bug_include_device">Inclure les données de l’appareil</string>
+    <string name="bug_sent">Merci. Nous allons regarder.</string>
+    <string name="bug_open_issue">Ouvrir un ticket dans le dépôt du port</string>
+    <string name="bug_issue_extra">Également envoyé à Recompa.</string>
+    <string name="bug_err_short">Décrivez le problème un peu plus précisément</string>
+    <string name="bug_err_links">Retirez quelques liens</string>
+    <string name="bug_err_failed">L’envoi a échoué. Votre texte est toujours là ; réessayez</string>
+    <string name="settings_privacy_ratings">Notes et bugs : Recompa garde vos étoiles avec un code aléatoire différent pour chaque version, uniquement pour que vous puissiez les modifier. Les rapports de bug partent avec les données de l’appareil que vous voyez avant l’envoi. Votre IP et aucun identifiant ne sont conservés.</string>
+    <string name="settings_forget_ratings">Oublier mes notes sur cet appareil</string>
+    <string name="settings_forget_ratings_confirm">Cela supprime les codes qui vous permettent de modifier vos notes sur cet appareil. Les notes déjà envoyées restent, mais vous ne pourrez plus les modifier ni les retirer. Continuer ?</string>
+    <string name="settings_forget_ratings_done">Notes oubliées sur cet appareil.</string>
+    <plurals name="stat_ratings">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+        <item quantity="many">%d notes</item>
+    </plurals>
+    <plurals name="rating_this_version">
+        <item quantity="one">%d note pour cette version</item>
+        <item quantity="other">%d notes pour cette version</item>
+        <item quantity="many">%d notes pour cette version</item>
+    </plurals>
+    <plurals name="rating_star_cd">
+        <item quantity="one">%d étoile sur 5</item>
+        <item quantity="other">%d étoiles sur 5</item>
+        <item quantity="many">%d étoiles sur 5</item>
+    </plurals>
+    <plurals name="reports_more">
+        <item quantity="one">Afficher plus (%d)</item>
+        <item quantity="other">Afficher plus (%d)</item>
+        <item quantity="many">Afficher plus (%d)</item>
+    </plurals>
 </resources>

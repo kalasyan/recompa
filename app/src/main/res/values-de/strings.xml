@@ -267,9 +267,9 @@
     <string name="sort_game">Nach Spiel</string>
     <string name="sort_added">Zuletzt hinzugefügt</string>
     <string name="sort_updated">Zuletzt aktualisiert</string>
-    <string name="sort_rating">Beste Bewertung</string>
+    <string name="sort_rating">Läuft am besten</string>
 
-    <string name="sort_stars">Meiste Sterne</string>
+    <string name="sort_stars">Am besten bewertet</string>
     <string name="settings_sort_help">Wie die Bibliothek sortiert wird. Kompatible Ports stehen immer oben. Die Select-Taste des Controllers ändert sie auch.</string>
     <string name="genre_title">Genre</string>
     <string name="genre_all">Alle Genres</string>
@@ -309,4 +309,54 @@
     <string name="error_download_github">Dieser Port wird von GitHub heruntergeladen, wo sein Autor ihn veröffentlicht. GitHub antwortet gerade nicht; versuche es später noch einmal.</string>
     <string name="settings_version_stats">Anonyme Versionsstatistiken senden</string>
     <string name="settings_version_stats_help">Nur die App-Version, der Kanal und das Land, das Cloudflare sieht, alle paar Tage. Keine Kennung und keine Adresse.</string>
+    <string name="section_rating">Bewertung</string>
+    <string name="rating_all_versions">Durchschnittlich %1$s über alle Versionen (%2$d)</string>
+    <string name="rating_yours">Deine Bewertung</string>
+    <string name="rating_remove">Meine Bewertung entfernen</string>
+    <string name="rating_pending">Wird gesendet, sobald du online bist</string>
+    <string name="rating_install_first">Installiere diese Version, um sie zu bewerten</string>
+    <string name="known_issues">Bekannte Probleme</string>
+    <string name="bug_report">Einen Fehler melden</string>
+    <string name="bug_help">Nur das Recompa-Team sieht das. Kein Konto nötig.</string>
+    <string name="bug_title">Fehler melden in %s</string>
+    <string name="bug_cat_crash_start">Startet nicht oder schließt beim Öffnen</string>
+    <string name="bug_cat_crash_play">Schließt während des Spiels</string>
+    <string name="bug_cat_graphics">Grafik</string>
+    <string name="bug_cat_audio">Ton</string>
+    <string name="bug_cat_controls">Controller oder Steuerung</string>
+    <string name="bug_cat_performance">Leistung</string>
+    <string name="bug_cat_second_screen">Zweiter Bildschirm</string>
+    <string name="bug_cat_files">Spieldateien</string>
+    <string name="bug_cat_install">Download oder Installation über Recompa</string>
+    <string name="bug_cat_other">Sonstiges</string>
+    <string name="bug_install_hint">Das ist ein Recompa-Fehler, nicht des Ports: danke fürs Melden.</string>
+    <string name="bug_description">Was ist passiert?</string>
+    <string name="bug_description_hint">Was passiert und wann? Zum Beispiel: Es schließt sich beim Betreten von Level 2</string>
+    <string name="bug_include_device">Gerätedaten mitsenden</string>
+    <string name="bug_sent">Danke. Wir schauen es uns an.</string>
+    <string name="bug_open_issue">Ein Issue im Repository des Ports öffnen</string>
+    <string name="bug_issue_extra">Auch an Recompa gesendet.</string>
+    <string name="bug_err_short">Beschreibe den Fehler etwas genauer</string>
+    <string name="bug_err_links">Entferne einige Links</string>
+    <string name="bug_err_failed">Senden fehlgeschlagen. Dein Text bleibt hier; versuch es noch einmal</string>
+    <string name="settings_privacy_ratings">Bewertungen und Fehler: Recompa speichert deine Sterne mit einem zufälligen Code pro Version, nur damit du sie ändern kannst. Fehlerberichte gehen mit den Gerätedaten, die du vor dem Senden siehst. Weder deine IP noch eine Kennung werden gespeichert.</string>
+    <string name="settings_forget_ratings">Meine Bewertungen auf diesem Gerät vergessen</string>
+    <string name="settings_forget_ratings_confirm">Dabei werden die Codes gelöscht, mit denen du deine Bewertungen auf diesem Gerät ändern kannst. Bereits gesendete Bewertungen bleiben, lassen sich aber nicht mehr ändern oder entfernen. Fortfahren?</string>
+    <string name="settings_forget_ratings_done">Bewertungen auf diesem Gerät vergessen.</string>
+    <plurals name="stat_ratings">
+        <item quantity="one">%d Bewertung</item>
+        <item quantity="other">%d Bewertungen</item>
+    </plurals>
+    <plurals name="rating_this_version">
+        <item quantity="one">%d Bewertung für diese Version</item>
+        <item quantity="other">%d Bewertungen für diese Version</item>
+    </plurals>
+    <plurals name="rating_star_cd">
+        <item quantity="one">%d von 5 Sternen</item>
+        <item quantity="other">%d von 5 Sternen</item>
+    </plurals>
+    <plurals name="reports_more">
+        <item quantity="one">Mehr anzeigen (%d)</item>
+        <item quantity="other">Mehr anzeigen (%d)</item>
+    </plurals>
 </resources>

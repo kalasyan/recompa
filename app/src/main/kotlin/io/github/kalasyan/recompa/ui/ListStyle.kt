@@ -265,9 +265,14 @@ private fun portFactsTable(ui: LibraryUi?, item: PortItem): List<Pair<String, St
             !item.compatible -> stringResource(R.string.not_compatible)
             else -> stringResource(R.string.status_ready)
         },
-        stringResource(R.string.fact_reports) to
-            if (reports.total == 0) stringResource(R.string.reports_none)
-            else stringResource(R.string.reports_summary, reports.total, reports.workingPercent),
+        stringResource(R.string.fact_reports) to buildString {
+            val stars = port.rating
+            if (stars != null && stars.shown) append("★ ").append(starText(stars.avg)).append(" · ")
+            append(
+                if (reports.total == 0) stringResource(R.string.reports_none)
+                else stringResource(R.string.reports_summary, reports.total, reports.workingPercent),
+            )
+        },
     )
 }
 

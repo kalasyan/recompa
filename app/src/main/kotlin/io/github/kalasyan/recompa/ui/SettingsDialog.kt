@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.widget.Toast
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -93,6 +94,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppStyle
 import io.github.kalasyan.recompa.core.catalog.PortSort
@@ -187,6 +189,8 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val hasSd = remember { storage.hasSdCard() }
     val nightlyToken by remember(context) { NightlyToken.flow(context) }.collectAsStateWithLifecycle()
     var editingToken by remember { mutableStateOf(false) }
+    var forgettingVotes by remember { mutableStateOf(false) }
+    val votes = remember(context) { (context.applicationContext as RecompaApplication).votes }
     val whatsNew = remember(context) { WhatsNew(context) }
     var showingNotes by remember { mutableStateOf(false) }
     val language = remember { AppLanguage.current(activity) }
@@ -244,6 +248,13 @@ fun SettingsDialog(onDismiss: () -> Unit) {
         add(SettingItem.Toggle("second", stringResource(R.string.settings_second_screen), stringResource(R.string.settings_second_screen_help), secondScreen, prefs::setSecondScreen))
         add(SettingItem.Toggle("notify", stringResource(R.string.settings_notify), stringResource(R.string.settings_notify_help), notify, prefs::setUpdateNotifications))
         add(SettingItem.Toggle("stats", stringResource(R.string.settings_version_stats), stringResource(R.string.settings_version_stats_help), versionStats, prefs::setVersionStats))
+        add(
+            SettingItem.Action(
+                "forget_votes",
+                stringResource(R.string.settings_forget_ratings),
+                stringResource(R.string.settings_privacy_ratings),
+            ) { forgettingVotes = true },
+        )
         // Only nightlies update from the private nightlies repo, with the user's token.
         if (BuildConfig.DEBUG) {
             val help = stringResource(if (nightlyToken != null) R.string.settings_nightly_token_set else R.string.settings_nightly_token_unset)
@@ -301,6 +312,28 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 saved = nightlyToken != null,
                 onSave = { NightlyToken.set(context, it); editingToken = false },
                 onDismiss = { editingToken = false },
+            )
+        }
+        if (forgettingVotes) {
+            AlertDialog(
+                onDismissRequest = { forgettingVotes = false },
+                title = { Text(stringResource(R.string.settings_forget_ratings)) },
+                text = { Text(stringResource(R.string.settings_forget_ratings_confirm)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            votes.forgetAll()
+                            forgettingVotes = false
+                            Toast.makeText(context, R.string.settings_forget_ratings_done, Toast.LENGTH_LONG).show()
+                        },
+                        modifier = Modifier.focusRing(),
+                    ) { Text(stringResource(R.string.settings_forget_ratings)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { forgettingVotes = false }, modifier = Modifier.focusRing()) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
             )
         }
     }
