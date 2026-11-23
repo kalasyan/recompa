@@ -21,7 +21,10 @@ enum class AppStyle(val id: String) {
     MOSAIC("mosaic"),
 
     /** Game boxes on a lit shelf, turned in 3D, the selected one in front. */
-    SHOWCASE("showcase");
+    SHOWCASE("showcase"),
+
+    /** A console-style home: the game's art fills the screen behind one row of square tiles. */
+    CONSOLE("console");
 
     companion object {
         fun fromId(id: String?): AppStyle = entries.firstOrNull { it.id == id } ?: CLASSIC

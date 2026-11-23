@@ -139,6 +139,7 @@ fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
                 AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, content)
                 AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, title, scroll, content)
                 AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, title, scroll, content)
+                AppStyle.CONSOLE -> ClassicSettings(skin, onDismiss, title, scroll, content)
             }
         }
     }

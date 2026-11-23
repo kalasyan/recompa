@@ -50,4 +50,7 @@
     <string name="driver_error_storage">It could not be saved in Download/Recompa/drivers. Check the free space.</string>
     <string name="driver_error_permission">Recompa needs permission to save in Download on this Android version.</string>
     <string name="type_emulator_app">Emulator</string>
+    <string name="style_console">Console</string>
+    <string name="style_console_help">Game art across the whole screen behind one row of square tiles, like a console home.</string>
+    <string name="console_see_game">See the game</string>
 </resources>

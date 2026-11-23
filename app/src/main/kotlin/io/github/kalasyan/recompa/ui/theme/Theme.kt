@@ -47,6 +47,10 @@ data class StylePalette(
 )
 
 private val Palettes = mapOf(
+    AppStyle.CONSOLE to StylePalette(
+        accent = Color(0xFFF4F6FB), onAccent = Color(0xFF0A1020), night = Color(0xFF070B16),
+        secondary = Color(0xFF6FB6FF), text = Color(0xFFF4F6FB), muted = Color(0xFFA5AEC2), corner = 14.dp,
+    ),
     AppStyle.CLASSIC to StylePalette(
         accent = Color(0xFFFF7A3D), onAccent = Color(0xFF1A0A00), night = Color(0xFF0A0D14),
         secondary = Color(0xFF7FD1B9), text = Color(0xFFE9ECF3), muted = Color(0xFFA7AFC0), corner = 12.dp,
@@ -152,6 +156,7 @@ private fun typographyOf(style: AppStyle): Typography = when (style) {
     )
     AppStyle.MOSAIC -> ClassicType.withAll(SpaceGrotesk)
     AppStyle.SHOWCASE -> ClassicType.withHeadings(Playfair) { it.copy(fontWeight = FontWeight.Bold) }
+    AppStyle.CONSOLE -> ClassicType
 }
 
 // Stronger focus and press overlays than Material's defaults, for gamepad navigation.

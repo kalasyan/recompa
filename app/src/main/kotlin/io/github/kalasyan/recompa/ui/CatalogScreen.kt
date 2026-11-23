@@ -381,6 +381,7 @@ private fun Library(
             AppStyle.ARCADE -> ArcadeLibrary(ui)
             AppStyle.MOSAIC -> MosaicLibrary(ui)
             AppStyle.SHOWCASE -> ShowcaseLibrary(ui)
+            AppStyle.CONSOLE -> ConsoleLibrary(ui)
         }
     }
 }

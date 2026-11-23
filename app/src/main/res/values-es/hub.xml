@@ -50,4 +50,7 @@
     <string name="driver_error_storage">No se ha podido guardar en Download/Recompa/drivers. Comprueba el espacio libre.</string>
     <string name="driver_error_permission">En esta versión de Android Recompa necesita permiso para guardar en Download.</string>
     <string name="type_emulator_app">Emulador</string>
+    <string name="style_console">Consola</string>
+    <string name="style_console_help">El arte del juego a pantalla completa tras una fila de casillas, como el inicio de una consola.</string>
+    <string name="console_see_game">Ver el juego</string>
 </resources>

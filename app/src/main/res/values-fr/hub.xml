@@ -50,4 +50,7 @@
     <string name="driver_error_storage">Impossible de l\'enregistrer dans Download/Recompa/drivers. Vérifiez l\'espace libre.</string>
     <string name="driver_error_permission">Sur cette version d\'Android, Recompa a besoin de l\'autorisation d\'écrire dans Download.</string>
     <string name="type_emulator_app">Émulateur</string>
+    <string name="style_console">Console</string>
+    <string name="style_console_help">L\'image du jeu en plein écran derrière une rangée de vignettes carrées, comme l\'accueil d\'une console.</string>
+    <string name="console_see_game">Voir le jeu</string>
 </resources>
