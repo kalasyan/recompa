@@ -104,7 +104,9 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
         AppStyle.ARCADE -> ArcadePortPage(item, header)
         AppStyle.MOSAIC -> MosaicPortPage(item, header)
         AppStyle.SHOWCASE -> ShowcasePortPage(item, header)
-        AppStyle.PANORAMA, AppStyle.GALLERY, AppStyle.SIMPLE -> ClassicPortPage(item, header)
+        AppStyle.PANORAMA -> PanoramaPortPage(item, header)
+        AppStyle.GALLERY -> GalleryPortPage(item, header)
+        AppStyle.SIMPLE -> SimplePortPage(item, header)
     }
 }
 

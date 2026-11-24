@@ -188,7 +188,7 @@ internal fun GalleryLibrary(ui: LibraryUi) {
 
 /** A tab of the top bar: a word with a coloured bar under it when current. */
 @Composable
-private fun GalleryTab(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun GalleryTab(label: String, selected: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Column(
