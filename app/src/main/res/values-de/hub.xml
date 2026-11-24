@@ -53,10 +53,10 @@
     <string name="console_see_game">Spiel ansehen</string>
     <string name="console_all_games">Alle Spiele (%1$d)</string>
     <string name="console_back_to_row">Zurück zur Reihe</string>
-    <string name="style_panorama">Panorama</string>
+    <string name="style_panorama">MayStation</string>
     <string name="style_panorama_help">Spielbilder über den ganzen Bildschirm hinter einer Reihe quadratischer Kacheln.</string>
-    <string name="style_gallery">Galerie</string>
+    <string name="style_gallery">CrossBox</string>
     <string name="style_gallery_help">Das gewählte Spiel oben und darunter Reihen breiter Kacheln, eine pro Plattform.</string>
-    <string name="style_simple">Schlicht</string>
+    <string name="style_simple">Nintenchu</string>
     <string name="style_simple_help">Schlichter dunkler Hintergrund, eine große Reihe quadratischer Kacheln und runde Knöpfe darunter.</string>
 </resources>

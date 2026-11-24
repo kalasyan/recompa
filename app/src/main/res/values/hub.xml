@@ -53,10 +53,10 @@
     <string name="console_see_game">See the game</string>
     <string name="console_all_games">All games (%1$d)</string>
     <string name="console_back_to_row">Back to the row</string>
-    <string name="style_panorama">Panorama</string>
+    <string name="style_panorama">MayStation</string>
     <string name="style_panorama_help">Game art across the whole screen behind one row of square tiles.</string>
-    <string name="style_gallery">Gallery</string>
+    <string name="style_gallery">CrossBox</string>
     <string name="style_gallery_help">The selected game on top and rows of wide tiles below, one row per platform.</string>
-    <string name="style_simple">Simple</string>
+    <string name="style_simple">Nintenchu</string>
     <string name="style_simple_help">A plain dark screen with one big row of square tiles and round buttons under it.</string>
 </resources>
