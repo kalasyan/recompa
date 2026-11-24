@@ -29,7 +29,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,6 +56,8 @@ import io.github.kalasyan.recompa.ui.theme.Night
 internal fun PanoramaPortPage(item: PortItem, header: @Composable () -> Unit) {
     val port = item.port
     val scroll = rememberScrollState()
+    // Focus lands on the install button and scrolls to it; the page should open at its top.
+    LaunchedEffect(port.id) { repeat(3) { withFrameNanos { } }; scroll.scrollTo(0) }
     val tabs = portTabs(item, galleryHeight = 150.dp)
     var tab by rememberSaveable(port.id) { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().background(Night)) {
@@ -116,6 +120,8 @@ internal fun PanoramaPortPage(item: PortItem, header: @Composable () -> Unit) {
 internal fun GalleryPortPage(item: PortItem, header: @Composable () -> Unit) {
     val port = item.port
     val scroll = rememberScrollState()
+    // Focus lands on the install button and scrolls to it; the page should open at its top.
+    LaunchedEffect(port.id) { repeat(3) { withFrameNanos { } }; scroll.scrollTo(0) }
     val tabs = portTabs(item, galleryHeight = 140.dp)
     var tab by rememberSaveable(port.id) { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
@@ -203,6 +209,8 @@ internal fun GalleryPortPage(item: PortItem, header: @Composable () -> Unit) {
 internal fun SimplePortPage(item: PortItem, header: @Composable () -> Unit) {
     val port = item.port
     val scroll = rememberScrollState()
+    // Focus lands on the install button and scrolls to it; the page should open at its top.
+    LaunchedEffect(port.id) { repeat(3) { withFrameNanos { } }; scroll.scrollTo(0) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
         val wide = maxWidth > maxHeight
         Column(

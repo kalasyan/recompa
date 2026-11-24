@@ -314,7 +314,9 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             AppStyle.ARCADE -> ArcadeSettings(skin, focusedHelp, rows = rows)
             AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, rows = rows)
             AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, rows = rows)
-            AppStyle.PANORAMA, AppStyle.GALLERY, AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, rows = rows)
+            AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, rows = rows)
+            AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, rows = rows)
+            AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, rows = rows)
         }
         if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
         if (editingToken) {
@@ -394,7 +396,43 @@ internal fun skinFor(style: AppStyle): SettingsSkin {
     val accent = Accent
     val night = Night
     return when (style) {
-        AppStyle.CLASSIC, AppStyle.PANORAMA, AppStyle.GALLERY, AppStyle.SIMPLE -> SettingsSkin(
+        AppStyle.PANORAMA -> SettingsSkin(
+            shape = RoundedCornerShape(50),
+            title = type.headlineMedium.copy(fontWeight = FontWeight.Bold, color = Color.White),
+            label = type.titleMedium.copy(fontWeight = FontWeight.SemiBold), help = type.bodySmall.copy(color = Color.White.copy(alpha = 0.6f)),
+            accent = Color.White,
+            row = Color.Transparent, rowFocused = Color.White.copy(alpha = 0.12f), focusBorder = Color.White,
+            option = Color.White.copy(alpha = 0.1f), optionText = Color.White,
+            optionSelected = Color.White, optionSelectedText = night,
+            inline = false,
+            divider = Color.White.copy(alpha = 0.08f),
+            switch = { PillSwitch(it, on = Color.White, knobOn = night) },
+        )
+        AppStyle.GALLERY -> SettingsSkin(
+            shape = RoundedCornerShape(6.dp),
+            title = type.headlineMedium.copy(fontWeight = FontWeight.SemiBold, color = Color.White),
+            label = type.titleMedium.copy(fontWeight = FontWeight.SemiBold, color = Color.White),
+            help = type.bodySmall.copy(color = Color.White.copy(alpha = 0.6f)),
+            accent = accent,
+            row = Color.White.copy(alpha = 0.06f), rowFocused = Color.White.copy(alpha = 0.14f), focusBorder = Color.White,
+            option = Color.White.copy(alpha = 0.08f), optionText = Color.White,
+            optionSelected = accent, optionSelectedText = night,
+            inline = false,
+            switch = { BlockSwitch(it, on = accent) },
+        )
+        AppStyle.SIMPLE -> SettingsSkin(
+            shape = RoundedCornerShape(10.dp),
+            title = type.headlineSmall.copy(fontWeight = FontWeight.Bold, color = Color.White),
+            label = type.titleSmall, help = type.bodySmall.copy(color = Color.White.copy(alpha = 0.6f)),
+            accent = accent,
+            row = Color.White.copy(alpha = 0.05f), rowFocused = Color.White.copy(alpha = 0.1f), focusBorder = accent,
+            option = Color.White.copy(alpha = 0.08f), optionText = Color.White,
+            optionSelected = accent, optionSelectedText = night,
+            inline = false,
+            divider = Color.White.copy(alpha = 0.14f),
+            switch = { PillSwitch(it, on = accent, knobOn = Color.White) },
+        )
+        AppStyle.CLASSIC -> SettingsSkin(
             shape = RoundedCornerShape(14.dp),
             title = type.headlineSmall.copy(color = accent),
             label = type.titleSmall, help = type.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
