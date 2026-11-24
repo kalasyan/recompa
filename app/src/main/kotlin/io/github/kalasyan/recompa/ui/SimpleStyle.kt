@@ -79,6 +79,7 @@ internal fun SimpleLibrary(ui: LibraryUi) {
         return
     }
     val listState = rememberLazyListState()
+    val barFocus = remember { FocusRequester() }
     val density = LocalDensity.current
     val anchor: (Int) -> Int = { viewport -> (viewport * 0.3f - with(density) { 40.dp.toPx() }).toInt().coerceAtLeast(0) }
     FocusSelectedOnChange(ui, portrait) { listState.scrollToItem(it, -anchor(listState.layoutInfo.viewportSize.width)) }
@@ -106,7 +107,7 @@ internal fun SimpleLibrary(ui: LibraryUi) {
                 LibraryActions(ui, compact = true)
             }
         }
-        ConsolePlatformBar(ui, onShowAll = {}, modifier = Modifier.padding(start = 40.dp, end = 20.dp, top = 4.dp))
+        ConsolePlatformBar(ui, onShowAll = {}, modifier = Modifier.padding(start = 40.dp, end = 20.dp, top = 4.dp), focus = barFocus)
         ui.searchBar(Modifier.padding(horizontal = 40.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.5f))
         Spacer(Modifier.weight(1f))
         if (ui.items.isEmpty()) {
@@ -125,7 +126,7 @@ internal fun SimpleLibrary(ui: LibraryUi) {
                 state = listState,
                 contentPadding = PaddingValues(start = 40.dp, end = 600.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.height(tile + 16.dp),
+                modifier = Modifier.height(tile + 16.dp).upGoesTo(barFocus),
             ) {
                 itemsIndexed(ui.items, key = { _, it -> it.port.id }) { _, item ->
                     SimpleTile(

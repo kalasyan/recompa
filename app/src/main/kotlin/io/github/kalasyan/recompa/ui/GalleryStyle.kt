@@ -87,6 +87,7 @@ internal fun GalleryLibrary(ui: LibraryUi) {
         }
     }
     val columnState = rememberLazyListState()
+    val barFocus = remember { FocusRequester() }
     val selectedRow = rows.indexOfFirst { (_, list) -> list.any { it.port.id == selected?.port?.id } }
     FocusSelectedOnChange(ui, portrait) { if (selectedRow >= 0) columnState.scrollToItem(selectedRow) }
     LaunchedEffect(selectedRow) { if (selectedRow >= 0) columnState.animateScrollToItem(selectedRow) }
@@ -129,7 +130,7 @@ internal fun GalleryLibrary(ui: LibraryUi) {
                 }
             }
             Row(Modifier.padding(start = 20.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                ConsolePlatformBar(ui, onShowAll = {}, modifier = Modifier.weight(1f, fill = false))
+                ConsolePlatformBar(ui, onShowAll = {}, modifier = Modifier.weight(1f, fill = false), focus = barFocus)
                 Spacer(Modifier.width(16.dp))
                 ConsoleGhost(stringResource(R.string.console_all_games, ui.items.size)) { showAll = true }
             }
@@ -143,8 +144,8 @@ internal fun GalleryLibrary(ui: LibraryUi) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                itemsIndexed(rows, key = { _, (key, _) -> key }) { _, (key, list) ->
-                    Column {
+                itemsIndexed(rows, key = { _, (key, _) -> key }) { rowIndex, (key, list) ->
+                    Column(if (rowIndex == 0) Modifier.upGoesTo(barFocus) else Modifier) {
                         Row(Modifier.padding(start = 32.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
                             Text(
                                 if (ui.platform == null) platformName(key) else key,

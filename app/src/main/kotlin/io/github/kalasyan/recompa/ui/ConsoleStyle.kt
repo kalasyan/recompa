@@ -53,6 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -79,6 +82,9 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
     val listState = rememberLazyListState()
     // Long lists (PC has hundreds) open as a grid of every game, like a console's library.
     var showAll by rememberSaveable { mutableStateOf(false) }
+    // Up from the row goes to the platform bar, and from there to the sections and buttons:
+    // the focus search alone sent it sideways along the row instead.
+    val barFocus = remember { FocusRequester() }
     // The focused game stays about a third into the screen: the row slides under it instead
     // of the focus running to the edges.
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -120,7 +126,7 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
                     LibraryActions(ui, compact = true)
                 }
             }
-            ConsolePlatformBar(ui, onShowAll = { showAll = true }, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 2.dp))
+            ConsolePlatformBar(ui, onShowAll = { showAll = true }, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 2.dp), focus = barFocus)
             ui.searchBar(Modifier.padding(horizontal = 28.dp, vertical = 4.dp).fillMaxWidth(if (portrait) 1f else 0.5f))
 
             if (ui.items.isEmpty()) {
@@ -134,7 +140,7 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
                 contentPadding = PaddingValues(start = 28.dp, end = 560.dp, top = 6.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth().height(if (portrait) 156.dp else 120.dp),
+                modifier = Modifier.fillMaxWidth().height(if (portrait) 156.dp else 120.dp).upGoesTo(barFocus),
             ) {
                 itemsIndexed(ui.items, key = { _, it -> it.port.id }) { _, item ->
                     ConsoleTile(
@@ -202,13 +208,13 @@ internal fun ConsoleLibrary(ui: LibraryUi) {
  * the platforms of the current list, with how many games each has; "All games" opens the grid.
  */
 @Composable
-internal fun ConsolePlatformBar(ui: LibraryUi, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ConsolePlatformBar(ui: LibraryUi, onShowAll: () -> Unit, modifier: Modifier = Modifier, focus: FocusRequester? = null) {
     val options = listOf<String?>(null) + ui.platforms.map { it.first }
     val index = options.indexOf(ui.platform).coerceAtLeast(0)
     val step: (Int) -> Unit = { ui.onPlatform(options[(index + it).mod(options.size)]) }
     val count = ui.platform?.let { p -> ui.platforms.firstOrNull { it.first == p }?.second } ?: ui.listCount
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        ConsoleRound("◀") { step(-1) }
+        ConsoleRound("◀", modifier = if (focus != null) Modifier.focusRequester(focus) else Modifier) { step(-1) }
         Spacer(Modifier.width(10.dp))
         Text(
             ui.platform?.let { platformName(it) } ?: stringResource(R.string.list_all_platforms),
@@ -323,11 +329,11 @@ internal fun ConsoleGridTile(
 
 /** A round icon button, for the platform arrows and closing the grid. */
 @Composable
-internal fun ConsoleRound(symbol: String, onClick: () -> Unit) {
+internal fun ConsoleRound(symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Box(
-        Modifier
+        modifier
             .size(32.dp)
             .clip(RoundedCornerShape(50))
             .background(if (focused) Color.White else Color.White.copy(alpha = 0.14f))
@@ -460,4 +466,15 @@ internal fun ConsolePill(label: String, onClick: () -> Unit) {
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 40.dp, vertical = 10.dp),
     )
+}
+
+/** Up (D-pad) inside this element moves the focus to [target] instead of searching for it. */
+internal fun Modifier.upGoesTo(target: FocusRequester): Modifier = onPreviewKeyEvent { event ->
+    if (event.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+        event.key == androidx.compose.ui.input.key.Key.DirectionUp
+    ) {
+        runCatching { target.requestFocus() }.isSuccess
+    } else {
+        false
+    }
 }
