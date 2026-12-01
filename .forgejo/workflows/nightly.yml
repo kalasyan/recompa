@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           n=$((1000 + ${GITHUB_RUN_NUMBER:-0}))
-          version="0.5.1-nightly.$n"
+          version="0.6.0-nightly.$n"
           printf '%s' "$n" > "${RUNNER_TEMP:-/tmp}/nightly-number"
           printf '%s' "$version" > "${RUNNER_TEMP:-/tmp}/nightly-version"
           RECOMPA_VERSION="$version" GITHUB_RUN_NUMBER="$n" ./gradlew :core:test :app:lintDebug :app:assembleDebug
