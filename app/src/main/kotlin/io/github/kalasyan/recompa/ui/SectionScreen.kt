@@ -53,6 +53,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -360,12 +362,16 @@ internal fun SectionScreen(
 private fun SectionChip(label: String, selected: Boolean, shape: Shape, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    // The picked chip scrolls itself into view: the last ones were left cut at the edge.
+    val reveal = remember { BringIntoViewRequester() }
+    LaunchedEffect(selected) { if (selected) reveal.bringIntoView() }
     Text(
         label,
         style = MaterialTheme.typography.labelLarge,
         color = if (selected) Night else Color.White,
         maxLines = 1,
         modifier = Modifier
+            .bringIntoViewRequester(reveal)
             .clip(shape)
             .background(if (selected) Color.White else Panel)
             .then(if (focused) Modifier.border(2.dp, Accent, shape) else Modifier)
