@@ -143,7 +143,7 @@ internal fun LibraryUi.badge(item: PortItem): Pair<String, Color>? {
 @Composable
 internal fun portFacts(item: PortItem): String = listOfNotNull(
     platformLabel(item.port),
-    typeName(item.port.type),
+    typeName(item.port),
     item.port.genres.firstOrNull()?.let { genreName(it) },
     if (item.port.dualScreen) stringResource(R.string.dual_screen) else null,
     when {

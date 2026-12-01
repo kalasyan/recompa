@@ -777,7 +777,7 @@ private fun Featured(
             Spacer(Modifier.height(if (dense) 6.dp else 8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Pill(platformName(port.originalPlatform))
-                Pill(typeName(port.type))
+                Pill(typeName(port))
                 // Portrait: one line of pills; the genres are on the port's page.
                 if (!dense) port.genres.forEach { Pill(genreName(it)) }
                 StatusPill(item, status)

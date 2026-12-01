@@ -56,6 +56,14 @@ class EmulatorDriverParseTest {
     }
 
     @Test
+    fun tellsPortBuildersFromEmulators() {
+        val builder = withExtras.replace("\"developer\": \"Swordfish90\",", "\"developer\": \"Swordfish90\", \"kind\": \"port-builder\",")
+        assertTrue(CatalogParser.parse(builder).emulators.single().isPortBuilder)
+        // Catalogs older than the field: every tool is an emulator.
+        assertTrue(!CatalogParser.parse(withExtras).emulators.single().isPortBuilder)
+    }
+
+    @Test
     fun parsesDriverVersionsNewestFirst() {
         val driver = CatalogParser.parse(withExtras).drivers.single()
         assertEquals(listOf("r8", "r7"), driver.versions.map { it.tag })

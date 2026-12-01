@@ -2,10 +2,10 @@
 <resources>
     <string name="hub_title">Menu principal</string>
     <string name="hub_ports">Ports</string>
-    <string name="hub_emulators">Émulateurs</string>
+    <string name="hub_emulators">Outils</string>
     <string name="hub_drivers">Pilotes</string>
     <plurals name="hub_count_ports"><item quantity="one">%d port</item><item quantity="other">%d ports</item></plurals>
-    <plurals name="hub_count_emulators"><item quantity="one">%d émulateur</item><item quantity="other">%d émulateurs</item></plurals>
+    <plurals name="hub_count_emulators"><item quantity="one">%d outil</item><item quantity="other">%d outils</item></plurals>
     <plurals name="hub_count_drivers"><item quantity="one">%d pilote</item><item quantity="other">%d pilotes</item></plurals>
     <plurals name="hub_updates"><item quantity="one">%d mise à jour</item><item quantity="other">%d mises à jour</item></plurals>
     <string name="hint_hub">Menu</string>
@@ -41,7 +41,7 @@
     <string name="driver_versions">Versions</string>
     <string name="driver_versions_help">Téléchargez la version de votre choix : elles sont gardées côte à côte dans le dossier, car une ancienne marche parfois mieux avec un jeu.</string>
     <string name="driver_latest">Dernière</string>
-    <string name="hub_empty_emulators">Pas encore d\'émulateurs</string>
+    <string name="hub_empty_emulators">Pas encore d\'outils</string>
     <string name="hub_empty_drivers">Pas encore de pilotes</string>
     <string name="driver_gpu_unchecked">GPU non vérifié</string>
     <string name="driver_no_files_app">Aucune app ne peut ouvrir le dossier. Cherchez Download/Recompa/drivers avec un gestionnaire de fichiers.</string>
@@ -59,4 +59,8 @@
     <string name="style_gallery_help">Le jeu choisi en haut et des rangées de larges vignettes, une par plateforme.</string>
     <string name="style_simple">Nintenchu</string>
     <string name="style_simple_help">Fond sombre uni, une grande rangée de vignettes carrées et des boutons ronds dessous.</string>
+    <string name="section_filter_emulators">Émulateurs</string>
+    <string name="section_filter_port_builders">Créateurs de ports</string>
+    <string name="type_port_builder">Créateur de ports</string>
+    <string name="port_builder_note">Crée l\'APK du jeu sur cet appareil à partir de votre copie du jeu.</string>
 </resources>

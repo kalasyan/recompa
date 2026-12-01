@@ -266,7 +266,7 @@ private fun portFactsTable(ui: LibraryUi?, item: PortItem): List<Pair<String, St
     val genres = port.genres.map { genreName(it) }.joinToString()
     return listOfNotNull(
         stringResource(R.string.fact_original) to "${port.game} · ${platformLabel(port)}",
-        stringResource(R.string.fact_type) to typeName(port.type),
+        stringResource(R.string.fact_type) to typeName(port),
         genres.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.genre_title) to it },
         port.downloads?.takeIf { it > 0 }?.let { stringResource(R.string.stat_downloads).replaceFirstChar { c -> c.uppercase() } to countText(it) },
         stringResource(R.string.fact_status) to when {

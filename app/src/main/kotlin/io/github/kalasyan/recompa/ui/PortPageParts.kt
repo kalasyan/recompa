@@ -57,6 +57,8 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
                 if (abis.isNotEmpty()) {
                     Text(stringResource(R.string.req_abi, abis.joinToString()))
                 }
+                // A port builder needs the game too: say so before the technical lines.
+                if (port.isPortBuilder) Text(stringResource(R.string.port_builder_note))
                 Text(stringResource(R.string.req_sdk, AndroidDevice.versionName(port.requirements.minSdk)))
                 if (port.requirements.vulkan) Text(stringResource(R.string.req_vulkan))
                 if (fork.signature?.unstable == true) Text(stringResource(R.string.sig_unstable_info))

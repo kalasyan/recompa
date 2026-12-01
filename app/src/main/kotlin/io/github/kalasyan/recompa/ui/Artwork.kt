@@ -302,6 +302,10 @@ fun genreName(id: String): String = when (id) {
 }
 
 @Composable
+fun typeName(port: Port): String =
+    if (port.isPortBuilder) stringResource(R.string.type_port_builder) else typeName(port.type)
+
+@Composable
 fun typeName(type: String): String = when (type) {
     "recomp" -> stringResource(R.string.type_recomp)
     "decomp" -> stringResource(R.string.type_decomp)

@@ -167,7 +167,7 @@ private fun Info(item: PortItem, modifier: Modifier) {
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Pill(platformLabel(port))
-            Pill(typeName(port.type))
+            Pill(typeName(port))
             StatusPill(item, status)
         }
         item.issues.forEach { issue ->

@@ -67,9 +67,17 @@ data class Port(
     val developer: String? = null,
     /** Emulators only: a warning for its page, in Markdown (say, that it needs your own firmware). */
     @SerialName("notes_md") val notesMd: String? = null,
+    /**
+     * Tools section only: [EMULATOR_KIND] or [PORT_BUILDER] (an app that builds a game's APK on
+     * the device from the player's copy). Null in catalogs older than the field: an emulator.
+     */
+    @SerialName("kind") val toolKind: String? = null,
 ) {
     /** Whether this is an emulator app of the catalog's emulator section rather than a game port. */
     val isEmulator: Boolean get() = type == EMULATOR_APP
+
+    /** A tool that builds the game's APK on the device rather than emulating it. */
+    val isPortBuilder: Boolean get() = isEmulator && toolKind == PORT_BUILDER
 
     /**
      * The versions of the game a player can install: each fork (or separate port of the same
@@ -114,6 +122,10 @@ data class Port(
     companion object {
         /** The [type] of the catalog's emulators. */
         const val EMULATOR_APP = "emulator-app"
+
+        /** The [toolKind]s of the tools section. */
+        const val EMULATOR_KIND = "emulator"
+        const val PORT_BUILDER = "port-builder"
     }
 
     /** The stars of this port summed from its versions': null when none of them has votes. */

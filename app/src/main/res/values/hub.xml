@@ -2,10 +2,10 @@
 <resources>
     <string name="hub_title">Main menu</string>
     <string name="hub_ports">Ports</string>
-    <string name="hub_emulators">Emulators</string>
+    <string name="hub_emulators">Tools</string>
     <string name="hub_drivers">Drivers</string>
     <plurals name="hub_count_ports"><item quantity="one">%d port</item><item quantity="other">%d ports</item></plurals>
-    <plurals name="hub_count_emulators"><item quantity="one">%d emulator</item><item quantity="other">%d emulators</item></plurals>
+    <plurals name="hub_count_emulators"><item quantity="one">%d tool</item><item quantity="other">%d tools</item></plurals>
     <plurals name="hub_count_drivers"><item quantity="one">%d driver</item><item quantity="other">%d drivers</item></plurals>
     <plurals name="hub_updates"><item quantity="one">%d update</item><item quantity="other">%d updates</item></plurals>
     <string name="hint_hub">Menu</string>
@@ -41,7 +41,7 @@
     <string name="driver_versions">Versions</string>
     <string name="driver_versions_help">Download any version: they are kept side by side in the folder, since an older one sometimes runs a game better.</string>
     <string name="driver_latest">Latest</string>
-    <string name="hub_empty_emulators">No emulators yet</string>
+    <string name="hub_empty_emulators">No tools yet</string>
     <string name="hub_empty_drivers">No drivers yet</string>
     <string name="driver_gpu_unchecked">GPU not checked</string>
     <string name="driver_no_files_app">No app here can open the folder. Look in Download/Recompa/drivers with a file manager.</string>
@@ -59,4 +59,8 @@
     <string name="style_gallery_help">The selected game on top and rows of wide tiles below, one row per platform.</string>
     <string name="style_simple">Nintenchu</string>
     <string name="style_simple_help">A plain dark screen with one big row of square tiles and round buttons under it.</string>
+    <string name="section_filter_emulators">Emulators</string>
+    <string name="section_filter_port_builders">Port builders</string>
+    <string name="type_port_builder">Port builder</string>
+    <string name="port_builder_note">Builds the game\'s APK on this device from your own copy of the game.</string>
 </resources>

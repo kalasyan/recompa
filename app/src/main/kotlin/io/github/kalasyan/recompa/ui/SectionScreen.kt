@@ -100,11 +100,14 @@ import io.github.kalasyan.recompa.ui.theme.LocalAppStyle
 import io.github.kalasyan.recompa.ui.theme.LocalPalette
 import io.github.kalasyan.recompa.ui.theme.Night
 
-private enum class SectionFilter(val emulatorLabel: Int, val driverLabel: Int) {
+private enum class SectionFilter(val emulatorLabel: Int, val driverLabel: Int, val toolsOnly: Boolean = false) {
     ALL(R.string.filter_all, R.string.filter_all),
     HAVE(R.string.filter_installed, R.string.section_filter_downloaded),
     COMPATIBLE(R.string.filter_compatible, R.string.filter_compatible),
     UPDATES(R.string.section_filter_updates, R.string.section_filter_updates),
+    // Tools only, and only when the catalog has both kinds.
+    EMULATORS(R.string.section_filter_emulators, 0, toolsOnly = true),
+    PORT_BUILDERS(R.string.section_filter_port_builders, 0, toolsOnly = true),
 }
 
 /** Where an emulator or a driver stands, for its card and its button. */
@@ -195,7 +198,9 @@ internal fun SectionScreen(
             val release = item.port.recommendedFork?.release
             Entry(
                 id = item.port.id, name = item.port.name, by = item.port.developer.orEmpty(),
-                tags = item.port.systems.map { platformName(it) to false },
+                // A port builder says so first: it isn't an emulator, though it lives beside them.
+                tags = (if (item.port.isPortBuilder) listOf(typeName(item.port) to false) else emptyList()) +
+                    item.port.systems.map { platformName(it) to false },
                 version = release?.tag, size = release?.asset?.size,
                 fit = if (item.compatible) DriverFit.YES else DriverFit.NO,
                 state = when (status) {
@@ -207,12 +212,17 @@ internal fun SectionScreen(
             )
         }
     }
+    // The kind filters only make sense when the tools include both emulators and port builders.
+    val bothKinds = !drivers && emulatorItems.any { it.port.isPortBuilder } && emulatorItems.any { !it.port.isPortBuilder }
+    val filters = SectionFilter.entries.filter { !it.toolsOnly || bothKinds }
     val shown = entries.filter { e ->
         when (filter) {
             SectionFilter.ALL -> true
             SectionFilter.HAVE -> e.state == EntryState.Current || e.state == EntryState.Outdated
             SectionFilter.COMPATIBLE -> e.fit != DriverFit.NO
             SectionFilter.UPDATES -> e.state == EntryState.Outdated
+            SectionFilter.EMULATORS -> e.emulator?.port?.isPortBuilder == false
+            SectionFilter.PORT_BUILDERS -> e.emulator?.port?.isPortBuilder == true
         }
     }.sortedBy { it.fit == DriverFit.NO }
     val title = stringResource(if (drivers) R.string.hub_drivers else R.string.hub_emulators)
@@ -228,7 +238,7 @@ internal fun SectionScreen(
     Box(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            val options = SectionFilter.entries
+            val options = filters
             when (event.key.nativeKeyCode) {
                 AndroidKeyEvent.KEYCODE_BUTTON_L1 -> filter = options[(filter.ordinal - 1).mod(options.size)]
                 AndroidKeyEvent.KEYCODE_BUTTON_R1 -> filter = options[(filter.ordinal + 1).mod(options.size)]
@@ -261,7 +271,7 @@ internal fun SectionScreen(
             }
             val chips: @Composable (Modifier) -> Unit = { modifier ->
                 Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionFilter.entries.forEach { f ->
+                    filters.forEach { f ->
                         SectionChip(
                             stringResource(if (drivers) f.driverLabel else f.emulatorLabel).let { if (skin.upper) it.uppercase() else it },
                             selected = f == filter,
