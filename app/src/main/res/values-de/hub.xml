@@ -63,4 +63,10 @@
     <string name="section_filter_port_builders">Port-Ersteller</string>
     <string name="type_port_builder">Port-Ersteller</string>
     <string name="port_builder_note">Erstellt die APK des Spiels auf diesem Gerät aus deiner eigenen Kopie des Spiels.</string>
+    <string name="hub_tour_title">Neu: das Hauptmenü</string>
+    <string name="hub_tour_text">Recompa hat jetzt ein Menü mit Ports, Werkzeugen und Treibern. Öffne es mit dieser Schaltfläche oder mit START am Controller.</string>
+    <string name="hub_tour_open">Menü öffnen</string>
+    <string name="hub_tour_dismiss">Verstanden</string>
+    <string name="settings_hub_tour">Hauptmenü-Anleitung</string>
+    <string name="settings_hub_tour_help">Zeigt noch einmal, wo das Hauptmenü ist.</string>
 </resources>

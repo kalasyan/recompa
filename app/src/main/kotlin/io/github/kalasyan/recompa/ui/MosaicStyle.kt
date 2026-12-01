@@ -99,7 +99,7 @@ internal fun MosaicLibrary(ui: LibraryUi) {
                 color = Accent,
             )
             Spacer(Modifier.height(14.dp))
-            MenuEntry(stringResource(R.string.hint_hub), "⊞", selected = false) { ui.onHub() }
+            MenuEntry(stringResource(R.string.hint_hub), "⊞", selected = false, modifier = Modifier.fillMaxWidth().hubTourTarget()) { ui.onHub() }
             ui.filters.forEach { f ->
                 MenuEntry(stringResource(f.label), (ui.filterCounts[f] ?: 0).toString(), selected = f == ui.filter) { ui.onFilter(f) }
             }
@@ -156,7 +156,7 @@ private fun PortraitMosaic(ui: LibraryUi, blocks: List<List<PortItem>>, listStat
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            MenuEntry(stringResource(R.string.hint_hub), "⊞", selected = false, modifier = Modifier) { ui.onHub() }
+            MenuEntry(stringResource(R.string.hint_hub), "⊞", selected = false, modifier = Modifier.hubTourTarget()) { ui.onHub() }
             ui.filters.forEach { f ->
                 MenuEntry(
                     stringResource(f.label),

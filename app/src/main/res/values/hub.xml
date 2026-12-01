@@ -63,4 +63,10 @@
     <string name="section_filter_port_builders">Port builders</string>
     <string name="type_port_builder">Port builder</string>
     <string name="port_builder_note">Builds the game\'s APK on this device from your own copy of the game.</string>
+    <string name="hub_tour_title">New: the main menu</string>
+    <string name="hub_tour_text">Recompa now has a menu with Ports, Tools and Drivers. Open it from this button, or with START on a gamepad.</string>
+    <string name="hub_tour_open">Open the menu</string>
+    <string name="hub_tour_dismiss">Got it</string>
+    <string name="settings_hub_tour">Main menu guide</string>
+    <string name="settings_hub_tour_help">Shows again where the main menu is.</string>
 </resources>

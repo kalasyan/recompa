@@ -142,6 +142,7 @@ internal fun ArcadeLibrary(ui: LibraryUi) {
             val counter: @Composable () -> Unit = {
                 Column(
                     Modifier
+                        .hubTourTarget()
                         .clickable(onClick = ui.onHub)
                         .focusRing(RectangleShape)
                         .padding(horizontal = 6.dp, vertical = 4.dp),

@@ -276,6 +276,12 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 },
             )
         }
+        add(
+            SettingItem.Action("hub_tour", stringResource(R.string.settings_hub_tour), stringResource(R.string.settings_hub_tour_help)) {
+                onDismiss()
+                HubTour.replay()
+            },
+        )
         add(SettingItem.Action("android", stringResource(R.string.settings_android), null) { context.startSafely(Intent(Settings.ACTION_SETTINGS)) })
     }
 

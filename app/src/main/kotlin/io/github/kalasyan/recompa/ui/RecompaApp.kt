@@ -15,6 +15,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,13 +87,49 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     var showWelcome by rememberSaveable { mutableStateOf(welcomeDue) }
     val whatsNewDue = rememberWhatsNewDue()
     var showWhatsNew by rememberSaveable { mutableStateOf(whatsNewDue) }
+    // The guide to the main menu, once: after the welcome or the release notes, on Ports.
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var tourDue by rememberSaveable { mutableStateOf(!HubTour.seen(appContext)) }
+    val tourReplays by HubTour.replays.collectAsStateWithLifecycle()
+    val tourTarget = HubTour.target()
+    val tourVisible = tourDue && route == null && section == AppSection.PORTS && ready != null && !settings &&
+        !showWelcome && !showWhatsNew && tourTarget != null
+    val tourClose: () -> Unit = {
+        HubTour.markSeen(appContext)
+        tourDue = false
+    }
+    val tourOpen: () -> Unit = {
+        tourClose()
+        goHub()
+    }
+    LaunchedEffect(tourReplays) {
+        if (tourReplays == 0) return@LaunchedEffect
+        route = null
+        section = AppSection.PORTS
+        tourDue = true
+    }
     CompositionLocalProvider(
         LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
     ) {
         // Surface sets the default text colour; without it, text outside a Scaffold is black.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Box(Modifier.fillMaxSize()) {
+            // While the guide is up, the gamepad answers it and nothing behind it: A opens the
+            // menu, B closes the guide. Caught here, above the library, which keeps the focus.
+            Box(
+                Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                    if (!tourVisible) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyUp) {
+                        when (event.key.nativeKeyCode) {
+                            android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_ENTER,
+                            android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_BUTTON_START -> tourOpen()
+                            android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_ESCAPE -> tourClose()
+                        }
+                    }
+                    // Back is left to the BackHandler, which closes the guide.
+                    event.key.nativeKeyCode != android.view.KeyEvent.KEYCODE_BACK
+                },
+            ) {
                 if (route == DIAGNOSTICS) {
                     BackHandler { route = null }
                     DiagnosticsScreen(onBack = { route = null })
@@ -146,6 +187,7 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
                         }
                     }
                     UpdateBanner(Modifier.align(Alignment.BottomCenter))
+                    if (tourVisible) tourTarget?.let { HubTourOverlay(it, onOpen = tourOpen, onDismiss = tourClose) }
                     WelcomeDialog(showWelcome) { showWelcome = false }
                     WhatsNewOnUpdate(showWhatsNew) { showWhatsNew = false }
                     NotificationPermissionRequest()

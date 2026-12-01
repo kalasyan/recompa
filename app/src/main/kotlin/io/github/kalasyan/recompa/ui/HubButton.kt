@@ -46,11 +46,11 @@ internal fun HubButton(
 ) {
     val description = stringResource(R.string.hub_title)
     if (label == null) {
-        IconButton(onClick = onClick, modifier = modifier.size(40.dp).focusRing(shape)) {
+        IconButton(onClick = onClick, modifier = modifier.hubTourTarget().size(40.dp).focusRing(shape)) {
             Icon(HubIcon, contentDescription = description, tint = tint, modifier = Modifier.size(20.dp))
         }
     } else {
-        TextButton(onClick = onClick, modifier = modifier.focusRing(shape)) {
+        TextButton(onClick = onClick, modifier = modifier.hubTourTarget().focusRing(shape)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(HubIcon, contentDescription = description, tint = tint, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))

@@ -63,4 +63,10 @@
     <string name="section_filter_port_builders">Criadores de ports</string>
     <string name="type_port_builder">Criador de ports</string>
     <string name="port_builder_note">Cria o APK do jogo neste dispositivo a partir da tua cópia do jogo.</string>
+    <string name="hub_tour_title">Novo: o menu principal</string>
+    <string name="hub_tour_text">O Recompa tem agora um menu com Ports, Ferramentas e Drivers. Abre-o com este botão ou com START no comando.</string>
+    <string name="hub_tour_open">Abrir o menu</string>
+    <string name="hub_tour_dismiss">Percebi</string>
+    <string name="settings_hub_tour">Guia do menu principal</string>
+    <string name="settings_hub_tour_help">Volta a mostrar onde está o menu principal.</string>
 </resources>

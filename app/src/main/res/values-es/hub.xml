@@ -63,4 +63,10 @@
     <string name="section_filter_port_builders">Creadores de ports</string>
     <string name="type_port_builder">Creador de ports</string>
     <string name="port_builder_note">Crea el APK del juego en este dispositivo a partir de tu copia del juego.</string>
+    <string name="hub_tour_title">Nuevo: el menú principal</string>
+    <string name="hub_tour_text">Recompa tiene ahora un menú con Ports, Herramientas y Drivers. Ábrelo desde este botón o con START en el mando.</string>
+    <string name="hub_tour_open">Ir al menú</string>
+    <string name="hub_tour_dismiss">Entendido</string>
+    <string name="settings_hub_tour">Guía del menú principal</string>
+    <string name="settings_hub_tour_help">Vuelve a enseñar dónde está el menú principal.</string>
 </resources>

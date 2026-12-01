@@ -63,4 +63,10 @@
     <string name="section_filter_port_builders">Créateurs de ports</string>
     <string name="type_port_builder">Créateur de ports</string>
     <string name="port_builder_note">Crée l\'APK du jeu sur cet appareil à partir de votre copie du jeu.</string>
+    <string name="hub_tour_title">Nouveau : le menu principal</string>
+    <string name="hub_tour_text">Recompa a maintenant un menu avec Ports, Outils et Pilotes. Ouvrez-le avec ce bouton, ou avec START sur une manette.</string>
+    <string name="hub_tour_open">Ouvrir le menu</string>
+    <string name="hub_tour_dismiss">Compris</string>
+    <string name="settings_hub_tour">Guide du menu principal</string>
+    <string name="settings_hub_tour_help">Montre à nouveau où se trouve le menu principal.</string>
 </resources>
