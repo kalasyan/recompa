@@ -24,6 +24,7 @@ import io.github.kalasyan.recompa.data.CatalogRefreshResult
 import io.github.kalasyan.recompa.data.CatalogRepository
 import io.github.kalasyan.recompa.data.CatalogSource
 import io.github.kalasyan.recompa.data.FeedbackClient
+import io.github.kalasyan.recompa.data.ReportsStore
 import io.github.kalasyan.recompa.data.FeedbackResult
 import io.github.kalasyan.recompa.data.LoadedCatalog
 import io.github.kalasyan.recompa.install.InstallPhase
@@ -94,7 +95,9 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     private val bugDrafts = MutableStateFlow<Map<String, BugDraft>>(emptyMap())
     /** Whether [live] came from the endpoint (all ports) or only holds reports sent from here. */
     private var liveComplete = false
-    private var liveAt = 0L
+    /** The reports kept on the phone, so they aren't downloaded again on every start. */
+    private val reportsStore = ReportsStore(application)
+    private var reportsJob: Job? = null
 
     init {
         refresh()
@@ -191,24 +194,35 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * Fetches the reports as the feedback endpoint counts them now, so a report shows up in
-     * minutes instead of at the next catalog build. Every request to the endpoint counts toward
-     * its daily limit (shared by every player), so at most every [REPORTS_EVERY] ms when a port
-     * opens, and every [REPORTS_FORCED_EVERY] ms when the catalog loads ([force]).
+     * The reports newer than the catalog's: the copy kept on the phone at once, and a fresh one
+     * at most every [REPORTS_EVERY] ms (from the file hosts, see [ReportsStore]). The answer
+     * changed every few minutes but was downloaded on every start and port page, which made it
+     * over half of the feedback Worker's daily requests. [force] is kept for the callers: the
+     * interval applies either way.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun refreshReports(force: Boolean = false) {
-        val urls = feedbackUrls()
-        if (urls.isEmpty()) return
-        val now = System.currentTimeMillis()
-        val every = if (force) REPORTS_FORCED_EVERY else REPORTS_EVERY
-        if (now - liveAt < every) return
-        liveAt = now
-        viewModelScope.launch {
-            val fresh = FeedbackClient(urls).reports() ?: return@launch
+        if (reportsJob?.isActive == true) return
+        reportsJob = viewModelScope.launch {
+            if (live == null) {
+                val kept = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { reportsStore.cached() }
+                if (kept != null && live == null) {
+                    live = kept
+                    liveComplete = true
+                    loaded?.let { _state.value = ready(it) }
+                }
+            }
+            if (System.currentTimeMillis() - reportsStore.fetchedAt() < REPORTS_EVERY) return@launch
+            val fresh = reportsStore.fetch(filesUrls(), feedbackUrls()) ?: return@launch
             live = fresh
             liveComplete = true
             loaded?.let { _state.value = ready(it) }
         }
+    }
+
+    /** A report or vote just sent shows here at once; the static copy has it in a quarter of an hour. */
+    private fun keepLocalForAWhile() {
+        reportsStore.dueAt(System.currentTimeMillis() + REPORTS_AFTER_SEND, REPORTS_EVERY)
     }
 
     /** Counts a report the player just sent about [fork], before the endpoint's next answer includes it. */
@@ -219,8 +233,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             fallback = port?.reports.orEmpty(),
             forkFallback = port?.fork(fork)?.reports.orEmpty(),
         )
-        // The endpoint caches its answer for a couple of minutes: don't overwrite this with it yet.
-        liveAt = System.currentTimeMillis()
+        keepLocalForAWhile()
         loaded?.let { _state.value = ready(it) }
     }
 
@@ -235,8 +248,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         if (old == stars || (old == 0 && stars == 0)) return
         voteStore.vote(repo, stars)
         live = (live ?: LiveReports(ratings = emptyMap())).withVote(repo, old, stars)
-        // The endpoint caches its answer for a couple of minutes: don't overwrite this with it yet.
-        liveAt = System.currentTimeMillis()
+        keepLocalForAWhile()
         loaded?.let { _state.value = ready(it) }
         val token = voteStore.tokenFor(repo)
         viewModelScope.launch {
@@ -296,6 +308,11 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
      * The feedback endpoints to try: the catalog's `feedback_url`, then the lists it publishes
      * and the ones kept from the last good catalog, then the factory ones.
      */
+    private fun filesUrls(): List<String> {
+        val published = loaded?.index?.servers?.get(Servers.FILES).orEmpty()
+        return Servers.merged(published, prefs.servers(Servers.FILES))
+    }
+
     private fun feedbackUrls(): List<String> {
         val index = loaded?.index
         val first = index?.feedbackUrl?.takeIf { it.startsWith("https://") }
@@ -345,10 +362,10 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
 
     private companion object {
         const val TAG = "RecompaCatalog"
-        /** When a port opens: the endpoint's answer is only a few minutes newer than the catalog's. */
-        const val REPORTS_EVERY = 15 * 60_000L
-        /** When the catalog loads: the endpoint caches its answer for 2 minutes anyway. */
-        const val REPORTS_FORCED_EVERY = 2 * 60_000L
+        /** How often the reports are downloaded again: the catalog itself is rebuilt every 6 hours. */
+        const val REPORTS_EVERY = 6 * 60 * 60_000L
+        /** After sending a report or a vote: the static copy has it within a quarter of an hour. */
+        const val REPORTS_AFTER_SEND = 20 * 60_000L
 
         /** Votes left pending by an offline moment that one catalog load retries. */
         const val PENDING_PER_LOAD = 5

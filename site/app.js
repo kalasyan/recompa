@@ -311,30 +311,15 @@ async function loadRelease() {
   } catch (e) { /* the button works without it */ }
 }
 
-// Downloads through dl.recompa.app are counted (anonymously, by the feedback Worker).
-// The buttons keep their direct GitHub link until the Worker answers. Every request to the
-// Worker counts toward its daily limit, so a browser asks at most every few hours, and
-// crawlers never do (they don't download anything).
-let downloadUrl = APK_URL;
+// Downloads through dl.recompa.app are counted (anonymously, by the feedback Worker), which
+// then sends the browser to the APK. The buttons point there straight away: asking the Worker
+// first whether it was up cost a request on every visit (over 5,000 a day of its 100,000).
+// Crawlers keep the direct link, so they never count as a download.
 const COUNTED_URL = "https://dl.recompa.app/download?from=web";
-const COUNTED_CHECK = "recompa-dl-checked";
-const COUNTED_EVERY = 6 * 3600 * 1000;
-async function useCountedDownload() {
-  const use = () => {
-    downloadUrl = COUNTED_URL;
-    document.querySelectorAll(".download-link").forEach((a) => { a.href = downloadUrl; });
-  };
-  let checked = 0;
-  try { checked = Number(localStorage.getItem(COUNTED_CHECK)) || 0; } catch (e) { /* no storage */ }
-  if (Date.now() - checked < COUNTED_EVERY) return use();
-  if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)) return;
-  try {
-    const res = await fetch("https://dl.recompa.app/", { signal: AbortSignal.timeout(4000) });
-    if (res.ok && (await res.json()).ok) {
-      try { localStorage.setItem(COUNTED_CHECK, String(Date.now())); } catch (e) { /* no storage */ }
-      use();
-    }
-  } catch (e) { /* not deployed yet, or blocked: GitHub's link works */ }
+const isCrawler = navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent);
+let downloadUrl = isCrawler ? APK_URL : COUNTED_URL;
+function useCountedDownload() {
+  document.querySelectorAll(".download-link").forEach((a) => { a.href = downloadUrl; });
 }
 
 // ---------------------------------------------------------------- router
