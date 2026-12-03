@@ -93,6 +93,16 @@ data class Port(
 
     fun fork(repo: String?): Fork? = forks.firstOrNull { it.repo == repo }
 
+    /** The original platform of [fork]: its own, else the port's. */
+    fun platformOf(fork: Fork): String = fork.originalPlatform ?: originalPlatform
+
+    /**
+     * Every original platform of the game's versions, the port's first: what the catalog
+     * filters and shelves by. Versions without a release count too, so a port shows up
+     * under its own platform as before.
+     */
+    val platforms: List<String> get() = (listOf(originalPlatform) + forks.map(::platformOf)).distinct()
+
     /** Whether any version that can be installed uses a second screen on dual-screen handhelds. */
     val dualScreen: Boolean get() = forks.any { it.dualScreen && it.release != null }
 
@@ -249,6 +259,8 @@ data class Fork(
     val name: String? = null,
     /** This version's type (recomp, decomp...), when it is not the port's. */
     val type: String? = null,
+    /** This version's original platform, when it is not the port's (say, a PC port of an N64 game). */
+    @SerialName("original_platform") val originalPlatform: String? = null,
     /** The id of the port this version was in before it was merged into this one. */
     val formerly: String? = null,
     val official: Boolean = false,

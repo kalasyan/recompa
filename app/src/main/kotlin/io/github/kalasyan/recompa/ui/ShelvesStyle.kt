@@ -89,7 +89,9 @@ internal fun ShelvesLibrary(ui: LibraryUi) {
                 ui.items.filter { ui.isInstalled(it) }.takeIf { it.isNotEmpty() }?.let { add(Shelf("installed", installedTitle, it)) }
                 ui.items.filter { it.port.id in ui.newIds }.takeIf { it.isNotEmpty() }?.let { add(Shelf("new", newTitle, it)) }
             }
-            ui.items.groupBy { it.port.originalPlatform }
+            // A game whose versions come from several platforms is on each of their rows.
+            ui.items.flatMap { item -> item.port.platforms.map { it to item } }
+                .groupBy({ it.first }, { it.second })
                 .entries.sortedBy { (code, _) -> ui.platforms.indexOfFirst { it.first == code } }
                 .forEach { (code, items) -> add(Shelf("p:$code", platformNames[code] ?: code, items)) }
         }

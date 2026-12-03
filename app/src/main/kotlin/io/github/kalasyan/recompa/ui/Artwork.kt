@@ -320,7 +320,7 @@ fun platformLabel(port: Port): String =
     if (port.isEmulator && port.systems.isNotEmpty()) {
         port.systems.take(3).map { platformName(it) }.joinToString(", ") + if (port.systems.size > 3) "…" else ""
     } else {
-        platformName(port.originalPlatform)
+        port.platforms.take(3).map { platformName(it) }.joinToString(", ") + if (port.platforms.size > 3) "…" else ""
     }
 
 private val PLATFORMS = mapOf(

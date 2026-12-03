@@ -160,7 +160,8 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         (pickedFork(port).rating ?: port.rating)?.takeIf { it.n >= 1 }?.let {
                             Pill(if (it.shown) "★ " + starText(it.avg) else "★ –", color = Accent, textColor = Night)
                         }
-                        Pill(platformLabel(port))
+                        // A game's versions can come from different platforms: the chosen one's.
+                        Pill(if (port.isEmulator) platformLabel(port) else platformName(port.platformOf(pickedFork(port))))
                         Pill(if (port.isPortBuilder) typeName(port) else typeName(pickedFork(port).type ?: port.type))
                         port.genres.forEach { Pill(genreName(it)) }
                         port.downloads?.takeIf { it > 0 }?.let { Pill(stringResource(R.string.downloads_count, countText(it))) }
@@ -286,6 +287,7 @@ private fun VersionPicker(port: Port, selected: Fork, onPick: (Fork) -> Unit) {
                     val details = listOfNotNull(
                         fork.repo.takeIf { fork.name != null },
                         fork.type?.takeIf { it != port.type }?.let { typeName(it) },
+                        fork.originalPlatform?.takeIf { it != port.originalPlatform }?.let { platformName(it) },
                         fork.release?.tag,
                         ratingText(fork),
                     )

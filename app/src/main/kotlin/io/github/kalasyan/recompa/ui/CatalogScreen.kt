@@ -240,13 +240,14 @@ private fun Library(
     LaunchedEffect(activeGenre) { genre = activeGenre }
     val inList = searched.filter { activeGenre == null || activeGenre in it.port.genres }
     // Platforms of the current list, the most common first and "other" last.
-    val platforms = inList.groupingBy { it.port.originalPlatform }.eachCount().entries
+    // A port counts once under each platform its versions come from.
+    val platforms = inList.flatMap { it.port.platforms }.groupingBy { it }.eachCount().entries
         .sortedWith(compareBy({ it.key == "other" }, { -it.value }))
         .map { it.key to it.value }
     // A platform with no ports in the current list (say, after switching to Installed) is dropped.
     val activePlatform = platform?.takeIf { code -> platforms.any { it.first == code } }
     LaunchedEffect(activePlatform) { platform = activePlatform }
-    val visible = inList.filter { activePlatform == null || it.port.originalPlatform == activePlatform }
+    val visible = inList.filter { activePlatform == null || activePlatform in it.port.platforms }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     // A new order starts at the top of the list (with Select, the sort button or Settings);
     // staying on the same port could jump from the start to the end of the list.
@@ -776,7 +777,7 @@ private fun Featured(
             )
             Spacer(Modifier.height(if (dense) 6.dp else 8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pill(platformName(port.originalPlatform))
+                Pill(platformLabel(port))
                 Pill(typeName(port))
                 // Portrait: one line of pills; the genres are on the port's page.
                 if (!dense) port.genres.forEach { Pill(genreName(it)) }

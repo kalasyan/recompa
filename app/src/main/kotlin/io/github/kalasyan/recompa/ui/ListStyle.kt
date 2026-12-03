@@ -243,7 +243,7 @@ private fun ListRow(ui: LibraryUi, item: PortItem, showPlatform: Boolean) {
         )
         if (showPlatform) {
             Text(
-                platformName(item.port.originalPlatform),
+                platformLabel(item.port),
                 style = TextStyle(fontFamily = Rajdhani, fontWeight = FontWeight.Medium, fontSize = 14.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 12.dp),

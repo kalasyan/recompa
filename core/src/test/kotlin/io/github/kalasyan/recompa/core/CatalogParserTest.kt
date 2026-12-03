@@ -79,6 +79,18 @@ class CatalogParserTest {
     }
 
     @Test
+    fun aVersionCanComeFromAnotherPlatform() {
+        val port = CatalogParser.parse(sample.replace(
+            "{\"repo\": \"a/old\", \"asset_pattern\"",
+            "{\"repo\": \"a/old\", \"original_platform\": \"pc\", \"asset_pattern\"",
+        )).ports.single()
+        assertEquals("pc", port.platformOf(port.fork("a/old")!!))
+        assertEquals("n64", port.platformOf(port.fork("izzy2lost/Starship")!!))
+        assertEquals(listOf("n64", "pc"), port.platforms)
+        assertEquals(listOf("n64"), CatalogParser.parse(sample).ports.single().platforms)
+    }
+
+    @Test
     fun hidesRecompaItself() {
         val withSelf = sample.replace(
             "\"ports\": [{",

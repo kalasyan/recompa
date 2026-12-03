@@ -89,6 +89,17 @@ function platformName(code) {
   return platformNames[code] || PLATFORMS[code] || String(code).toUpperCase();
 }
 
+// The game's original platforms: the port's first, then its versions' own (a PC port of an N64 game...).
+function platformsOf(p) {
+  const out = [p.original_platform];
+  (p.forks || []).forEach((f) => { if (f.original_platform && !out.includes(f.original_platform)) out.push(f.original_platform); });
+  return out;
+}
+
+function platformLabel(p) {
+  return platformsOf(p).map(platformName).join(" · ");
+}
+
 function description(p) {
   return (lang !== "en" && p.i18n?.es?.description) || p.description || "";
 }
@@ -227,7 +238,7 @@ function portCard(p) {
   return el("a", { class: "port", href: portHref(p), "data-link": true, title: p.name },
     cover,
     el("div", { class: "name", text: p.name }),
-    el("div", { class: "plat", text: platformName(p.original_platform) }),
+    el("div", { class: "plat", text: platformLabel(p) }),
     p.rating && p.rating.n >= 3
       ? el("div", { class: "card-stars", text: `★ ${starAvg(p.rating)}` }) : null);
 }
@@ -246,7 +257,7 @@ async function loadCatalog() {
     latestDay = ports.map((p) => (p.added_at || "").slice(0, 10)).sort().pop() || "";
     globalStarsMean = starsMean(ports);
     document.getElementById("stat-ports").textContent = ports.length;
-    document.getElementById("stat-platforms").textContent = new Set(ports.map((p) => p.original_platform)).size;
+    document.getElementById("stat-platforms").textContent = new Set(ports.flatMap(platformsOf)).size;
   } catch (e) {
     console.error(e);
     index = { error: true };
@@ -460,7 +471,7 @@ function renderCarousel() {
       bg,
       el("div", { class: "slide-body" },
         el("div", { class: "tags" },
-          el("span", { class: "tag", text: platformName(p.original_platform) }),
+          el("span", { class: "tag", text: platformLabel(p) }),
           el("span", { class: "tag", text: t(`type.${p.type}`) }),
           isNew(p) ? el("span", { class: "tag new", text: t("badge.new") }) : null),
         logo,
@@ -515,7 +526,7 @@ function renderShelves() {
   const N = 18;
   const rated = ports.filter((p) => reportTotals(p.reports).total >= 2);
   const counts = {};
-  ports.forEach((p) => { counts[p.original_platform] = (counts[p.original_platform] || 0) + 1; });
+  ports.forEach((p) => platformsOf(p).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
   const top = Object.keys(counts).filter((c) => c !== "other").sort((a, b) => counts[b] - counts[a]).slice(0, 4);
   box.replaceChildren(
     shelf(t("shelf.new"), sorted(ports, "added").slice(0, N), "catalogo/?orden=added"),
@@ -523,7 +534,7 @@ function renderShelves() {
     rated.length >= 6 ? shelf(t("shelf.rating"), sorted(rated, "rating").slice(0, N), "catalogo/?orden=rating") : null,
     shelf(t("shelf.updated"), sorted(ports, "updated").slice(0, N), "catalogo/?orden=updated"),
     ...top.map((c) => shelf(t("shelf.platform", { p: platformName(c) }),
-      sorted(ports.filter((p) => p.original_platform === c), "downloads").slice(0, N),
+      sorted(ports.filter((p) => platformsOf(p).includes(c)), "downloads").slice(0, N),
       `catalogo/?plataforma=${encodeURIComponent(c)}`)),
   );
 }
@@ -562,7 +573,7 @@ function fillSelect(select, options, value) {
 function filteredPorts({ ignorePlatform = false } = {}) {
   const q = filters.q.trim().toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "");
   return ports.filter((p) =>
-    (ignorePlatform || !filters.platform || p.original_platform === filters.platform) &&
+    (ignorePlatform || !filters.platform || platformsOf(p).includes(filters.platform)) &&
     (!filters.genre || (p.genres || []).includes(filters.genre)) &&
     (!filters.type || p.type === filters.type) &&
     (!filters.works || worksWell(p)) &&
@@ -571,10 +582,12 @@ function filteredPorts({ ignorePlatform = false } = {}) {
 
 function renderChips() {
   const counts = {};
-  filteredPorts({ ignorePlatform: true }).forEach((p) => { counts[p.original_platform] = (counts[p.original_platform] || 0) + 1; });
+  const shown = filteredPorts({ ignorePlatform: true });
+  shown.forEach((p) => platformsOf(p).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
   const codes = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
   if (filters.platform && !codes.includes(filters.platform)) codes.push(filters.platform);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  // A game on several platforms counts once in "All".
+  const total = shown.length;
   const chip = (code, label) => el("button", {
     type: "button", class: "chip", "aria-pressed": String(filters.platform === code), text: label,
     onclick: () => { filters.platform = code; catalogChanged(); },
@@ -690,6 +703,7 @@ function forkCard(p, f) {
   if (f.official) badges.push(el("span", { class: "tag", text: lang === "en" ? "Official" : "Oficial" }));
   if (f.verified && f.tested_on?.length) badges.push(el("span", { class: "tag ok", text: (lang === "en" ? "Tested on " : "Probado en ") + f.tested_on.join(", ") }));
   if (f.type && f.type !== p.type) badges.push(el("span", { class: "tag", text: t(`type.${f.type}`) }));
+  if (f.original_platform && f.original_platform !== p.original_platform) badges.push(el("span", { class: "tag", text: platformName(f.original_platform) }));
   const facts = [];
   if (rel) {
     facts.push(t("port.release", { tag: rel.tag }));
@@ -813,7 +827,7 @@ function renderPortPage() {
   if (hero) backdrop.append(el("img", { src: hero, alt: "", referrerpolicy: "no-referrer", onerror: (e) => e.target.remove() }));
 
   const tags = el("div", { class: "tags" },
-    el("a", { class: "tag", href: `catalogo/?plataforma=${encodeURIComponent(p.original_platform)}`, "data-link": true, text: platformName(p.original_platform) }),
+    ...platformsOf(p).map((c) => el("a", { class: "tag", href: `catalogo/?plataforma=${encodeURIComponent(c)}`, "data-link": true, text: platformName(c) })),
     el("a", { class: "tag", href: `catalogo/?tipo=${encodeURIComponent(p.type)}`, "data-link": true, text: t(`type.${p.type}`) }),
     ...(p.genres || []).map((g) => el("a", { class: "tag soft", href: `catalogo/?genero=${encodeURIComponent(g)}`, "data-link": true, text: t(`genre.${g}`) })),
     isNew(p) ? el("span", { class: "tag new", text: t("badge.new") }) : null);
@@ -880,7 +894,7 @@ function renderPortPage() {
     el("ul", { class: "plain links" },
       p.upstream ? el("li", {}, el("a", { href: p.upstream, rel: "noopener" }, svg(ICON.open), t("port.upstream"))) : null));
 
-  const related = sorted(ports.filter((x) => x.original_platform === p.original_platform && x !== p), "downloads").slice(0, 18);
+  const related = sorted(ports.filter((x) => x !== p && platformsOf(x).includes(p.original_platform)), "downloads").slice(0, 18);
 
   box.replaceChildren(
     backdrop,

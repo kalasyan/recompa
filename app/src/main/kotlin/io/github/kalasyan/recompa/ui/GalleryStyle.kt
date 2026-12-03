@@ -80,7 +80,8 @@ internal fun GalleryLibrary(ui: LibraryUi) {
     // Rows: by platform when showing every platform, by first letter within one.
     val rows = remember(ui.items, ui.platform) {
         if (ui.platform == null) {
-            ui.items.groupBy { it.port.originalPlatform }.map { (p, list) -> p to list }
+            ui.items.flatMap { item -> item.port.platforms.map { it to item } }
+                .groupBy({ it.first }, { it.second }).map { (p, list) -> p to list }
         } else {
             ui.items.groupBy { (it.port.sortName ?: it.port.game).firstOrNull()?.uppercaseChar()?.takeIf(Char::isLetter) ?: '#' }
                 .map { (letter, list) -> letter.toString() to list }
