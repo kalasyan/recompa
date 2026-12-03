@@ -30,11 +30,17 @@ object AbiChoice {
      * The APK of [this] release for a device with [deviceAbis] (in the system's order of
      * preference): the first one that supports the preferred ABI, else one without native
      * code, else the main asset. A release without variants always returns its main asset.
+     *
+     * When no APK says it has the preferred ABI but one says nothing at all (a name without
+     * an architecture, like `GDroid-0.1.31.apk` next to `GDroid-0.1.31-armv7.apk`), that one
+     * is taken before falling back to a less preferred ABI: on a 64-bit device the plain
+     * build is almost always the 64-bit one, and a 32-bit APK fails on 64-bit-only devices.
      */
     fun assetFor(release: Release, deviceAbis: List<String>): ReleaseAsset {
         if (release.variants.isEmpty()) return release.asset
-        for (abi in deviceAbis) {
+        for ((i, abi) in deviceAbis.withIndex()) {
             release.allAssets.firstOrNull { abisOf(it)?.contains(abi) == true }?.let { return it }
+            if (i == 0) release.allAssets.firstOrNull { abisOf(it) == null }?.let { return it }
         }
         release.allAssets.firstOrNull { abisOf(it)?.isEmpty() == true }?.let { return it }
         return release.asset

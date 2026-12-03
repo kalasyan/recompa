@@ -48,6 +48,19 @@ class AbiChoiceTest {
     }
 
     @Test
+    fun aPlainNameWinsOverA32BitApkOnA64BitDevice() {
+        // tinsarfal/GDroid: the arm64 build has no architecture in its name.
+        val plain = asset("GDroid-0.1.31.apk")
+        val v7 = asset("GDroid-0.1.31-armv7.apk")
+        assertEquals(plain, AbiChoice.assetFor(release(v7, listOf(plain)), arm64Phone))
+        assertEquals(plain, AbiChoice.assetFor(release(plain, listOf(v7)), arm64Phone))
+        assertEquals(v7, AbiChoice.assetFor(release(plain, listOf(v7)), phone32))
+        val known = asset("GDroid-0.1.31.apk", abis = listOf("arm64-v8a"))
+        assertEquals(known, AbiChoice.assetFor(release(known, listOf(v7)), arm64Phone))
+        assertEquals(v7, AbiChoice.assetFor(release(known, listOf(v7)), phone32))
+    }
+
+    @Test
     fun fallsBackToAUniversalApk() {
         val arm64 = asset("game-arm64-v8a.apk")
         val universal = asset("game-universal.apk")
