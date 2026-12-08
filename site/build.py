@@ -22,7 +22,7 @@ from PIL import Image
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
-FILES = ["index.html", "style.css", "strings.js", "app.js", "icon.png", "badge.svg", "badge-en.svg"]
+FILES = ["index.html", "style.css", "strings.js", "app.js", "icon.png", "badge.svg", "badge-en.svg", "recompa-agent.md"]
 PAGES = ["catalogo", "comprobar", "sugerir", "guia", "sdk"]
 PORT_ID = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 # Recompa updating itself is a catalog entry for old apps, not a game for the website.

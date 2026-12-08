@@ -26,6 +26,7 @@ const SORTS = ["name", "added", "downloads", "rating", "stars", "updated"];
 const ES_HTML = {};
 const BASE = new URL(document.baseURI);
 let lang = "es";
+const LANGS = ["es", "en", "fr", "pt", "de"];
 let release = null;
 let index = null;
 let ports = [];
@@ -48,7 +49,8 @@ function stored(key) {
 
 function t(key, vars) {
   // Falls back to the Spanish text, so a missing translation never shows the key.
-  let s = (lang === "en" ? STRINGS.en[key] : undefined) ?? ES_HTML[key] ?? STRINGS.es[key] ?? key;
+  // Other languages fall back to English: only some pages are translated into all of them.
+  let s = (lang !== "es" ? STRINGS[lang]?.[key] ?? STRINGS.en[key] : undefined) ?? ES_HTML[key] ?? STRINGS.es[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
   return s;
 }
@@ -101,7 +103,7 @@ function platformLabel(p) {
 }
 
 function description(p) {
-  return (lang !== "en" && p.i18n?.es?.description) || p.description || "";
+  return (lang !== "en" && p.i18n?.[lang]?.description) || p.description || "";
 }
 
 function formatDate(iso) {
@@ -274,7 +276,7 @@ function catalogError(box) {
 
 function applyLang() {
   document.documentElement.lang = lang;
-  document.getElementById("lang").textContent = lang === "en" ? "ES" : "EN";
+  document.getElementById("lang").value = lang;
   document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
   document.querySelectorAll("[data-i18n-html]").forEach((n) => { n.innerHTML = t(n.dataset.i18nHtml); });
   document.querySelectorAll("[data-i18n-alt]").forEach((n) => { n.alt = t(n.dataset.i18nAlt); });
@@ -290,10 +292,13 @@ function setupLang() {
   document.querySelectorAll("[data-i18n-html]").forEach((n) => { ES_HTML[n.dataset.i18nHtml] = n.innerHTML; });
   document.querySelectorAll("[data-i18n-alt]").forEach((n) => { ES_HTML[n.dataset.i18nAlt] = n.alt; });
   document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { ES_HTML[n.dataset.i18nPlaceholder] = n.placeholder; });
-  const browser = (navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en";
+  const browser = (navigator.language || "es").toLowerCase().slice(0, 2);
   lang = stored("lang") || browser;
-  document.getElementById("lang").addEventListener("click", () => {
-    lang = lang === "en" ? "es" : "en";
+  if (!LANGS.includes(lang)) lang = "en";
+  const picker = document.getElementById("lang");
+  picker.value = lang;
+  picker.addEventListener("change", () => {
+    lang = picker.value;
     store("lang", lang);
     applyLang();
   });
@@ -368,7 +373,7 @@ function render({ keepScroll = false } = {}) {
     if (a.dataset.nav === route.view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   document.body.dataset.view = route.view;
-  const defaultTitle = "Recompa · " + (lang === "en" ? "Native game ports for Android" : "Ports nativos de juegos para Android");
+  const defaultTitle = "Recompa · " + (lang === "es" ? "Ports nativos de juegos para Android" : "Native game ports for Android");
   switch (route.view) {
     case "home": setMeta(defaultTitle, t("hero.lead")); renderHome(); break;
     case "catalog": setMeta(`${t("catalog.title")} · Recompa`, t("catalog.sub")); renderCatalogPage(previous.view !== "catalog"); break;
@@ -376,7 +381,7 @@ function render({ keepScroll = false } = {}) {
     case "check": setMeta(`${t("check.title")} · Recompa`, t("check.sub")); renderCheck(); break;
     case "suggest": setMeta(`${t("suggest.title")} · Recompa`, t("suggest.sub")); renderSuggest(); break;
     case "guide": setMeta(`${t("guide.title")} · Recompa`, t("guide.sub")); break;
-    case "sdk": setMeta(`${t("sdk.title")} · Recompa`, t("sdk.sub")); break;
+    case "sdk": setMeta(`${t("sdk.title")} · Recompa`, t("sdk.sub")); renderSdk(); break;
     default: setMeta(`${t("missing.title")} · Recompa`, t("missing.d"));
   }
   if (keepScroll) return;
@@ -648,7 +653,7 @@ function renderCatalogList() {
 // ---------------------------------------------------------------- a port's page
 
 function assetText(p, a) {
-  const es = lang !== "en" ? p.i18n?.es?.assets?.[a.id] : null;
+  const es = lang !== "en" ? p.i18n?.[lang]?.assets?.[a.id] : null;
   return {
     label: es?.label || a.label,
     instructions: es?.instructions_md || a.instructions_md || "",
@@ -671,7 +676,7 @@ function reportLegend(s) {
 
 /** A known issue of [f] in the page's language (the index keeps the English text, Spanish in i18n). */
 function knownIssueText(p, f, issue) {
-  const es = lang !== "en" ? p.i18n?.es?.known_issues?.[f.repo]?.[issue.id] : null;
+  const es = lang !== "en" ? p.i18n?.[lang]?.known_issues?.[f.repo]?.[issue.id] : null;
   return es || issue.text;
 }
 
@@ -701,8 +706,8 @@ function forkCard(p, f) {
   const rel = f.release;
   const badges = [];
   if (f.channel === "beta" || rel?.prerelease) badges.push(el("span", { class: "tag", text: f.channel === "beta" ? "Beta" : t("port.prerelease") }));
-  if (f.official) badges.push(el("span", { class: "tag", text: lang === "en" ? "Official" : "Oficial" }));
-  if (f.verified && f.tested_on?.length) badges.push(el("span", { class: "tag ok", text: (lang === "en" ? "Tested on " : "Probado en ") + f.tested_on.join(", ") }));
+  if (f.official) badges.push(el("span", { class: "tag", text: lang === "es" ? "Oficial" : "Official" }));
+  if (f.verified && f.tested_on?.length) badges.push(el("span", { class: "tag ok", text: (lang === "es" ? "Probado en " : "Tested on ") + f.tested_on.join(", ") }));
   if (f.type && f.type !== p.type) badges.push(el("span", { class: "tag", text: t(`type.${f.type}`) }));
   if (f.original_platform && f.original_platform !== p.original_platform) badges.push(el("span", { class: "tag", text: platformName(f.original_platform) }));
   const facts = [];
@@ -1280,6 +1285,237 @@ async function sendSuggestion(e) {
   } finally {
     button.disabled = false;
   }
+}
+
+// ---------------------------------------------------------------- for port developers (sdk/)
+
+// Always in English: it is pasted into the developer's AI agent.
+const SDK_PROMPT = "I want to get this Android port into the Recompa catalog (https://recompa.app). " +
+  "Read the guide at https://recompa.app/recompa-agent.md (or the attached recompa-agent.md) and follow its " +
+  "\"Your task\" section: write recompa.json for this repository, validate it against the schema, make our " +
+  "releases publish it, and tell me what I have to do on GitHub. Ask me for anything you can't find in the " +
+  "repository, especially the SHA-1 of every game dump the port accepts. Never invent a hash.";
+const SDK_FIELDS = ["$schema", "format", "name", "game", "sort_name", "original_platform", "type", "upstream", "license",
+  "description", "genres", "dual_screen", "asset_pattern", "assets"];
+const SDK_FORBIDDEN = ["id", "package", "signer_sha256", "abi", "min_sdk", "verified", "official", "hidden", "channel", "repo"];
+const SDK_TYPES = ["recomp", "decomp", "source-port", "emulator"];
+const SDK_DELIVERY = ["in_app_picker", "shared_folder", "intent"];
+const SDK_GENRES = ["action", "adventure", "platform", "shooter", "rpg", "fighting", "racing", "sports", "strategy",
+  "simulation", "puzzle", "horror", "arcade", "music"];
+const SHA1_RE = /^[0-9a-f]{40}$/;
+let sdkReady = false;
+let sdkPlatformsFilled = false;
+const sdkHashes = [];   // [{ sha1, label, format }]
+
+async function copyText(text, button) {
+  try { await navigator.clipboard.writeText(text); } catch (e) { return; }
+  const span = button.querySelector("span") || button;
+  const before = span.textContent;
+  span.textContent = t("sdk.copied");
+  setTimeout(() => { span.textContent = before; }, 1600);
+}
+
+function downloadText(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = el("a", { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function sdkPlatformIds() {
+  return catalogReady() ? (index.platforms || []).map((p) => p.id) : null;
+}
+
+/** recompa.json from the generator's form, and what is still missing. */
+function sdkBuild() {
+  const f = document.getElementById("sdk-form").elements;
+  const v = (name) => f[name].value.trim();
+  const out = { $schema: "https://recompa.app/schema/recompa.json", format: 1 };
+  if (v("name")) out.name = v("name");
+  out.game = v("game");
+  out.original_platform = f.original_platform.value || "n64";
+  out.type = f.type.value;
+  if (v("upstream")) out.upstream = v("upstream");
+  if (v("description")) out.description = v("description");
+  if (f.dual_screen.checked) out.dual_screen = true;
+  const problems = [];
+  if (!out.game) problems.push(t("sdk.p.game"));
+  if (!out.description) problems.push(t("sdk.p.description"));
+  if (f.has_asset.checked) {
+    const delivery = { mode: f.delivery.value };
+    if (delivery.mode === "shared_folder" && v("path")) delivery.path = v("path");
+    const asset = { id: out.original_platform === "pc" ? "data" : "rom", label: v("asset_label") || t("sdk.gen.assetDefault"),
+      accepted: sdkHashes.filter((h) => SHA1_RE.test(h.sha1)).map((h) => ({ sha1: h.sha1, ...(h.label ? { label: h.label } : {}), ...(h.format ? { format: h.format } : {}) })) };
+    if (out.original_platform === "n64" && sdkHashes.some((h) => h.convert)) asset.convert_from = ["v64", "n64"];
+    asset.delivery = delivery;
+    out.assets = [asset];
+    if (!v("asset_label")) problems.push(t("sdk.p.label"));
+    if (!asset.accepted.length) problems.push(t("sdk.p.hash"));
+    if (sdkHashes.some((h) => h.sha1 && !SHA1_RE.test(h.sha1))) problems.push(t("sdk.p.badHash"));
+    if (delivery.mode === "shared_folder" && !delivery.path) problems.push(t("sdk.p.path"));
+  }
+  return { json: JSON.stringify(out, null, 2) + "\n", problems };
+}
+
+function sdkRenderOutput() {
+  const { json, problems } = sdkBuild();
+  document.getElementById("sdk-json").textContent = json;
+  const list = document.getElementById("sdk-gen-problems");
+  list.replaceChildren(...(problems.length ? problems.map((p) => el("li", { class: "warn", text: p }))
+    : [el("li", { class: "ok", text: t("sdk.p.ok") })]));
+  const f = document.getElementById("sdk-form").elements;
+  document.querySelector("#sdk-form .asset-fields").hidden = !f.has_asset.checked;
+  document.querySelector("#sdk-form .folder-only").hidden = f.delivery.value !== "shared_folder";
+}
+
+function sdkRenderHashes() {
+  const box = document.getElementById("sdk-hashes");
+  box.replaceChildren(...sdkHashes.map((h, i) => {
+    const sha = el("input", { value: h.sha1, placeholder: "SHA-1", "aria-label": "SHA-1", class: "mono", spellcheck: "false" });
+    sha.addEventListener("input", () => { h.sha1 = sha.value.trim().toLowerCase(); sdkRenderOutput(); });
+    const label = el("input", { value: h.label, placeholder: t("sdk.gen.version"), "aria-label": t("sdk.gen.version") });
+    label.addEventListener("input", () => { h.label = label.value.trim(); sdkRenderOutput(); });
+    const remove = el("button", { type: "button", class: "icon-x", "aria-label": t("sdk.gen.remove"), text: "×" });
+    remove.addEventListener("click", () => { sdkHashes.splice(i, 1); sdkRenderHashes(); sdkRenderOutput(); });
+    return el("div", { class: "hash-row" + (h.busy ? " busy" : "") }, sha, label, remove,
+      h.note ? el("small", { class: "muted", text: h.note }) : null);
+  }));
+}
+
+async function sdkHashFiles(files) {
+  for (const file of files) {
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const row = { sha1: "", label: "", format: ext.length <= 5 ? ext : "", busy: true, note: `${file.name} · ${t("sdk.gen.hashing")}` };
+    sdkHashes.push(row);
+    sdkRenderHashes();
+    try {
+      const h = await hashStream(file.stream(), file.size);
+      if (h.swapped) {
+        // A .v64/.n64 ROM: the port reads .z64, which is what Recompa converts it to.
+        row.sha1 = h.swapped; row.format = "z64"; row.convert = true;
+        row.note = `${file.name} · ${t("sdk.gen.converted")}`;
+      } else {
+        row.sha1 = h.raw;
+        row.note = file.name;
+      }
+    } catch (e) {
+      row.note = `${file.name} · ${t("sdk.gen.hashError")}`;
+    }
+    row.busy = false;
+    sdkRenderHashes();
+    sdkRenderOutput();
+  }
+}
+
+/** What Recompa would make of a recompa.json: [{ level: ok|warn|error, text }]. */
+function sdkCheck(text) {
+  const out = [];
+  const err = (s) => out.push({ level: "error", text: s });
+  const warn = (s) => out.push({ level: "warn", text: s });
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return [{ level: "error", text: t("sdk.c.json", { e: e.message }) }]; }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return [{ level: "error", text: t("sdk.c.object") }];
+  const ignored = SDK_FORBIDDEN.filter((k) => k in data);
+  if (ignored.length) warn(t("sdk.c.ignored", { f: ignored.join(", ") }));
+  const unknown = Object.keys(data).filter((k) => !SDK_FIELDS.includes(k) && !SDK_FORBIDDEN.includes(k));
+  if (unknown.length) err(t("sdk.c.unknown", { f: unknown.join(", ") }));
+  if (data.format !== 1) err(t("sdk.c.format"));
+  for (const k of ["game", "original_platform", "type"]) if (typeof data[k] !== "string" || !data[k]) err(t("sdk.c.required", { f: k }));
+  if (data.type && !SDK_TYPES.includes(data.type)) err(t("sdk.c.type", { v: data.type }));
+  const platforms = sdkPlatformIds();
+  if (platforms && data.original_platform && !platforms.includes(data.original_platform)) warn(t("sdk.c.platform", { v: data.original_platform }));
+  if (data.genres && (!Array.isArray(data.genres) || data.genres.some((g) => !SDK_GENRES.includes(g)))) err(t("sdk.c.genres"));
+  if (data.asset_pattern) { try { new RegExp(data.asset_pattern.replace(/^\(\?i\)/, "")); } catch (e) { err(t("sdk.c.pattern")); } }
+  if (!data.description) warn(t("sdk.c.noDescription"));
+  if (data.assets !== undefined) {
+    if (!Array.isArray(data.assets)) err(t("sdk.c.assets"));
+    else data.assets.forEach((a, i) => {
+      const where = a && a.id ? a.id : `#${i + 1}`;
+      if (!a || typeof a !== "object") { err(t("sdk.c.assets")); return; }
+      if (!/^[a-z0-9_-]+$/.test(a.id || "")) err(t("sdk.c.assetId", { a: where }));
+      if (!a.label) err(t("sdk.c.assetLabel", { a: where }));
+      if (!Array.isArray(a.accepted) || a.accepted.some((x) => !SHA1_RE.test(x?.sha1 || ""))) err(t("sdk.c.assetSha", { a: where }));
+      else if (!a.accepted.length && !a.manual) warn(t("sdk.c.assetEmpty", { a: where }));
+      if (!a.delivery || !SDK_DELIVERY.includes(a.delivery.mode)) err(t("sdk.c.assetDelivery", { a: where }));
+    });
+  }
+  if (!out.some((o) => o.level === "error")) {
+    const n = Array.isArray(data.assets) ? data.assets.length : 0;
+    out.unshift({ level: "ok", text: t("sdk.c.ok", { n }) });
+  }
+  return out;
+}
+
+function sdkRenderCheck() {
+  const text = document.getElementById("sdk-check-input").value.trim();
+  const list = document.getElementById("sdk-check-result");
+  list.replaceChildren(...(text ? sdkCheck(text).map((o) => el("li", { class: o.level, text: o.text })) : []));
+}
+
+function sdkRenderBadge() {
+  const id = document.getElementById("sdk-badge-id").value.trim().toLowerCase() || "your-port";
+  const es = document.getElementById("sdk-badge-lang").value === "es";
+  const file = es ? "badge.svg" : "badge-en.svg";
+  const alt = es ? "Disponible en Recompa" : "Available on Recompa";
+  const img = document.getElementById("sdk-badge-img");
+  img.src = file; img.alt = alt; img.width = es ? 186 : 180;
+  document.getElementById("sdk-badge-link").href = `port/${encodeURIComponent(id)}/`;
+  document.getElementById("sdk-badge-md").textContent = `[![${alt}](https://recompa.app/${file})](https://recompa.app/port/${id}/)`;
+}
+
+function setupSdk() {
+  sdkReady = true;
+  document.getElementById("sdk-prompt").textContent = SDK_PROMPT;
+  document.getElementById("sdk-copy-prompt").addEventListener("click", (e) => copyText(SDK_PROMPT, e.currentTarget));
+  const form = document.getElementById("sdk-form");
+  form.addEventListener("input", sdkRenderOutput);
+  form.addEventListener("change", sdkRenderOutput);
+  form.addEventListener("submit", (e) => e.preventDefault());
+  document.getElementById("sdk-copy-json").addEventListener("click", (e) => copyText(sdkBuild().json, e.currentTarget));
+  document.getElementById("sdk-download-json").addEventListener("click", () => downloadText("recompa.json", sdkBuild().json));
+  document.getElementById("sdk-add-hash").addEventListener("click", () => {
+    sdkHashes.push({ sha1: "", label: "", format: "" }); sdkRenderHashes(); sdkRenderOutput();
+  });
+  const drop = document.getElementById("sdk-drop");
+  const input = document.getElementById("sdk-file");
+  drop.addEventListener("click", () => input.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+  input.addEventListener("change", () => { sdkHashFiles([...input.files]); input.value = ""; });
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); sdkHashFiles([...e.dataTransfer.files]); });
+  const check = document.getElementById("sdk-check-input");
+  check.addEventListener("input", sdkRenderCheck);
+  check.addEventListener("dragover", (e) => e.preventDefault());
+  check.addEventListener("drop", async (e) => {
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    e.preventDefault();
+    check.value = await file.text();
+    sdkRenderCheck();
+  });
+  document.getElementById("sdk-badge-id").addEventListener("input", sdkRenderBadge);
+  document.getElementById("sdk-badge-lang").addEventListener("change", sdkRenderBadge);
+  document.getElementById("sdk-badge-lang").value = lang === "es" ? "es" : "en";
+  document.getElementById("sdk-copy-badge").addEventListener("click", (e) =>
+    copyText(document.getElementById("sdk-badge-md").textContent, e.currentTarget));
+}
+
+function renderSdk() {
+  if (!sdkReady) setupSdk();
+  if (catalogReady() && !sdkPlatformsFilled) {
+    sdkPlatformsFilled = true;
+    const select = document.getElementById("sdk-platforms");
+    const current = select.value;
+    select.replaceChildren(...(index.platforms || []).map((p) => el("option", { value: p.id, text: p.name })));
+    select.value = current || "n64";
+    document.getElementById("sdk-port-ids").replaceChildren(...ports.map((p) => el("option", { value: p.id, text: p.name })));
+  } else if (!sdkPlatformsFilled && !document.getElementById("sdk-platforms").options.length) {
+    document.getElementById("sdk-platforms").append(el("option", { value: "n64", text: "Nintendo 64" }));
+  }
+  sdkRenderOutput();
+  sdkRenderCheck();
+  sdkRenderBadge();
 }
 
 // ---------------------------------------------------------------- start
