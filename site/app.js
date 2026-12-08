@@ -259,6 +259,7 @@ async function loadCatalog() {
     latestDay = ports.map((p) => (p.added_at || "").slice(0, 10)).sort().pop() || "";
     globalStarsMean = starsMean(ports);
     document.getElementById("stat-ports").textContent = ports.length;
+    document.querySelectorAll("[data-count]").forEach((n) => { n.textContent = t(n.dataset.i18n, { n: portsRounded() }); });
     document.getElementById("stat-platforms").textContent = new Set(ports.flatMap(platformsOf)).size;
   } catch (e) {
     console.error(e);
@@ -277,9 +278,11 @@ function catalogError(box) {
 function applyLang() {
   document.documentElement.lang = lang;
   document.getElementById("lang").value = lang;
-  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  const count = { n: portsRounded() };
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n, count); });
   document.querySelectorAll("[data-i18n-html]").forEach((n) => { n.innerHTML = t(n.dataset.i18nHtml); });
   document.querySelectorAll("[data-i18n-alt]").forEach((n) => { n.alt = t(n.dataset.i18nAlt); });
+  showcaseLang();
   document.querySelectorAll("[data-i18n-placeholder]").forEach((n) => { n.placeholder = t(n.dataset.i18nPlaceholder); });
   document.querySelectorAll("[data-i18n-aria]").forEach((n) => { n.setAttribute("aria-label", t(n.dataset.i18nAria)); });
   renderVersion();
@@ -434,6 +437,53 @@ function setupSearch() {
   });
 }
 
+// ---------------------------------------------------------------- home: the app's styles
+
+// "More than N ports": the catalog rounded down to the hundred. Before it loads, the number
+// build.py wrote into the Spanish page.
+function portsRounded() {
+  if (ports.length) return ports.length >= 100 ? Math.floor(ports.length / 100) * 100 : Math.floor(ports.length / 10) * 10;
+  return (document.querySelector("[data-count]")?.textContent.match(/\d+/) || ["800"])[0];
+}
+
+// The screenshots are of the app in Spanish or in English; the other languages show English.
+const shotDir = () => `img/${lang === "es" ? "es" : "en"}/`;
+let stackTimer = null;
+let shownStyle = "classic";
+
+function showStyle(id) {
+  shownStyle = id;
+  document.getElementById("style-img").src = `${shotDir()}${id}.jpg`;
+  document.getElementById("style-img").alt = t(`style.${id}`);
+  document.getElementById("style-desc").textContent = t(`style.${id}.d`);
+  document.querySelectorAll("#style-tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.style === id)));
+}
+
+function showcaseLang() {
+  document.querySelectorAll("#stack img").forEach((img) => { img.src = `${shotDir()}${img.dataset.style}.jpg`; });
+  document.getElementById("hub-img").src = `${shotDir()}hub.jpg`;
+  showStyle(shownStyle);
+  const front = document.querySelector("#stack img:last-of-type");
+  document.getElementById("stack-label").textContent = front ? t(`style.${front.dataset.style}`) : "";
+}
+
+function setupShowcase() {
+  document.querySelectorAll("#style-tabs [role=tab]").forEach((b) => b.addEventListener("click", () => showStyle(b.dataset.style)));
+  const stack = document.getElementById("stack");
+  // Every few seconds the front screenshot goes to the back of the pile.
+  const cycle = () => {
+    const front = stack.querySelector("img:last-of-type");
+    stack.prepend(front);
+    const next = stack.querySelector("img:last-of-type");
+    document.getElementById("stack-label").textContent = t(`style.${next.dataset.style}`);
+  };
+  stack.addEventListener("click", cycle);
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    stackTimer = setInterval(() => { if (route.view === "home" && !document.hidden) cycle(); }, 3500);
+  }
+  showcaseLang();
+}
+
 // ---------------------------------------------------------------- home: featured carousel and shelves
 
 let carouselTimer = null;
@@ -531,17 +581,10 @@ function renderShelves() {
   const box = document.getElementById("shelves");
   const N = 18;
   const rated = ports.filter((p) => reportTotals(p.reports).total >= 2);
-  const counts = {};
-  ports.forEach((p) => platformsOf(p).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
-  const top = Object.keys(counts).filter((c) => c !== "other").sort((a, b) => counts[b] - counts[a]).slice(0, 4);
   box.replaceChildren(
     shelf(t("shelf.new"), sorted(ports, "added").slice(0, N), "catalogo/?orden=added"),
     shelf(t("shelf.downloads"), sorted(ports, "downloads").slice(0, N), "catalogo/?orden=downloads"),
     rated.length >= 6 ? shelf(t("shelf.rating"), sorted(rated, "rating").slice(0, N), "catalogo/?orden=rating") : null,
-    shelf(t("shelf.updated"), sorted(ports, "updated").slice(0, N), "catalogo/?orden=updated"),
-    ...top.map((c) => shelf(t("shelf.platform", { p: platformName(c) }),
-      sorted(ports.filter((p) => platformsOf(p).includes(c)), "downloads").slice(0, N),
-      `catalogo/?plataforma=${encodeURIComponent(c)}`)),
   );
 }
 
@@ -1521,6 +1564,7 @@ function renderSdk() {
 // ---------------------------------------------------------------- start
 
 setupLang();
+setupShowcase();
 setupRouter();
 setupSearch();
 render();

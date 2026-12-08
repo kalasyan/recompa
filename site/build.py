@@ -40,12 +40,19 @@ def main(out: Path) -> None:
     for name in ("strings.js", "app.js", "style.css"):
         version = hashlib.sha256((SITE / name).read_bytes()).hexdigest()[:10]
         html = html.replace(f'"{name}"', f'"{name}?v={version}"')
+    # The page says "more than N ports": N comes from the catalog, rounded down to the hundred.
+    count = listed_ports(out)
+    html = html.replace("__PORTS_EXACT__", str(count) if count else "800+")
+    html = html.replace("__PORTS__", str(rounded(count) if count else 800))
     if WEB_ANALYTICS_TOKEN:
         beacon = ("<script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
                   f"data-cf-beacon='{{\"token\": \"{WEB_ANALYTICS_TOKEN}\"}}'></script>\n")
         html = html.replace("</body>", beacon + "</body>")
     (out / "index.html").write_text(html, encoding="utf-8")
     shutil.copy2(ROOT / "docs" / "logo.svg", out / "logo.svg")
+    # The home page's screenshots of the app, one folder per app language.
+    shutil.rmtree(out / "img", ignore_errors=True)
+    shutil.copytree(SITE / "img", out / "img")
     # The README screenshots are large PNGs; the site uses smaller JPEGs.
     shots = out / "screenshots"
     shots.mkdir(exist_ok=True)
@@ -55,6 +62,21 @@ def main(out: Path) -> None:
         img.save(shots / f"{png.stem}.jpg", quality=82, optimize=True, progressive=True)
     (out / ".nojekyll").touch()
     write_pages(out, html)
+
+
+def listed_ports(out: Path) -> int:
+    """How many ports the website lists, as app.js counts them; 0 without a catalog."""
+    catalog = out / "index.json"
+    if not catalog.exists():
+        return 0
+    ports = json.loads(catalog.read_text(encoding="utf-8")).get("ports", [])
+    return sum(1 for p in ports
+               if p.get("id") not in HIDDEN_PORT_IDS and any(f.get("release") for f in p.get("forks", [])))
+
+
+def rounded(count: int) -> int:
+    """850 → 800: the number that "more than" stays true for."""
+    return count // 100 * 100 if count >= 100 else count // 10 * 10
 
 
 def domain(out: Path) -> str:
