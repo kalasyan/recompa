@@ -43,6 +43,8 @@ import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.DeliveryMode
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.rom.RomMatch
+import io.github.kalasyan.recompa.sdk.SdkApps
+import io.github.kalasyan.recompa.sdk.SdkFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
@@ -54,7 +56,13 @@ val LocalSourceChipsInHeader = androidx.compose.runtime.staticCompositionLocalOf
 private sealed interface AssetStep {
     data object Idle : AssetStep
     data object Working : AssetStep
-    data class Ready(val file: File, val fileName: String, val verified: Boolean, val sha1: String?) : AssetStep
+    data class Ready(
+        val file: File, val fileName: String, val verified: Boolean, val sha1: String?,
+        /** Kept for recompa-sdk: Recompa hands it to the port when it opens it ([SdkFiles]). */
+        val keptForSdk: Boolean = false,
+        /** The copy for recompa-sdk did not fit: how much it needed. */
+        val sdkNoSpace: Long? = null,
+    ) : AssetStep
     data class WrongVersion(val sha1: String) : AssetStep
     data object BadArchive : AssetStep
     data object Failed : AssetStep
@@ -119,7 +127,20 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
     }
 
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) launchStep { stepOf(files.prepare(port, asset, uri)) }
+        if (uri != null) launchStep {
+            val match = files.prepare(port, asset, uri)
+            // A port that uses recompa-sdk gets the file when Recompa opens it: keep it for that.
+            if (match is RomMatch.Accepted && SdkApps.usesSdk(context, port, manager.packageName(port))) {
+                try {
+                    SdkFiles(context).keep(port.id, asset.id, match, uri)
+                    AssetStep.Ready(match.file, match.fileName, verified = true, sha1 = null, keptForSdk = true)
+                } catch (e: SdkFiles.NoSpaceException) {
+                    AssetStep.Ready(match.file, match.fileName, verified = true, sha1 = null, sdkNoSpace = e.needed)
+                }
+            } else {
+                stepOf(match)
+            }
+        }
     }
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val ready = step as? AssetStep.Ready
@@ -173,6 +194,13 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                     } else {
                         Text(stringResource(R.string.asset_unverifiable, current.fileName), style = MaterialTheme.typography.titleSmall)
                         current.sha1?.let { Sha1(it) }
+                    }
+                    if (current.keptForSdk) {
+                        Text(stringResource(R.string.sdk_kept, port.name), style = MaterialTheme.typography.bodySmall, color = OkGreen)
+                    }
+                    current.sdkNoSpace?.let {
+                        Text(stringResource(R.string.sdk_no_space, android.text.format.Formatter.formatFileSize(context, it)),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     }
                     deliveryHint(asset)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
