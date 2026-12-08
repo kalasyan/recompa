@@ -484,3 +484,12 @@ a.tag:hover { border-color: var(--accent); }
 .known { border-left: 3px solid #f5c542; background: rgba(245, 197, 66, .1); padding: .5rem .75rem; margin: .5rem 0; border-radius: 6px; }
 .known strong { display: block; margin-bottom: .25rem; }
 .known ul { margin: 0; padding-left: 1.1rem; }
+
+/* For developers (sdk/) */
+.sdk pre.code { margin: 14px 0; padding: 16px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-size: .85rem; line-height: 1.5; }
+.sdk pre.code code { background: none; padding: 0; word-break: normal; white-space: pre; }
+.sdk dl.fields { margin: 16px 0; display: grid; gap: 6px 0; }
+.sdk dl.fields dt { margin-top: 10px; font-weight: 600; }
+.sdk ol { padding-left: 22px; display: grid; gap: 8px; margin: 12px 0; color: #CDD3DF; }
+.sdk .badges { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+.sdk p code, .sdk li code, .sdk dd code { word-break: normal; overflow-wrap: anywhere; }

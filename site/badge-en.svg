@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="56" viewBox="0 0 180 56" role="img" aria-label="Available on Recompa">
+  <title>Available on Recompa</title>
+  <rect x="0.75" y="0.75" width="178.5" height="54.5" rx="10" fill="#0D0B26" stroke="#B44DFF" stroke-width="1.5"/>
+  <g transform="translate(6 6) scale(0.4)">
+    <circle cx="54" cy="54" r="30.5" fill="none" stroke="#B44DFF" stroke-width="5"/>
+    <path fill="#33F0FF" d="M34,29H61A13,13 0 0 1 74,42V65H80L71,78L62,65H68V62H43V79H34Z M46,62H56.5L62,79H51.5Z"/>
+    <path fill="#0D0B26" d="M44.5,36H63.5A6,6 0 0 1 69.5,42L70.5,51A3.6,3.6 0 0 1 64.3,53.6L61.5,50.5H46.5L43.7,53.6A3.6,3.6 0 0 1 37.5,51L38.5,42A6,6 0 0 1 44.5,36Z"/>
+  </g>
+  <text x="54" y="22" fill="#CDD3DF" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="12">Available on</text>
+  <text x="53" y="43" fill="#FFFFFF" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700">Recompa</text>
+</svg>

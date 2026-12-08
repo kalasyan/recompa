@@ -290,6 +290,82 @@
       </article>
     </div>
 
+    <!-- For port developers -->
+    <div class="view" id="view-sdk" data-view="sdk" hidden>
+      <article class="page narrow guide sdk">
+        <h1 data-i18n="sdk.title">Recompa para desarrolladores de ports</h1>
+        <p class="sub" data-i18n="sdk.sub">Un archivo en tu release y tu port entra en el catálogo de Recompa, con tu descripción y los archivos que pide. Si además añades una librería pequeña, Recompa le pasa la ROM ya comprobada al abrirlo.</p>
+        <nav class="toc">
+          <a href="sdk/#archivo" data-i18n="sdk.toc1">recompa.json</a>
+          <a href="sdk/#reglas" data-i18n="sdk.toc2">Reglas</a>
+          <a href="sdk/#alta" data-i18n="sdk.toc3">Entrar en el catálogo</a>
+          <a href="sdk/#insignia" data-i18n="sdk.toc4">Insignia</a>
+          <a href="sdk/#libreria" data-i18n="sdk.toc5">Librería</a>
+        </nav>
+
+        <h2 id="archivo">recompa.json</h2>
+        <p data-i18n-html="sdk.file.d">Sube un archivo llamado exactamente <code>recompa.json</code> como asset de tu release, junto al APK. También vale dentro del APK, en <code>assets/recompa.json</code>. Usa los mismos campos que los manifiestos del catálogo:</p>
+        <pre class="code"><code>{
+  "$schema": "https://recompa.app/schema/recompa.json",
+  "format": 1,
+  "name": "Zelda 64: Recompiled",
+  "game": "The Legend of Zelda: Majora's Mask",
+  "original_platform": "n64",
+  "type": "recomp",
+  "upstream": "https://github.com/Zelda64Recomp/Zelda64Recomp",
+  "description": "Native recompilation of Majora's Mask. Needs your N64 ROM.",
+  "genres": ["adventure"],
+  "dual_screen": false,
+  "asset_pattern": "(?i)\\.apk$",
+  "assets": [{
+    "id": "rom",
+    "label": "Majora's Mask ROM (N64)",
+    "accepted": [{ "sha1": "d6133ace5afaa0882cf214cf88daba39e266c078", "label": "USA 1.0", "format": "z64" }],
+    "convert_from": ["v64", "n64"],
+    "delivery": { "mode": "in_app_picker" }
+  }]
+}</code></pre>
+        <p data-i18n-html="sdk.file.schema">El esquema está en <a href="schema/recompa.json"><code>recompa.app/schema/recompa.json</code></a>: con la línea <code>$schema</code>, tu editor autocompleta y comprueba el archivo.</p>
+        <dl class="fields">
+          <dt><code>format</code>, <code>game</code>, <code>original_platform</code>, <code>type</code></dt>
+          <dd data-i18n-html="sdk.f.required">Obligatorios. <code>type</code> es <code>recomp</code>, <code>decomp</code>, <code>source-port</code> o <code>emulator</code>; <code>original_platform</code> es el id de una plataforma del catálogo, como <code>n64</code>, <code>snes</code>, <code>ps1</code>, <code>gamecube</code>, <code>xbox360</code> o <code>pc</code>.</dd>
+          <dt><code>description</code></dt>
+          <dd data-i18n="sdk.f.description">Una o dos frases para la ficha. Escríbela en el idioma que quieras: Recompa la traduce.</dd>
+          <dt><code>assets</code></dt>
+          <dd data-i18n-html="sdk.f.assets">Los archivos que tu port pide al jugador, con el SHA-1 de cada versión que aceptas. Recompa los comprueba antes de pasárselos. <code>delivery.mode</code> dice cómo llegan: <code>in_app_picker</code> (el jugador lo elige en tu port), <code>shared_folder</code> (con <code>path</code>) o <code>intent</code>.</dd>
+          <dt><code>asset_pattern</code></dt>
+          <dd data-i18n="sdk.f.pattern">Una expresión regular que elige el APK entre los assets de tu release, si hay más de uno.</dd>
+        </dl>
+
+        <h2 id="reglas" data-i18n="sdk.rules.t">Reglas</h2>
+        <ul>
+          <li data-i18n-html="sdk.rules.forbidden">El archivo nunca decide el paquete, la firma, las ABI, el Android mínimo ni si el port está verificado u oculto: <code>id</code>, <code>package</code>, <code>signer_sha256</code>, <code>abi</code>, <code>min_sdk</code>, <code>verified</code>, <code>official</code>, <code>hidden</code>, <code>channel</code> y <code>repo</code> se ignoran. El catálogo los saca del APK o los revisa a mano.</li>
+          <li data-i18n="sdk.rules.update">Cada release nueva vuelve a leer el archivo: si cambias la descripción o los hashes, Recompa los actualiza en la siguiente generación del catálogo.</li>
+          <li data-i18n="sdk.rules.manual">Si corregimos a mano la descripción o los archivos de tu port, manda lo nuestro para ese campo hasta que lo volvamos a enlazar con tu archivo.</li>
+          <li data-i18n="sdk.rules.invalid">Un archivo que no cumple el esquema se ignora y tu port sigue como estaba.</li>
+          <li data-i18n="sdk.rules.nogames">Tu release no puede incluir juegos, ROMs, ISOs ni otros archivos con copyright: los repos que los traen se descartan.</li>
+        </ul>
+
+        <h2 id="alta" data-i18n="sdk.join.t">Entrar en el catálogo</h2>
+        <ol>
+          <li data-i18n-html="sdk.join.topic">Añade el topic <code>recompa</code> a tu repositorio de GitHub (el engranaje de «About» en la página del repo).</li>
+          <li data-i18n="sdk.join.release">Publica una release con el APK y el recompa.json (o la librería).</li>
+          <li data-i18n="sdk.join.review">Recompa busca esos repos cada pocas horas y nos llega una sugerencia ya rellenada. Si todo está en orden, tu port aparece en la siguiente generación del catálogo.</li>
+        </ol>
+        <p data-i18n-html="sdk.join.suggest">¿Prefieres pedirlo tú? <a href="sugerir/" data-link>Sugiere tu port</a>: si tu release trae recompa.json, la sugerencia sale rellenada igual.</p>
+
+        <h2 id="insignia" data-i18n="sdk.badge.t">Insignia «Disponible en Recompa»</h2>
+        <p data-i18n="sdk.badge.d">Para el README de tu port, con un enlace a su ficha (cambia tu-port por su id en el catálogo):</p>
+        <p class="badges"><img src="badge.svg" alt="Disponible en Recompa" width="186" height="56"> <img src="badge-en.svg" alt="Available on Recompa" width="180" height="56"></p>
+        <pre class="code"><code>[![Disponible en Recompa](https://recompa.app/badge.svg)](https://recompa.app/port/tu-port/)
+[![Available on Recompa](https://recompa.app/badge-en.svg)](https://recompa.app/port/tu-port/)</code></pre>
+
+        <h2 id="libreria" data-i18n="sdk.lib.t">Librería recompa-sdk</h2>
+        <p data-i18n="sdk.lib.d">Una librería de Android pequeña (Apache 2.0, sin dependencias) para que tu port reciba la ROM que el jugador ya comprobó en Recompa, sin selector de archivos: al abrirlo desde Recompa, o con un botón «Elegir con Recompa». Recompa solo envía archivos a apps del catálogo firmadas con la clave que conoce.</p>
+        <p class="note" data-i18n="sdk.lib.soon">Próximamente. Mientras tanto, recompa.json ya funciona sin la librería.</p>
+      </article>
+    </div>
+
     <div class="view" id="view-missing" data-view="missing" hidden>
       <section class="page narrow">
         <h1 data-i18n="missing.title">No encontramos esta página</h1>
@@ -302,7 +378,7 @@
   <footer>
     <p data-i18n="privacy.ratings">Las valoraciones se envían desde la app sin cuenta, sin IP y sin identificadores.</p>
     <p data-i18n="foot.legal">Recompa no incluye, aloja ni descarga juegos, ROMs, ISOs ni otros archivos con copyright. Los ports pertenecen a sus autores y se descargan de sus propios repositorios.</p>
-    <p><a href="https://github.com/kalasyan/recompa">GitHub</a> · <a href="https://github.com/kalasyan/recompa/blob/main/LICENSE">GPL-3.0</a> · <a href="https://github.com/kalasyan/recompa/releases" data-i18n="foot.releases">Todas las versiones</a> · <a href="https://ko-fi.com/joeyrt">Ko-fi</a></p>
+    <p><a href="https://github.com/kalasyan/recompa">GitHub</a> · <a href="https://github.com/kalasyan/recompa/blob/main/LICENSE">GPL-3.0</a> · <a href="https://github.com/kalasyan/recompa/releases" data-i18n="foot.releases">Todas las versiones</a> · <a href="sdk/" data-link data-i18n="foot.dev">Para desarrolladores</a> · <a href="https://ko-fi.com/joeyrt">Ko-fi</a></p>
   </footer>
 
   <nav class="bottom-nav" aria-label="Principal">

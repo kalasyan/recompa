@@ -2,7 +2,7 @@
 
 // The download website: a home page with the app, featured ports and shelves; the full catalog;
 // a page for each port; an in-browser ROM checker; a form to suggest a port; and a guide.
-// Each page has its own address (catalogo/, port/<id>/, comprobar/, sugerir/, guia/): build.py
+// Each page has its own address (catalogo/, port/<id>/, comprobar/, sugerir/, guia/, sdk/): build.py
 // writes a copy of index.html in each folder, with <base> pointing back at the site's root.
 
 const REPO = "kalasyan/recompa";
@@ -335,7 +335,7 @@ function useCountedDownload() {
 
 // ---------------------------------------------------------------- router
 
-const VIEWS = { "": "home", "catalogo/": "catalog", "comprobar/": "check", "sugerir/": "suggest", "guia/": "guide" };
+const VIEWS = { "": "home", "catalogo/": "catalog", "comprobar/": "check", "sugerir/": "suggest", "guia/": "guide", "sdk/": "sdk" };
 
 function parseRoute(url) {
   let path = url.pathname;
@@ -376,6 +376,7 @@ function render({ keepScroll = false } = {}) {
     case "check": setMeta(`${t("check.title")} · Recompa`, t("check.sub")); renderCheck(); break;
     case "suggest": setMeta(`${t("suggest.title")} · Recompa`, t("suggest.sub")); renderSuggest(); break;
     case "guide": setMeta(`${t("guide.title")} · Recompa`, t("guide.sub")); break;
+    case "sdk": setMeta(`${t("sdk.title")} · Recompa`, t("sdk.sub")); break;
     default: setMeta(`${t("missing.title")} · Recompa`, t("missing.d"));
   }
   if (keepScroll) return;

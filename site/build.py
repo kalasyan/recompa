@@ -4,7 +4,7 @@ The catalog CI and the Site workflow both publish it next to the catalog's index
 Usage: python site/build.py OUT_DIR (needs Pillow).
 
 The site is one page (index.html + app.js) with several addresses: catalogo/, comprobar/,
-sugerir/, guia/ and port/<id>/. GitHub Pages has no rewrites, so each address gets its own
+sugerir/, guia/, sdk/ and port/<id>/. GitHub Pages has no rewrites, so each address gets its own
 copy of index.html, with <base> pointing back at the root. A port's copy carries its own
 title, description and image, so a shared link shows the game.
 """
@@ -22,8 +22,8 @@ from PIL import Image
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
-FILES = ["index.html", "style.css", "strings.js", "app.js", "icon.png"]
-PAGES = ["catalogo", "comprobar", "sugerir", "guia"]
+FILES = ["index.html", "style.css", "strings.js", "app.js", "icon.png", "badge.svg", "badge-en.svg"]
+PAGES = ["catalogo", "comprobar", "sugerir", "guia", "sdk"]
 PORT_ID = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 # Recompa updating itself is a catalog entry for old apps, not a game for the website.
 HIDDEN_PORT_IDS = {"recompa-app"}
