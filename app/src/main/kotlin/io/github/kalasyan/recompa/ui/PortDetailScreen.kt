@@ -380,6 +380,7 @@ internal fun ForkRow(fork: Fork, recommended: Boolean) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (recommended) Pill(stringResource(R.string.fork_recommended), color = Accent, textColor = Night)
             if (fork.official) Pill(stringResource(R.string.fork_official))
+            if ((fork.release?.sdk ?: 0) >= 1) Pill(stringResource(R.string.fork_sdk))
             if (fork.dualScreen) Pill(stringResource(R.string.dual_screen))
             if (fork.testedOn.isNotEmpty()) Pill(stringResource(R.string.fork_tested_on, fork.testedOn.joinToString()))
         }

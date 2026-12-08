@@ -405,4 +405,16 @@
     <string name="sig_notif_text">La %1$s no se instala encima de la tuya. Toca para ver qué hacer sin perder la partida.</string>
     <string name="sig_unstable_info">Este port cambia de firma a menudo: las actualizaciones pueden obligar a desinstalar.</string>
     <string name="next">Siguiente</string>
+
+    <!-- recompa-sdk -->
+    <string name="fork_sdk">SDK</string>
+    <string name="sdk_kept">Recompa le pasará este archivo a %1$s al abrirlo.</string>
+    <string name="sdk_no_space">No hay espacio para guardar una copia para el port (%1$s). Libera espacio y vuelve a elegirlo.</string>
+    <string name="sdk_pick_title">%1$s necesita un archivo</string>
+    <string name="sdk_pick_help">Elige tu copia de «%1$s». Recompa comprueba que es una versión que acepta el port y se la pasa.</string>
+    <string name="sdk_pick_versions">Versiones que acepta: %1$s</string>
+    <string name="sdk_pick_choose">Elegir archivo</string>
+    <string name="sdk_pick_cancel">Cancelar</string>
+    <string name="sdk_pick_wrong">Ese archivo no es una versión que acepte el port (SHA-1 %1$s). Elige otro.</string>
+    <string name="sdk_pick_unverifiable">El catálogo aún no dice qué versiones acepta este port, así que Recompa no puede comprobar el archivo.</string>
 </resources>

@@ -76,6 +76,19 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- recompa-sdk: a port asks for one of its files (sdk/PickAssetActivity.kt). Only ports of the
+             catalog signed with the pinned key get one. -->
+        <activity
+            android:name=".sdk.PickAssetActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Recompa">
+            <intent-filter>
+                <action android:name="io.github.kalasyan.recompa.sdk.action.PICK_ASSET" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".install.InstallResultReceiver"
             android:exported="false" />

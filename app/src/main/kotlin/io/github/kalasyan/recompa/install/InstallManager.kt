@@ -31,6 +31,7 @@ import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.data.StorageChoice
 import io.github.kalasyan.recompa.data.Http
 import io.github.kalasyan.recompa.data.UserPrefs
+import io.github.kalasyan.recompa.sdk.SdkApps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -372,9 +373,15 @@ class InstallManager(
         return record.linked && isInstalled(record.packageName)
     }
 
-    fun launchIntent(port: Port, fork: Fork): Intent? =
-        packageName(port, fork)?.let { context.packageManager.getLaunchIntentForPackage(it) }
-            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    /**
+     * Opens the installed version. A port that uses recompa-sdk (and is signed with the key the
+     * catalog pinned) also gets the files Recompa kept for it (see SdkApps.decorate).
+     */
+    fun launchIntent(port: Port, fork: Fork): Intent? {
+        val pkg = packageName(port, fork) ?: return null
+        val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return null
+        return SdkApps.decorate(context, port, fork, pkg, intent)
+    }
 
     fun uninstallIntent(port: Port, fork: Fork): Intent? =
         packageName(port, fork)?.let { Intent(Intent.ACTION_DELETE, Uri.parse("package:$it")) }

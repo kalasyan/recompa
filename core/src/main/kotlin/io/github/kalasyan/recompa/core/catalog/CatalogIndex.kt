@@ -386,6 +386,11 @@ data class Release(
     val variants: List<ReleaseAsset> = emptyList(),
     /** The release page on GitHub, when the catalog says it (see [Fork.notesUrl]). */
     @SerialName("notes_url") val notesUrl: String? = null,
+    /**
+     * The recompa-sdk protocol version the release's APK declares; null when it doesn't use
+     * the library (or the catalog did not look yet). See `core.sdk.SdkRules`.
+     */
+    val sdk: Int? = null,
 ) {
     /** The main APK and the variants. */
     val allAssets: List<ReleaseAsset> get() = listOf(asset) + variants

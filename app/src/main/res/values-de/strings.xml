@@ -400,4 +400,16 @@
     <string name="sig_notif_text">%1$s kann nicht über deine Version installiert werden. Tippe, um zu sehen, was zu tun ist, damit du deine Spielstände nicht verlierst.</string>
     <string name="sig_unstable_info">Dieser Port ändert oft seine Signatur: Updates können eine Deinstallation erfordern.</string>
     <string name="next">Weiter</string>
+
+    <!-- recompa-sdk -->
+    <string name="fork_sdk">SDK</string>
+    <string name="sdk_kept">Recompa gibt diese Datei an %1$s weiter, wenn es die App öffnet.</string>
+    <string name="sdk_no_space">Kein Platz für eine Kopie für den Port (%1$s). Gib Speicher frei und wähle die Datei erneut.</string>
+    <string name="sdk_pick_title">%1$s braucht eine Datei</string>
+    <string name="sdk_pick_help">Wähle deine Kopie von „%1$s“. Recompa prüft, ob der Port diese Version akzeptiert, und gibt sie weiter.</string>
+    <string name="sdk_pick_versions">Akzeptierte Versionen: %1$s</string>
+    <string name="sdk_pick_choose">Datei wählen</string>
+    <string name="sdk_pick_cancel">Abbrechen</string>
+    <string name="sdk_pick_wrong">Diese Datei ist keine Version, die der Port akzeptiert (SHA-1 %1$s). Wähle eine andere.</string>
+    <string name="sdk_pick_unverifiable">Der Katalog nennt die akzeptierten Versionen dieses Ports noch nicht, daher kann Recompa die Datei nicht prüfen.</string>
 </resources>

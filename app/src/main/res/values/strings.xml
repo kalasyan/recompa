@@ -401,4 +401,16 @@
     <string name="sig_notif_text">%1$s can\'t be installed over yours. Tap to see what to do so you don\'t lose your saves.</string>
     <string name="sig_unstable_info">This port changes its signature often: updates may need an uninstall.</string>
     <string name="next">Next</string>
+
+    <!-- recompa-sdk -->
+    <string name="fork_sdk">SDK</string>
+    <string name="sdk_kept">Recompa will hand this file to %1$s when it opens it.</string>
+    <string name="sdk_no_space">There is no room to keep a copy for the port (%1$s). Free some space and pick it again.</string>
+    <string name="sdk_pick_title">%1$s needs a file</string>
+    <string name="sdk_pick_help">Choose your copy of “%1$s”. Recompa checks that it is a version the port accepts and hands it over.</string>
+    <string name="sdk_pick_versions">Versions it accepts: %1$s</string>
+    <string name="sdk_pick_choose">Choose file</string>
+    <string name="sdk_pick_cancel">Cancel</string>
+    <string name="sdk_pick_wrong">That file is not a version the port accepts (SHA-1 %1$s). Choose another one.</string>
+    <string name="sdk_pick_unverifiable">The catalog doesn’t list the versions this port accepts yet, so Recompa can’t check the file.</string>
 </resources>
