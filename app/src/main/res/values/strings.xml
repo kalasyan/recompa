@@ -4,6 +4,7 @@
     <string name="loading">Loading catalog…</string>
     <string name="retry">Retry</string>
     <string name="error_network">Could not download the catalog. Check your connection.</string>
+    <string name="service_status_link">Not loading? Check the service status</string>
     <string name="error_newer_catalog">This catalog needs a newer version of Recompa.</string>
     <string name="empty_catalog">The catalog is empty.</string>
     <string name="not_compatible">Not compatible</string>

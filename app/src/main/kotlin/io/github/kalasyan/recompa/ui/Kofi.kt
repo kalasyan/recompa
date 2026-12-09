@@ -14,6 +14,11 @@ private const val KOFI_URL = "https://ko-fi.com/joeyrt"
 
 internal fun Context.openKofi() = startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL)))
 
+/** Service status page, hosted outside Cloudflare so it loads during LaLiga's blocks in Spain. */
+private const val STATUS_URL = "https://status.recompa.app/"
+
+internal fun Context.openStatus() = startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(STATUS_URL)))
+
 /** A coffee cup (Material's "local cafe"), for the Ko-fi button. */
 internal val KofiCup: ImageVector by lazy {
     ImageVector.Builder("KofiCup", 24.dp, 24.dp, 24f, 24f)

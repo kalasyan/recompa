@@ -32,6 +32,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -202,7 +204,11 @@ internal fun LibraryActions(
     compact: Boolean = false,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (ui.offline) Pill(stringResource(R.string.offline_badge))
+        val context = LocalContext.current
+        if (ui.offline) Pill(
+            stringResource(R.string.offline_badge),
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { context.openStatus() }.focusRing(),
+        )
         if (compact && (ui.updates > 0 || ui.updatingAll)) {
             IconButton(onClick = ui.onUpdateAll, enabled = !ui.updatingAll, modifier = Modifier.focusRing(CircleShape)) {
                 Box {
@@ -237,7 +243,6 @@ internal fun LibraryActions(
             }
         }
         if (ui.signatureBreakCount > 0) SignatureBreaksButton(ui.signatureBreakCount) { ui.onFilter(Filter.INSTALLED) }
-        val context = LocalContext.current
         val colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = tint)
         if (compact) {
             SortButton(ui.sort, ui.onSort, tint, iconOnly = true)

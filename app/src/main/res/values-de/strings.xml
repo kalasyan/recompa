@@ -3,6 +3,7 @@
     <string name="loading">Katalog wird geladen…</string>
     <string name="retry">Erneut versuchen</string>
     <string name="error_network">Der Katalog konnte nicht heruntergeladen werden. Prüfe deine Verbindung.</string>
+    <string name="service_status_link">Lädt nicht? Dienststatus ansehen</string>
     <string name="error_newer_catalog">Dieser Katalog benötigt eine neuere Version von Recompa.</string>
     <string name="empty_catalog">Der Katalog ist leer.</string>
     <string name="not_compatible">Nicht kompatibel</string>

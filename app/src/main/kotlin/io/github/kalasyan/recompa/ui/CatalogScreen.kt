@@ -75,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.shadow
@@ -151,6 +152,13 @@ fun CatalogScreen(
                     Text(stringResource(message), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                    if (state.reason == CatalogState.Reason.NETWORK) {
+                        val context = LocalContext.current
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = { context.openStatus() }, modifier = Modifier.focusRing()) {
+                            Text(stringResource(R.string.service_status_link))
+                        }
+                    }
                 } else {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
@@ -559,7 +567,11 @@ private fun TopBar(
         }
     }
     val actions: @Composable () -> Unit = {
-        if (offline) Pill(stringResource(R.string.offline_badge))
+        val context = LocalContext.current
+        if (offline) Pill(
+            stringResource(R.string.offline_badge),
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { context.openStatus() }.focusRing(),
+        )
         if (updates > 0 || updatingAll) {
             Button(
                 onClick = onUpdateAll,
@@ -577,7 +589,6 @@ private fun TopBar(
             }
         }
         if (signatureBreaks > 0) SignatureBreaksButton(signatureBreaks) { onFilter(Filter.INSTALLED) }
-        val context = LocalContext.current
         IconButton(onClick = { context.openKofi() }, modifier = Modifier.focusRing(CircleShape)) {
             Icon(KofiCup, contentDescription = stringResource(R.string.settings_kofi))
         }
