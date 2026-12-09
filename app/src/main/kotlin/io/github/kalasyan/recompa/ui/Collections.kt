@@ -1,6 +1,14 @@
 package io.github.kalasyan.recompa.ui
 
 import androidx.compose.foundation.background
+import kotlin.math.tan
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -167,36 +175,54 @@ internal fun GameCover(game: Game, port: Port, modifier: Modifier = Modifier) {
 }
 
 /**
- * A collection's cover when it has none of its own, from its games' covers (center-cropped):
- * two side by side; three with the first one on the left half and the other two stacked on the
- * right; four or more 2 x 2.
+ * A collection's cover when it has none of its own: its first four games' covers in slanted
+ * strips, cut by parallel diagonals (bottom-left to top-right) with a thin gap between them.
+ * Each strip shows its game's cover cropped around its centre.
  */
 @Composable
 internal fun CollectionMosaic(port: Port, modifier: Modifier = Modifier) {
     val games = port.games.take(4)
-    @Composable
-    fun Cell(game: Game, cell: Modifier) {
-        Box(cell.fillMaxSize()) {
-            FallbackImage(listOfNotNull(game.cover), contentDescription = game.name, modifier = Modifier.matchParentSize())
-        }
-    }
-    Box(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(platformBrush(port.originalPlatform))) {
-        when (games.size) {
-            0 -> Unit
-            1 -> Cell(games[0], Modifier)
-            2 -> Row(Modifier.matchParentSize()) { games.forEach { Cell(it, Modifier.weight(1f)) } }
-            3 -> Row(Modifier.matchParentSize()) {
-                Cell(games[0], Modifier.weight(1f))
-                Column(Modifier.weight(1f).fillMaxSize()) { games.drop(1).forEach { Cell(it, Modifier.weight(1f)) } }
+    val gap = with(LocalDensity.current) { 1.dp.toPx() } // 2dp between strips, 1dp each side
+    val density = LocalDensity.current
+    BoxWithConstraints(
+        modifier.aspectRatio(2f / 3f).clip(CoverShape).background(platformBrush(port.originalPlatform)),
+    ) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val n = games.size
+        if (n == 0 || w <= 0f || h <= 0f) return@BoxWithConstraints
+        val dx = h * tan(Math.toRadians(MOSAIC_SLANT_DEGREES)).toFloat()
+        // The x of cut k (1..n-1) at height y; the first and last strips reach the edges.
+        fun cut(k: Int, y: Float): Float = w * k / n + dx * (0.5f - y / h)
+        games.forEachIndexed { i, game ->
+            fun left(y: Float) = if (i == 0) -1f else cut(i, y) + gap
+            fun right(y: Float) = if (i == n - 1) w + 1f else cut(i + 1, y) - gap
+            val shape = GenericShape { _, _ ->
+                moveTo(left(0f), 0f)
+                lineTo(right(0f), 0f)
+                lineTo(right(h), h)
+                lineTo(left(h), h)
+                close()
             }
-            else -> Column(Modifier.matchParentSize()) {
-                games.chunked(2).forEach { row ->
-                    Row(Modifier.weight(1f).fillMaxWidth()) { row.forEach { Cell(it, Modifier.weight(1f)) } }
-                }
+            // The cover fills the strip's bounding box, centred on it.
+            val x0 = left(h).coerceAtLeast(0f)
+            val x1 = right(0f).coerceAtMost(w)
+            Box(Modifier.matchParentSize().clip(shape)) {
+                FallbackImage(
+                    listOfNotNull(game.cover),
+                    contentDescription = game.name,
+                    modifier = Modifier
+                        .offset { IntOffset(x0.roundToInt(), 0) }
+                        .width(with(density) { (x1 - x0).toDp() })
+                        .fillMaxHeight(),
+                )
             }
         }
     }
 }
+
+/** How far the mosaic's cuts lean from the vertical. */
+private const val MOSAIC_SLANT_DEGREES = 17.0
 
 /** The files wizard for one game of the collection, with the collection's own files first. */
 @Composable
