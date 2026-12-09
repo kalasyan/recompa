@@ -225,7 +225,7 @@ function coverImage(p, cls = "cover") {
   // A collection without a cover of its own: its games' covers, 2 x 2.
   const mosaic = (p.games || []).map((g) => g.cover).filter(Boolean).slice(0, 4);
   if (!sources.length && mosaic.length) {
-    box.classList.add("mosaic");
+    box.classList.add("mosaic", `n${mosaic.length}`);
     mosaic.forEach((src) => box.append(el("img", { src, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", onerror: (e) => { e.target.style.visibility = "hidden"; } })));
     return box;
   }

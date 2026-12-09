@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -167,19 +166,33 @@ internal fun GameCover(game: Game, port: Port, modifier: Modifier = Modifier) {
     }
 }
 
-/** A collection's cover when it has none of its own: its first four games' covers, 2 x 2. */
+/**
+ * A collection's cover when it has none of its own, from its games' covers (center-cropped):
+ * two side by side; three with the first one on the left half and the other two stacked on the
+ * right; four or more 2 x 2.
+ */
 @Composable
 internal fun CollectionMosaic(port: Port, modifier: Modifier = Modifier) {
     val games = port.games.take(4)
-    Column(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(platformBrush(port.originalPlatform))) {
-        games.chunked(2).forEach { row ->
-            Row(Modifier.weight(1f).fillMaxWidth()) {
-                row.forEach { game ->
-                    Box(Modifier.weight(1f).fillMaxSize()) {
-                        FallbackImage(listOfNotNull(game.cover), contentDescription = game.name, modifier = Modifier.matchParentSize())
-                    }
+    @Composable
+    fun Cell(game: Game, cell: Modifier) {
+        Box(cell.fillMaxSize()) {
+            FallbackImage(listOfNotNull(game.cover), contentDescription = game.name, modifier = Modifier.matchParentSize())
+        }
+    }
+    Box(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(platformBrush(port.originalPlatform))) {
+        when (games.size) {
+            0 -> Unit
+            1 -> Cell(games[0], Modifier)
+            2 -> Row(Modifier.matchParentSize()) { games.forEach { Cell(it, Modifier.weight(1f)) } }
+            3 -> Row(Modifier.matchParentSize()) {
+                Cell(games[0], Modifier.weight(1f))
+                Column(Modifier.weight(1f).fillMaxSize()) { games.drop(1).forEach { Cell(it, Modifier.weight(1f)) } }
+            }
+            else -> Column(Modifier.matchParentSize()) {
+                games.chunked(2).forEach { row ->
+                    Row(Modifier.weight(1f).fillMaxWidth()) { row.forEach { Cell(it, Modifier.weight(1f)) } }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
