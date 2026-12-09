@@ -125,7 +125,9 @@ private fun Showcase(item: PortItem, open: Boolean) {
         PortBackdrop(port, Modifier.fillMaxSize())
         val screenshots = port.art?.screenshots.orEmpty()
         val side: (@Composable (Modifier) -> Unit) = { modifier ->
-            val assets = port.assetsFor(pickedFork(port))
+            // A collection: its own files and those of every game.
+            val assets = if (port.isCollection) port.assets + port.games.flatMap { gameAssets(it) }
+            else port.assetsFor(pickedFork(port))
             when {
                 open && assets.isNotEmpty() -> FilesHelp(assets, modifier)
                 open && screenshots.isNotEmpty() -> Screenshots(screenshots, modifier)

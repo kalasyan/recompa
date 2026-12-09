@@ -401,4 +401,25 @@
     <string name="sig_notif_text">%1$s kann nicht über deine Version installiert werden. Tippe, um zu sehen, was zu tun ist, damit du deine Spielstände nicht verlierst.</string>
     <string name="sig_unstable_info">Dieser Port ändert oft seine Signatur: Updates können eine Deinstallation erfordern.</string>
     <string name="next">Weiter</string>
+    <!-- Collections: one app with several games -->
+    <string name="section_games">Enthaltene Spiele</string>
+    <string name="collection_chip">Sammlung · %d Spiele</string>
+    <string name="game_files_needed">Dateien: %s</string>
+    <string name="game_files_optional">Optional: %s</string>
+    <string name="game_ready">Bereit: keine Dateien nötig</string>
+    <string name="game_files_open">Dateien für %s</string>
+    <string name="game_reports">%1$d gut · %2$d laufen nicht</string>
+    <string name="game_no_reports">Noch keine Berichte</string>
+    <string name="game_page_open">Seite öffnen</string>
+    <string name="collection_entry">%s (Sammlung)</string>
+    <string name="collection_entry_help">Dieses Spiel ist auch Teil einer Sammlung: eine App mit mehreren Spielen.</string>
+    <string name="collection_only">Dieses Spiel gibt es nur in einer Sammlung.</string>
+    <string name="collection_installed_with">Installiert mit %s</string>
+    <string name="collection_open">Sammlung öffnen</string>
+    <string name="collection_reports">In %1$s: %2$d gut · %3$d laufen nicht</string>
+    <string name="report_which_game">Mit welchem Spiel?</string>
+    <string name="report_game_general">Die App allgemein</string>
+    <string name="report_pick_game">Wähle das Spiel oder die App allgemein.</string>
+    <string name="asset_optional">Optional</string>
+    <string name="library_games">%d Spiele</string>
 </resources>

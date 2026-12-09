@@ -226,12 +226,14 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Counts a report the player just sent about [fork], before the endpoint's next answer includes it. */
-    fun reportSent(portId: String, fork: String, device: String, result: String, tag: String?) {
+    fun reportSent(portId: String, fork: String, device: String, result: String, tag: String?, game: String? = null) {
         val port = loaded?.index?.ports?.firstOrNull { it.id == portId }
         live = (live ?: LiveReports()).withReport(
             portId, fork, device, result, tag,
             fallback = port?.reports.orEmpty(),
             forkFallback = port?.fork(fork)?.reports.orEmpty(),
+            game = game,
+            gameFallback = port?.game(game)?.reports.orEmpty(),
         )
         keepLocalForAWhile()
         loaded?.let { _state.value = ready(it) }
@@ -343,7 +345,19 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                         rating = rating,
                     )
                 }
-                port.copy(reports = rows, forks = forks, rating = port.ratingFrom(forks) ?: port.rating)
+                // A collection's games: their live reports, and the first game's cover as the
+                // fallback cover of the styles that show one image (PortCover makes a mosaic).
+                val games = port.games.map { game ->
+                    game.copy(reports = live?.gameReports(port.id, game.id, game.reports) ?: game.reports)
+                }
+                val art = if (port.isCollection && port.art?.cover == null) {
+                    games.firstNotNullOfOrNull { it.cover }?.let { cover ->
+                        (port.art ?: io.github.kalasyan.recompa.core.catalog.Art()).copy(igdbCover = cover)
+                    } ?: port.art
+                } else {
+                    port.art
+                }
+                port.copy(reports = rows, forks = forks, rating = port.ratingFrom(forks) ?: port.rating, games = games, art = art)
             }
             .map { PortItem(it, Compatibility.check(it, device)) }
             .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() }))

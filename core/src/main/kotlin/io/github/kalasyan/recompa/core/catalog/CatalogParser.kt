@@ -32,7 +32,9 @@ object CatalogParser {
         if (index.schemaVersion > SUPPORTED_SCHEMA_VERSION) {
             throw UnsupportedCatalogException(index.schemaVersion)
         }
-        return index.copy(ports = index.ports.filterNot { it.id in HIDDEN_PORT_IDS })
+        // Pages whose game is only in a collection come apart for older apps: they are pages too.
+        val ports = index.ports + index.linkedPages.filter { page -> index.ports.none { it.id == page.id } }
+        return index.copy(ports = ports.filterNot { it.id in HIDDEN_PORT_IDS }, linkedPages = emptyList())
     }
 
     /** Parses `emulators.json`, published apart from `index.json`. */

@@ -43,6 +43,8 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
     val fork = pickedFork(port)
     val screenshots = port.art?.screenshots.orEmpty()
     return buildList {
+        // A collection's games come first: each has its own files and reports.
+        if (port.isCollection) add(PortTab(stringResource(R.string.section_games)) { CollectionGamesSection(port) })
         if (screenshots.isNotEmpty()) {
             add(PortTab(stringResource(R.string.section_gallery)) { ScreenshotRow(screenshots, port.game, height = galleryHeight) })
         }
@@ -66,9 +68,14 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         )
         // The picked version's releases and reports (see PortActions).
         if (fork.release != null) add(PortTab(stringResource(R.string.section_versions)) { VersionsSection(item, fork) })
-        add(PortTab(stringResource(R.string.section_rating)) { RatingSection(item, fork) })
-        add(PortTab(stringResource(R.string.section_reports)) { ReportsSection(port, fork) })
-        add(
+        if (port.forks.isEmpty()) {
+            // Only in a collection: its reports there are the ones to show.
+            if (port.collections.isNotEmpty()) add(PortTab(stringResource(R.string.section_reports)) { CollectionReports(port) })
+        } else {
+            add(PortTab(stringResource(R.string.section_rating)) { RatingSection(item, fork) })
+            add(PortTab(stringResource(R.string.section_reports)) { ReportsSection(port, fork) })
+        }
+        if (port.forks.isNotEmpty()) add(
             PortTab(stringResource(R.string.section_forks)) {
                 port.forks.forEach { fork -> ForkRow(fork, recommended = fork == port.recommendedFork) }
             },

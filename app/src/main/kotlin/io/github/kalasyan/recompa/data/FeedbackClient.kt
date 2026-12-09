@@ -61,18 +61,29 @@ class FeedbackClient(
     private val baseUrls: List<String>,
     private val client: OkHttpClient = Http.client,
 ) {
-    /** [result] is `great`, `playable` or `broken`; [fork] is the repository of the version played. */
-    suspend fun sendReport(port: String, fork: String, device: String, version: String?, result: String, notes: String) =
-        post(
-            "report",
-            JSONObject()
-                .put("port", port)
-                .put("fork", fork)
-                .put("device", device.take(80))
-                .put("version", (version ?: "").take(60))
-                .put("result", result)
-                .put("notes", notes.take(500)),
-        )
+    /**
+     * [result] is `great`, `playable` or `broken`; [fork] is the repository of the version played;
+     * [game], for a collection, the game the report is about (null: the app in general).
+     */
+    suspend fun sendReport(
+        port: String,
+        fork: String,
+        device: String,
+        version: String?,
+        result: String,
+        notes: String,
+        game: String? = null,
+    ) = post(
+        "report",
+        JSONObject()
+            .put("port", port)
+            .put("fork", fork)
+            .put("device", device.take(80))
+            .put("version", (version ?: "").take(60))
+            .put("result", result)
+            .put("notes", notes.take(500))
+            .also { body -> game?.let { body.put("game", it) } },
+    )
 
     suspend fun sendSuggestion(repo: String, game: String, notes: String) =
         post("suggestion", JSONObject().put("repo", repo).put("game", game.take(120)).put("notes", notes.take(500)))

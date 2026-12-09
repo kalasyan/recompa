@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -107,7 +108,11 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(asset.label, style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(asset.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+                // Extras (a DLC): the game plays without them.
+                if (asset.optional) Pill(stringResource(R.string.asset_optional))
+            }
 
             if (asset.manual) {
                 // Nothing to pick: the player follows the steps by hand.

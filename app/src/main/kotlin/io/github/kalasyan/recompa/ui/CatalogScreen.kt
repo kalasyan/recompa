@@ -819,7 +819,7 @@ fun StatusPill(item: PortItem, status: PortStatus?) {
             Pill(stringResource(R.string.status_update), color = Accent, textColor = Night)
         status != null && status != PortStatus.NotInstalled ->
             Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = Night)
-        item.port.recommendedFork == null -> Pill(stringResource(R.string.no_release))
+        item.port.recommendedFork == null && item.port.collections.isEmpty() -> Pill(stringResource(R.string.no_release))
         !item.compatible ->
             Pill(stringResource(R.string.not_compatible), color = MaterialTheme.colorScheme.errorContainer, textColor = MaterialTheme.colorScheme.onErrorContainer)
         else -> Unit
@@ -882,6 +882,10 @@ private fun Poster(
             }
             badge?.let { (text, color) ->
                 Pill(text, color = color, textColor = Night, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp))
+            }
+            if (item.port.isCollection) {
+                Pill(stringResource(R.string.library_games, item.port.games.size), color = Panel,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp))
             }
             if (favorite) {
                 Icon(

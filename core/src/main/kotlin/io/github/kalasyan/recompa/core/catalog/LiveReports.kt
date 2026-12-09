@@ -18,7 +18,14 @@ data class LiveReports(
     val forks: Map<String, Map<String, List<DeviceReport>>>? = null,
     /** The stars per fork, lowercase repository -> [n, sum, s1, s2, s3, s4, s5]; null in older answers. */
     val ratings: Map<String, List<Int>>? = null,
+    /** The reports of each game of a collection: collection id -> game id -> rows; null in older answers. */
+    val games: Map<String, Map<String, List<DeviceReport>>>? = null,
 ) {
+    /** [game]'s reports in collection [port]: the live ones, else [fallback] (the catalog's). */
+    fun gameReports(port: String, game: String, fallback: List<DeviceReport>): List<DeviceReport> {
+        val live = games ?: return fallback // an endpoint from before collections
+        return live[port]?.get(game) ?: if (port in reports) emptyList() else fallback
+    }
     /** The live stars of [repo], or null when it has none (or its entry doesn't add up). */
     fun ratingOf(repo: String): Rating? {
         val entry = ratings?.get(repo.lowercase()) ?: return null
@@ -62,15 +69,23 @@ data class LiveReports(
         tag: String?,
         fallback: List<DeviceReport>,
         forkFallback: List<DeviceReport> = emptyList(),
+        game: String? = null,
+        gameFallback: List<DeviceReport> = emptyList(),
     ): LiveReports {
         val all = add(reports[port] ?: fallback, device, result, tag) ?: return this
+        var byGame = games
+        if (game != null) {
+            val mine = games?.get(port)
+            val rows = add(mine?.get(game) ?: gameFallback, device, result, tag) ?: return this
+            byGame = (games ?: emptyMap()) + (port to ((mine ?: emptyMap()) + (game to rows)))
+        }
         var byFork = forks
         if (fork != null) {
             val mine = forks?.get(port)
             val rows = add(mine?.get(fork) ?: forkFallback, device, result, tag) ?: return this
             byFork = (forks ?: emptyMap()) + (port to ((mine ?: emptyMap()) + (fork to rows)))
         }
-        return copy(reports = reports + (port to all), forks = byFork)
+        return copy(reports = reports + (port to all), forks = byFork, games = byGame)
     }
 
     private fun add(rows: List<DeviceReport>, device: String, result: String, tag: String?): List<DeviceReport>? {

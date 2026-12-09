@@ -405,4 +405,25 @@
     <string name="sig_notif_text">%1$s ne peut pas être installé par-dessus le vôtre. Touchez pour voir quoi faire sans perdre vos sauvegardes.</string>
     <string name="sig_unstable_info">Ce port change souvent de signature : les mises à jour peuvent nécessiter une désinstallation.</string>
     <string name="next">Suivant</string>
+    <!-- Collections: one app with several games -->
+    <string name="section_games">Jeux inclus</string>
+    <string name="collection_chip">Collection · %d jeux</string>
+    <string name="game_files_needed">Fichiers : %s</string>
+    <string name="game_files_optional">Facultatif : %s</string>
+    <string name="game_ready">Prêt : aucun fichier requis</string>
+    <string name="game_files_open">Fichiers de %s</string>
+    <string name="game_reports">%1$d bien · %2$d ne marchent pas</string>
+    <string name="game_no_reports">Pas encore de rapports</string>
+    <string name="game_page_open">Ouvrir sa fiche</string>
+    <string name="collection_entry">%s (collection)</string>
+    <string name="collection_entry_help">Ce jeu fait aussi partie d\'une collection : une seule app avec plusieurs jeux.</string>
+    <string name="collection_only">Ce jeu n\'est disponible que dans une collection.</string>
+    <string name="collection_installed_with">Installé avec %s</string>
+    <string name="collection_open">Ouvrir la collection</string>
+    <string name="collection_reports">Dans %1$s : %2$d bien · %3$d ne marchent pas</string>
+    <string name="report_which_game">Avec quel jeu ?</string>
+    <string name="report_game_general">L\'app en général</string>
+    <string name="report_pick_game">Choisissez le jeu, ou l\'app en général.</string>
+    <string name="asset_optional">Facultatif</string>
+    <string name="library_games">%d jeux</string>
 </resources>

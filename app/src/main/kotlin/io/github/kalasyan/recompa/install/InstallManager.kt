@@ -158,12 +158,13 @@ class InstallManager(
      * the one the app recommended then, the catalog's first with a release.
      */
     private fun record(port: Port, fork: Fork): InstallRecord? {
-        for (id in listOf(port.id) + port.aliases) records.get(id, fork.repo)?.let { return it }
+        // A collection's APK may have been recorded under one of its games' pages (see Port.recordIds).
+        for (id in port.recordIds) records.get(id, fork.repo)?.let { return it }
         return records.legacy(port.id)?.takeIf { it.repo.isEmpty() && fork == port.versions.firstOrNull() }
     }
 
     private fun forget(port: Port, fork: Fork) {
-        for (id in listOf(port.id) + port.aliases) records.remove(id, fork.repo)
+        for (id in port.recordIds) records.remove(id, fork.repo)
     }
 
     /**

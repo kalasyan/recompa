@@ -402,4 +402,25 @@
     <string name="sig_notif_text">%1$s can\'t be installed over yours. Tap to see what to do so you don\'t lose your saves.</string>
     <string name="sig_unstable_info">This port changes its signature often: updates may need an uninstall.</string>
     <string name="next">Next</string>
+    <!-- Collections: one app with several games -->
+    <string name="section_games">Games included</string>
+    <string name="collection_chip">Collection · %d games</string>
+    <string name="game_files_needed">Files: %s</string>
+    <string name="game_files_optional">Optional: %s</string>
+    <string name="game_ready">Ready: no files needed</string>
+    <string name="game_files_open">Files for %s</string>
+    <string name="game_reports">%1$d good · %2$d broken</string>
+    <string name="game_no_reports">No reports yet</string>
+    <string name="game_page_open">Open its page</string>
+    <string name="collection_entry">%s (collection)</string>
+    <string name="collection_entry_help">This game is also in a collection: one app with several games.</string>
+    <string name="collection_only">This game is only available in a collection.</string>
+    <string name="collection_installed_with">Installed with %s</string>
+    <string name="collection_open">Open the collection</string>
+    <string name="collection_reports">In %1$s: %2$d good · %3$d broken</string>
+    <string name="report_which_game">Which game?</string>
+    <string name="report_game_general">The app in general</string>
+    <string name="report_pick_game">Pick the game, or the app in general.</string>
+    <string name="asset_optional">Optional</string>
+    <string name="library_games">%d games</string>
 </resources>

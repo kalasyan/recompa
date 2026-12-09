@@ -147,6 +147,7 @@ internal fun portFacts(item: PortItem): String = listOfNotNull(
     platformLabel(item.port),
     typeName(item.port),
     item.port.genres.firstOrNull()?.let { genreName(it) },
+    if (item.port.isCollection) stringResource(R.string.library_games, item.port.games.size) else null,
     if (item.port.dualScreen) stringResource(R.string.dual_screen) else null,
     when {
         item.port.recommendedFork == null -> stringResource(R.string.no_release)

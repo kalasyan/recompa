@@ -58,12 +58,16 @@ fun ReportDialog(
     device: String,
     installedTag: String?,
     feedbackUrls: List<String>,
-    onSent: (result: String, device: String, tag: String?) -> Unit,
+    onSent: (result: String, device: String, tag: String?, game: String?) -> Unit,
     onDismiss: () -> Unit,
+    initialGame: String? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var result by rememberSaveable { mutableStateOf<String?>(null) }
+    // A collection asks first which game the report is about ("" is the app in general).
+    val asksGame = port.isCollection
+    var game by rememberSaveable { mutableStateOf(initialGame) }
     var model by rememberSaveable { mutableStateOf(device) }
     var version by rememberSaveable { mutableStateOf(installedTag.orEmpty()) }
     var notes by rememberSaveable { mutableStateOf("") }
@@ -76,14 +80,16 @@ fun ReportDialog(
     fun send() {
         val picked = result ?: return
         if (model.isBlank()) return
+        if (asksGame && game == null) return
+        val aboutGame = game?.takeIf { asksGame && it.isNotEmpty() }
         sending = true
         failure = null
         scope.launch {
             val sent = FeedbackClient(feedbackUrls)
-                .sendReport(port.id, fork.repo, model.trim(), version.trim().ifEmpty { null }, picked, notes.trim())
+                .sendReport(port.id, fork.repo, model.trim(), version.trim().ifEmpty { null }, picked, notes.trim(), aboutGame)
             sending = false
             if (sent == FeedbackResult.Sent) {
-                onSent(picked, model.trim(), version.trim().ifEmpty { null })
+                onSent(picked, model.trim(), version.trim().ifEmpty { null }, aboutGame)
                 Toast.makeText(context, sentText, Toast.LENGTH_LONG).show()
                 onDismiss()
             } else {
@@ -101,6 +107,22 @@ fun ReportDialog(
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (asksGame) {
+                    Text(stringResource(R.string.report_which_game), style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (port.games.map { it.id to it.name } + ("" to stringResource(R.string.report_game_general))).forEach { (id, name) ->
+                            FilterChip(
+                                selected = game == id,
+                                onClick = { game = id },
+                                label = { Text(name) },
+                                modifier = Modifier.focusRing(),
+                            )
+                        }
+                    }
+                    if (tried && game == null) {
+                        Text(stringResource(R.string.report_pick_game), color = MaterialTheme.colorScheme.error)
+                    }
+                }
                 Text(stringResource(R.string.report_result), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     results.forEach { (key, label) ->

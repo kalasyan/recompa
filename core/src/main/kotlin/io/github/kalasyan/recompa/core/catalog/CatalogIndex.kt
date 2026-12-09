@@ -25,7 +25,25 @@ data class CatalogIndex(
     val drivers: List<Driver> = emptyList(),
     /** The GPU families drivers are made for, with how to recognise the device's. */
     val gpus: List<Gpu> = emptyList(),
-)
+    /**
+     * Pages of games that are only in a collection now (no version of their own): published
+     * apart so apps older than collections never see a page with nothing to install.
+     * [CatalogParser] adds them to [ports].
+     */
+    @SerialName("linked_pages") val linkedPages: List<Port> = emptyList(),
+) {
+    /** The collection (and its game) that absorbed the page [id] (`games[].formerly`), if any. */
+    fun absorbedBy(id: String): Pair<Port, Game>? {
+        for (port in ports) {
+            val game = port.games.firstOrNull { it.formerly == id } ?: continue
+            return port to game
+        }
+        return null
+    }
+
+    /** The port [id] names: its own, else the one that absorbed it (a merge or a collection's game). */
+    fun portFor(id: String): Port? = ports.firstOrNull { it.id == id } ?: ports.firstOrNull { id in it.aliases }
+}
 
 @Serializable
 data class Platform(val id: String, val name: String)
@@ -72,7 +90,25 @@ data class Port(
      * the device from the player's copy). Null in catalogs older than the field: an emulator.
      */
     @SerialName("kind") val toolKind: String? = null,
+    /** A collection's games ([isCollection]): one APK that plays several games. */
+    val games: List<Game> = emptyList(),
+    /** The collections that have this game's page (`games[].port`), and which of their games it is. */
+    val collections: List<CollectionLink> = emptyList(),
 ) {
+    /** One APK that plays several games ([games]), shown as one page with one install. */
+    val isCollection: Boolean get() = !isEmulator && toolKind == COLLECTION_KIND && games.isNotEmpty()
+
+    /** [game] of this collection, by id. */
+    fun game(id: String?): Game? = games.firstOrNull { it.id == id }
+
+    /**
+     * The ids Recompa may have recorded an install of this port under: its own, those merged
+     * into it, and for a collection the pages of its games (its APK was listed there before).
+     */
+    val recordIds: List<String> get() = (listOf(id) + aliases + games.mapNotNull { it.port }).distinct()
+
+    /** The names a search finds this port by: its own and its games'. */
+    val searchNames: List<String> get() = listOf(name, game) + games.map { it.name }
     /** Whether this is an emulator app of the catalog's emulator section rather than a game port. */
     val isEmulator: Boolean get() = type == EMULATOR_APP
 
@@ -101,10 +137,12 @@ data class Port(
      * filters and shelves by. Versions without a release count too, so a port shows up
      * under its own platform as before.
      */
-    val platforms: List<String> get() = (listOf(originalPlatform) + forks.map(::platformOf)).distinct()
+    val platforms: List<String> get() =
+        (listOf(originalPlatform) + forks.map(::platformOf) + games.map { it.originalPlatform ?: originalPlatform }).distinct()
 
     /** Whether any version that can be installed uses a second screen on dual-screen handhelds. */
-    val dualScreen: Boolean get() = forks.any { it.dualScreen && it.release != null }
+    val dualScreen: Boolean get() = forks.any { it.dualScreen && it.release != null } ||
+        (isCollection && games.any { it.dualScreen == true } && versions.isNotEmpty())
 
     /** This port with its texts in [language] when the catalog has them, in English otherwise. */
     fun localized(language: String): Port {
@@ -112,6 +150,13 @@ data class Port(
         return copy(
             description = texts.description ?: description,
             assets = assets.map { asset -> texts.assets[asset.id]?.let(asset::localized) ?: asset },
+            games = games.map { game ->
+                val known = texts.knownIssues[Game.issuesKey(game.id)].orEmpty()
+                game.copy(
+                    assets = game.assets.map { asset -> texts.assets["${game.id}/${asset.id}"]?.let(asset::localized) ?: asset },
+                    knownIssues = game.knownIssues.map { issue -> known[issue.id]?.let { issue.copy(text = it) } ?: issue },
+                )
+            },
             forks = forks.map { fork ->
                 val known = texts.knownIssues[fork.repo.lowercase()].orEmpty()
                 val export = texts.saves[fork.repo] ?: texts.saves[fork.repo.lowercase()]
@@ -136,6 +181,9 @@ data class Port(
         /** The [toolKind]s of the tools section. */
         const val EMULATOR_KIND = "emulator"
         const val PORT_BUILDER = "port-builder"
+
+        /** The `kind` of a collection (one APK, several games). */
+        const val COLLECTION_KIND = "collection"
     }
 
     /** The stars of this port summed from its versions': null when none of them has votes. */
@@ -144,6 +192,39 @@ data class Port(
         return if (hist.sum() == 0) null else Rating.of(hist)
     }
 }
+
+/** One game of a collection: its own page, files and reports, but no APK of its own. */
+@Serializable
+data class Game(
+    /** Stable within the collection: reports say which game with it. */
+    val id: String,
+    val name: String,
+    @SerialName("original_platform") val originalPlatform: String? = null,
+    /** The id of the game's own page in the catalog, if it has one. */
+    val port: String? = null,
+    /** The id of a page this game absorbed: what Recompa knew by that id is this game now. */
+    val formerly: String? = null,
+    val cover: String? = null,
+    val logo: String? = null,
+    /** The files this game asks for, besides the collection's own. */
+    val assets: List<Asset> = emptyList(),
+    @SerialName("dual_screen") val dualScreen: Boolean? = null,
+    @SerialName("known_issues") val knownIssues: List<KnownIssue> = emptyList(),
+    /** How this game runs on each device, from players' reports that named it. */
+    val reports: List<DeviceReport> = emptyList(),
+) {
+    /** The files that must be there for the game to play ([Asset.optional] ones aside). */
+    val requiredAssets: List<Asset> get() = assets.filterNot { it.optional }
+
+    companion object {
+        /** Where a game's known issues are among the translated ones (keyed by fork repository). */
+        fun issuesKey(gameId: String) = "games/$gameId"
+    }
+}
+
+/** A collection that has a game's page: [id] of the collection and [game] of its games. */
+@Serializable
+data class CollectionLink(val id: String, val game: String)
 
 /**
  * Players' stars for a version (1-5) or a port (its versions summed), as the catalog and the
@@ -433,6 +514,8 @@ data class Asset(
     @SerialName("strip_copier_header") val stripCopierHeader: Boolean = false,
     /** The player sets this up by hand (a whole folder, a download in the port): there is no file to pick. */
     val manual: Boolean = false,
+    /** Extras (a DLC, videos): shown, but the game is ready without them. */
+    val optional: Boolean = false,
     val delivery: Delivery,
     @SerialName("instructions_md") val instructionsMd: String? = null,
 ) {

@@ -174,6 +174,7 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                                 modifier = Modifier.align(Alignment.CenterVertically),
                             )
                         }
+                        if (port.isCollection) Pill(stringResource(R.string.collection_chip, port.games.size), color = Accent, textColor = Night)
                         StatusPill(item, status)
                     }
                     if (wide) PortActions(item)
@@ -217,9 +218,11 @@ internal fun PortActions(item: PortItem) {
             val fork = pickedFork(item.port)
             if (item.port.versions.size > 1) VersionPicker(item.port, fork) { PickedForks.pick(item.port, it) }
             Box(Modifier.widthIn(max = 420.dp)) { InstallActions(item, fork) }
-        } else {
+        } else if (item.port.collections.isEmpty()) {
             Text(stringResource(R.string.no_release), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        // A game's page offers the collections that play it as one more way to play it.
+        if (item.port.collections.isNotEmpty()) CollectionEntries(item.port)
     }
 }
 
@@ -339,7 +342,9 @@ internal fun pickedFork(port: Port): Fork {
     val manager = rememberInstallManager()
     val revision by manager.revision.collectAsStateWithLifecycle()
     val installed = remember(port, revision) { manager.installedFork(port) }
-    return port.fork(PickedForks.repo(port)) ?: installed ?: port.recommendedFork ?: port.forks.first()
+    // A page whose game is only in a collection has no version: a placeholder with no release.
+    return port.fork(PickedForks.repo(port)) ?: installed ?: port.recommendedFork ?: port.forks.firstOrNull()
+        ?: Fork(repo = "", assetPattern = "")
 }
 
 @Composable

@@ -160,7 +160,7 @@ fun ReportsSection(port: Port, fork: Fork) {
             device,
             manager.installedTag(port, fork),
             feedbackUrls,
-            onSent = { result, model, tag -> catalog.reportSent(port.id, fork.repo, model, result, tag) },
+            onSent = { result, model, tag, game -> catalog.reportSent(port.id, fork.repo, model, result, tag, game) },
             onDismiss = { reporting = false },
         )
     }
@@ -173,6 +173,8 @@ fun ReportsSection(port: Port, fork: Fork) {
         )
     }
 
+    // A game's page also says how its game runs in the collections that have it.
+    if (port.collections.isNotEmpty()) CollectionReports(port)
     if (reports.isEmpty()) {
         Text(stringResource(R.string.reports_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

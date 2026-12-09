@@ -142,6 +142,11 @@ fun FallbackImage(
 /** Vertical 2:3 cover. Until the art loads, or when the catalog has none, a generated one. */
 @Composable
 fun PortCover(port: Port, modifier: Modifier = Modifier) {
+    // A collection with no cover of its own shows its games' covers.
+    if (port.isCollection && port.art?.cover == null && port.games.any { it.cover != null }) {
+        CollectionMosaic(port, modifier)
+        return
+    }
     val covers = port.art?.covers.orEmpty()
     var loaded by remember(covers) { mutableStateOf(false) }
     Box(modifier.aspectRatio(2f / 3f).clip(CoverShape).background(platformBrush(port.originalPlatform))) {

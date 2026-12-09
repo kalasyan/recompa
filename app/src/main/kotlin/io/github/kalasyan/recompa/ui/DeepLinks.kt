@@ -35,6 +35,11 @@ object DeepLinks {
         pending.value = id
     }
 
+    /** Opens the page of port [id] (or of the port that took that id over) from inside the app. */
+    fun open(id: String) {
+        pending.value = id
+    }
+
     fun consume() {
         pending.value = null
     }
