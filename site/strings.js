@@ -434,6 +434,7 @@ const STRINGS = {
     "foot.legal": "Recompa does not include, host or download games, ROMs, ISOs or other copyrighted files. Ports belong to their authors and are downloaded from their own repositories.",
     "foot.releases": "All versions",
       "foot.dev": "For developers",
+    "foot.status": "Service status",
     "sdk.eyebrow": "For port developers",
     "sdk.title": "Bring your port to Recompa",
     "sdk.sub": "One file in your release and your port joins the catalog, with your description and the files it needs. Every new release reaches players on its own.",
@@ -528,6 +529,7 @@ const STRINGS = {
   // fr: the developers' page (sdk/); the rest of the site falls back to English.
   fr: {
     "foot.dev": "Pour les développeurs",
+    "foot.status": "État du service",
     "type.recomp": "Recompilation",
     "type.decomp": "Décompilation",
     "type.source-port": "Source port",
@@ -626,6 +628,7 @@ const STRINGS = {
   // pt: the developers' page (sdk/); the rest of the site falls back to English.
   pt: {
     "foot.dev": "Para desenvolvedores",
+    "foot.status": "Status do serviço",
     "type.recomp": "Recompilação",
     "type.decomp": "Decompilação",
     "type.source-port": "Source port",
@@ -724,6 +727,7 @@ const STRINGS = {
   // de: the developers' page (sdk/); the rest of the site falls back to English.
   de: {
     "foot.dev": "Für Entwickler",
+    "foot.status": "Dienststatus",
     "type.recomp": "Rekompilierung",
     "type.decomp": "Dekompilierung",
     "type.source-port": "Source-Port",
