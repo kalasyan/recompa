@@ -95,6 +95,8 @@ function platformName(code) {
 function platformsOf(p) {
   const out = [p.original_platform];
   (p.forks || []).forEach((f) => { if (f.original_platform && !out.includes(f.original_platform)) out.push(f.original_platform); });
+  // A collection is under each of its games' platforms too.
+  (p.games || []).forEach((g) => { if (g.original_platform && !out.includes(g.original_platform)) out.push(g.original_platform); });
   return out;
 }
 
@@ -220,6 +222,13 @@ function portHref(p) {
 function coverImage(p, cls = "cover") {
   const box = el("div", { class: cls });
   const sources = [p.art?.cover, p.art?.igdb_cover].filter(Boolean);
+  // A collection without a cover of its own: its games' covers, 2 x 2.
+  const mosaic = (p.games || []).map((g) => g.cover).filter(Boolean).slice(0, 4);
+  if (!sources.length && mosaic.length) {
+    box.classList.add("mosaic");
+    mosaic.forEach((src) => box.append(el("img", { src, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", onerror: (e) => { e.target.style.visibility = "hidden"; } })));
+    return box;
+  }
   const placeholder = () => box.replaceChildren(el("span", { text: p.game || p.name }));
   if (!sources.length) { placeholder(); return box; }
   const img = el("img", { alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
@@ -237,6 +246,7 @@ function heroImage(p) {
 function portCard(p) {
   const cover = coverImage(p);
   if (isNew(p)) cover.append(el("span", { class: "badge new", text: t("badge.new") }));
+  if (p.games?.length) cover.append(el("span", { class: "badge games", text: t("collection.count", { n: p.games.length }) }));
   return el("a", { class: "port", href: portHref(p), "data-link": true, title: p.name },
     cover,
     el("div", { class: "name", text: p.name }),
@@ -256,6 +266,8 @@ async function loadCatalog() {
       byId.set(p.id, p);
       for (const alias of p.aliases || []) if (!byId.has(alias)) byId.set(alias, p);
     }
+    // Pages whose game is only in a collection: not listed, but their address still works.
+    for (const p of index.linked_pages || []) if (!byId.has(p.id)) byId.set(p.id, p);
     latestDay = ports.map((p) => (p.added_at || "").slice(0, 10)).sort().pop() || "";
     globalStarsMean = starsMean(ports);
     document.getElementById("stat-ports").textContent = ports.length;
@@ -626,7 +638,7 @@ function filteredPorts({ ignorePlatform = false } = {}) {
     (!filters.genre || (p.genres || []).includes(filters.genre)) &&
     (!filters.type || p.type === filters.type) &&
     (!filters.works || worksWell(p)) &&
-    (!q || `${p.name} ${p.game} ${(p.forks || []).map((f) => f.repo).join(" ")}`.toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").includes(q)));
+    (!q || `${p.name} ${p.game} ${(p.forks || []).map((f) => f.repo).join(" ")} ${(p.games || []).map((g) => g.name).join(" ")}`.toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").includes(q)));
 }
 
 function renderChips() {
@@ -695,8 +707,8 @@ function renderCatalogList() {
 
 // ---------------------------------------------------------------- a port's page
 
-function assetText(p, a) {
-  const es = lang !== "en" ? p.i18n?.[lang]?.assets?.[a.id] : null;
+function assetText(p, a, prefix = "") {
+  const es = lang !== "en" ? p.i18n?.[lang]?.assets?.[prefix + a.id] : null;
   return {
     label: es?.label || a.label,
     instructions: es?.instructions_md || a.instructions_md || "",
@@ -779,8 +791,8 @@ function forkCard(p, f) {
       s.total ? el("div", { class: "fork-reports" }, reportBar(s), el("span", { text: s.total === 1 ? t("port.reports.summary1") : t("port.reports.summary", { n: s.total }) })) : null));
 }
 
-function assetCard(p, a) {
-  const text = assetText(p, a);
+function assetCard(p, a, prefix = "") {
+  const text = assetText(p, a, prefix);
   const notes = [];
   if (a.manual) notes.push(t("port.files.manual"));
   else if (a.delivery?.mode === "shared_folder" && a.delivery.path) notes.push(t("port.files.folder", { path: a.delivery.path }));
@@ -793,7 +805,7 @@ function assetCard(p, a) {
       el("ul", {}, text.accepted.map((v) => el("li", {}, el("strong", { text: v.label }), v.format ? ` · .${v.format}` : "", el("code", { class: "sha", title: "SHA-1", text: v.sha1.slice(0, 12) + "…" })))))
     : el("p", { class: "muted", text: t("port.files.any") });
   return el("article", { class: "asset" },
-    el("h3", { text: text.label }),
+    el("h3", { text: text.label }, a.optional ? el("span", { class: "tag soft", text: t("collection.optional") }) : null),
     accepted,
     notes.length ? el("p", { class: "muted", text: notes.join(" ") }) : null,
     text.instructions ? el("div", { class: "md", html: markdown(text.instructions) }) : null,
@@ -857,6 +869,56 @@ function isAndroid() {
   return /android/i.test(navigator.userAgent);
 }
 
+/** On a game's own page: the collections that play it (one app with several games). */
+function collectionsBox(p) {
+  const found = (p.collections || []).map((c) => ({ c, coll: byId.get(c.id) })).filter((x) => x.coll && x.coll.id === x.c.id);
+  if (!found.length) return null;
+  return el("div", { class: "also-in" },
+    found.map(({ c, coll }) => {
+      const game = (coll.games || []).find((g) => g.id === c.game);
+      const s = reportTotals(game?.reports);
+      return el("p", {},
+        t(p.forks.length ? "collection.alsoIn" : "collection.onlyIn"), " ",
+        el("a", { href: portHref(coll), "data-link": true, text: coll.name }),
+        s.total ? el("span", { class: "muted", text: ` · ${t("collection.reports", { good: s.great + s.playable, broken: s.broken })}` }) : null);
+    }));
+}
+
+/** A known issue of a collection's [game] in the page's language. */
+function gameIssueText(p, game, issue) {
+  return (lang !== "en" ? p.i18n?.[lang]?.known_issues?.[`games/${game.id}`]?.[issue.id] : null) || issue.text;
+}
+
+/** «Games included»: a card per game of a collection, with its cover, files and reports. */
+function gamesBlock(p) {
+  return el("section", { class: "block", id: "archivos" },
+    el("h2", { text: t("collection.games") }),
+    el("p", { class: "muted", text: t("collection.games.d", { n: p.games.length }) }),
+    p.assets?.length ? el("div", { class: "assets" }, p.assets.map((a) => assetCard(p, a))) : null,
+    el("div", { class: "games" }, p.games.map((g) => {
+      const s = reportTotals(g.reports);
+      const cover = g.cover
+        ? el("img", { class: "game-cover", src: g.cover, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (e) => e.target.remove() })
+        : el("div", { class: "game-cover empty", text: g.name });
+      const own = g.port && byId.get(g.port);
+      return el("article", { class: "game" },
+        cover,
+        el("div", { class: "game-body" },
+          el("h3", {}, own ? el("a", { href: portHref(own), "data-link": true, text: g.name }) : g.name),
+          g.original_platform && g.original_platform !== p.original_platform ? el("span", { class: "tag", text: platformName(g.original_platform) }) : null,
+          g.dual_screen ? el("span", { class: "tag soft", text: t("collection.dual") }) : null,
+          s.total ? el("div", { class: "fork-reports" }, reportBar(s), el("span", { text: t("collection.reports", { good: s.great + s.playable, broken: s.broken }) }))
+            : el("p", { class: "muted", text: t("port.reports.none") }),
+          (g.known_issues || []).length ? el("div", { class: "known" }, el("strong", { text: t("known.title") }),
+            el("ul", {}, g.known_issues.map((issue) => el("li", { text: gameIssueText(p, g, issue) })))) : null,
+          g.assets?.length
+            ? el("details", { class: "game-files" },
+              el("summary", { text: t("collection.files", { files: g.assets.filter((a) => !a.optional).map((a) => assetText(p, a, `${g.id}/`).label).join(" · ") || "—" }) }),
+              el("div", { class: "assets" }, g.assets.map((a) => assetCard(p, a, `${g.id}/`))))
+            : el("p", { class: "muted", text: t("port.files.nothing") })));
+    })));
+}
+
 function renderPortPage() {
   const box = document.getElementById("port-page");
   if (!catalogReady()) { box.replaceChildren(el("section", { class: "page" }, el("p", { class: "empty", text: index ? t("catalog.error") : t("catalog.loading") }))); return; }
@@ -911,9 +973,10 @@ function renderPortPage() {
   const forks = el("section", { class: "block" },
     el("h2", { text: t("port.versions") }),
     p.forks.length > 1 ? el("p", { class: "muted", text: t("port.versions.d") }) : null,
-    el("div", { class: "forks" }, p.forks.filter((f) => f.release).map((f) => forkCard(p, f))));
+    el("div", { class: "forks" }, p.forks.filter((f) => f.release).map((f) => forkCard(p, f))),
+    collectionsBox(p));
 
-  const files = el("section", { class: "block", id: "archivos" },
+  const files = p.games?.length ? gamesBlock(p) : el("section", { class: "block", id: "archivos" },
     el("h2", { text: t("port.files") }),
     p.assets?.length ? el("div", { class: "assets" }, p.assets.map((a) => assetCard(p, a)))
       : Array.isArray(p.assets) ? el("p", { class: "muted", text: t("port.files.nothing") })
@@ -951,7 +1014,7 @@ function renderPortPage() {
       el("a", { class: "back", href: "catalogo/", "data-link": true, onclick: (e) => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { e.preventDefault(); e.stopPropagation(); history.back(); } } }, svg(ICON.left), t("port.back")),
       head,
       el("div", { class: "port-grid" },
-        el("div", { class: "main-col" }, forks, files, gallery(p)),
+        el("div", { class: "main-col" }, p.forks.length || !p.collections?.length ? forks : collectionsBox(p), files, gallery(p)),
         el("aside", { class: "side-col" }, reqs, ratingBlock(p), reports, p.upstream ? links : null)),
       related.length ? shelf(t("port.related", { p: platformName(p.original_platform) }), related, `catalogo/?plataforma=${encodeURIComponent(p.original_platform)}`) : null));
 }
