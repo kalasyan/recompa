@@ -225,8 +225,20 @@ function coverImage(p, cls = "cover") {
   // A collection without a cover of its own: its games' covers, 2 x 2.
   const mosaic = (p.games || []).map((g) => g.cover).filter(Boolean).slice(0, 4);
   if (!sources.length && mosaic.length) {
-    box.classList.add("mosaic", `n${mosaic.length}`);
-    mosaic.forEach((src) => box.append(el("img", { src, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", onerror: (e) => { e.target.style.visibility = "hidden"; } })));
+    // Slanted strips cut by parallel diagonals (bottom-left to top-right), as in the app.
+    box.classList.add("mosaic");
+    const n = mosaic.length;
+    const dx = 1.5 * Math.tan((17 * Math.PI) / 180) * 100; // the slant, in % of the width (2:3 cover)
+    const cut = (k, y) => (100 * k) / n + dx * (0.5 - y);
+    mosaic.forEach((src, i) => {
+      const left = (y) => (i === 0 ? "-1%" : `calc(${cut(i, y)}% + 1px)`);
+      const right = (y) => (i === n - 1 ? "101%" : `calc(${cut(i + 1, y)}% - 1px)`);
+      const x0 = i === 0 ? 0 : Math.max(0, cut(i, 1));
+      const x1 = i === n - 1 ? 100 : Math.min(100, cut(i + 1, 0));
+      const strip = el("div", { class: "strip", style: `clip-path: polygon(${left(0)} 0, ${right(0)} 0, ${right(1)} 100%, ${left(1)} 100%)` },
+        el("img", { src, alt: "", loading: "lazy", decoding: "async", referrerpolicy: "no-referrer", style: `left:${x0}%;width:${x1 - x0}%`, onerror: (e) => { e.target.style.visibility = "hidden"; } }));
+      box.append(strip);
+    });
     return box;
   }
   const placeholder = () => box.replaceChildren(el("span", { text: p.game || p.name }));
