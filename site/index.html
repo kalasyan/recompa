@@ -366,11 +366,17 @@
         <p data-i18n="sdk.gen.d">Rellena lo que sepas y mira el archivo a la derecha. Para los hashes, suelta aquí tus volcados: se calculan en tu navegador, sin subir nada.</p>
         <div class="sdk-gen">
           <form id="sdk-form" class="sdk-form" autocomplete="off">
-            <label><span data-i18n="sdk.gen.game">Juego original</span> <input name="game" required placeholder="The Legend of Zelda: Majora's Mask"></label>
+            <label><span data-i18n="sdk.gen.kind">Qué es tu app</span>
+              <select name="kind">
+                <option value="port" data-i18n="sdk.gen.kindPort">El port de un juego</option>
+                <option value="emulator" data-i18n="sdk.gen.kindEmulator">Un emulador</option>
+                <option value="port-builder" data-i18n="sdk.gen.kindBuilder">Compila juegos en el móvil (port-builder)</option>
+              </select></label>
+            <label class="port-only"><span data-i18n="sdk.gen.game">Juego original</span> <input name="game" required placeholder="The Legend of Zelda: Majora's Mask"></label>
             <label><span data-i18n="sdk.gen.name">Nombre del port</span> <input name="name" placeholder="Zelda 64: Recompiled"></label>
             <div class="row2">
-              <label><span data-i18n="sdk.gen.platform">Plataforma original</span> <select name="original_platform" id="sdk-platforms"></select></label>
-              <label><span data-i18n="sdk.gen.type">Tipo</span>
+              <label><span data-i18n="sdk.gen.platform" class="port-only">Plataforma original</span><span data-i18n="sdk.gen.system" class="tool-only" hidden>Sistema</span> <select name="original_platform" id="sdk-platforms"></select></label>
+              <label class="port-only"><span data-i18n="sdk.gen.type">Tipo</span>
                 <select name="type">
                   <option value="recomp" data-i18n="type.recomp">Recompilación</option>
                   <option value="decomp" data-i18n="type.decomp">Decompilación</option>
@@ -380,9 +386,9 @@
             </div>
             <label><span data-i18n="sdk.gen.description">Descripción para los jugadores</span> <textarea name="description" rows="2"></textarea></label>
             <label><span data-i18n="sdk.gen.upstream">Proyecto original (URL, opcional)</span> <input name="upstream" type="url" placeholder="https://github.com/…"></label>
-            <label class="check"><input type="checkbox" name="dual_screen"> <span data-i18n="sdk.gen.dual">Usa la segunda pantalla (AYN Thor, Retroid Pocket Duo…)</span></label>
+            <label class="check port-only"><input type="checkbox" name="dual_screen"> <span data-i18n="sdk.gen.dual">Usa la segunda pantalla (AYN Thor, Retroid Pocket Duo…)</span></label>
 
-            <fieldset class="sdk-asset">
+            <fieldset class="sdk-asset port-only">
               <legend><label class="check"><input type="checkbox" name="has_asset" checked> <span data-i18n="sdk.gen.asset">Pide un archivo al jugador</span></label></legend>
               <div class="asset-fields">
                 <div class="row2">
@@ -425,7 +431,9 @@
 
         <h2 id="reglas" data-i18n="sdk.rules.t">Reglas</h2>
         <div class="sdk-rules">
-          <details open><summary data-i18n="sdk.rules.forbiddenT">Lo que decide el catálogo, no el archivo</summary>
+          <details open><summary data-i18n="sdk.rules.kindT">Ports, colecciones, emuladores y port-builders</summary>
+            <p data-i18n-html="sdk.rules.kind">Con <code>kind</code> dices qué es tu app: <code>port</code> (un juego, el valor por defecto), <code>collection</code> (varios juegos en un APK, en <code>games</code>), <code>emulator</code> o <code>port-builder</code> (compila los juegos en el móvil). Los dos últimos no llevan <code>game</code> sino <code>systems</code>, por ejemplo <code>["psvita"]</code>, y salen en la sección de emuladores. No describas una herramienta como el port del único juego que admite hoy.</p></details>
+          <details><summary data-i18n="sdk.rules.forbiddenT">Lo que decide el catálogo, no el archivo</summary>
             <p data-i18n-html="sdk.rules.forbidden">El paquete, la firma, las ABI, el Android mínimo y si el port está verificado u oculto los sacamos del APK o los revisamos a mano: <code>id</code>, <code>package</code>, <code>signer_sha256</code>, <code>abi</code>, <code>min_sdk</code>, <code>verified</code>, <code>official</code>, <code>hidden</code>, <code>channel</code> y <code>repo</code> se ignoran.</p></details>
           <details><summary data-i18n="sdk.rules.updateT">Cada release actualiza la ficha</summary>
             <p data-i18n="sdk.rules.update">Si cambias la descripción o los hashes en una release nueva, Recompa los actualiza en la siguiente generación del catálogo. Si los corregimos a mano, manda lo nuestro para ese campo hasta que lo volvamos a enlazar con tu archivo.</p></details>

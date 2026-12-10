@@ -1,7 +1,8 @@
 # Recompa: making an Android port ready for the catalog
 
 You are helping the developer of an Android port of a game (a recompilation,
-decompilation, source port or embedded emulator) get it into
+decompilation, source port or embedded emulator), of a collection of games in
+one APK, or of a tool such as an emulator or an on-device port builder, get it into
 [Recompa](https://recompa.app), an Android app that installs and updates
 native game ports and helps players set up the game files they own.
 
@@ -60,15 +61,48 @@ UTF-8 JSON, at most 256 KB. Example:
 }
 ```
 
+### What the app is: `kind`
+
+Pick the one that fits; the required fields depend on it.
+
+| `kind` | For | Required |
+| --- | --- | --- |
+| `port` (default, can be left out) | An APK that plays **one game**. | `format`, `game`, `original_platform`, `type` |
+| `collection` | One APK that plays **several games** (a pack, an engine with built-in titles). List them in `games` (at least two): `{ "id": "lowercase-id", "name": "Game name", "original_platform": "…", "assets": [ … ] }`. | `format`, `type`, `games` |
+| `emulator` | An **emulator** for one or more systems. No `game`: say which systems in `systems`, e.g. `["ps2"]`. | `format`, `systems` |
+| `port-builder` | An app that **builds or recompiles games on the device** from the player's own copy, for one or more systems (it is not a port of one game). | `format`, `systems` |
+
+Do not describe a tool as a port of the one game it happens to support today:
+use `emulator` or `port-builder` and list its `systems`. Emulators and port
+builders show up in Recompa's *Emulators* section; only their `description`
+follows the file (they have no `assets`). `developer` (who makes it) is optional
+for them.
+
+Example for a port builder:
+
+```json
+{
+  "$schema": "https://recompa.app/schema/recompa.json",
+  "format": 1,
+  "kind": "port-builder",
+  "name": "Vita Native",
+  "systems": ["psvita"],
+  "description": "Builds compatible PS Vita games into native Android apps on the device, from your own files."
+}
+```
+
 ### Fields
 
-Required: `format`, `game`, `original_platform`, `type`. Everything else is
-optional, but `description` and `assets` are what players see. No other fields
-are allowed (the file is rejected).
+`description` and `assets` are what players see. No fields other than the ones
+below are allowed (the file is rejected).
 
 | Field | Meaning |
 | --- | --- |
 | `format` | Always `1`. |
+| `kind` | `port` (default), `collection`, `emulator` or `port-builder` (see above). |
+| `systems` | `emulator` and `port-builder` only: the platform ids it plays, e.g. `["psvita"]`. |
+| `games` | `collection` only: the games, see above. |
+| `developer` | `emulator` and `port-builder`: who makes it. |
 | `name` | The port's own name, e.g. `"Zelda 64: Recompiled"`. Defaults to the game's. |
 | `game` | The original game's full name. |
 | `sort_name` | Only if alphabetical order by `game` is wrong (e.g. `"Zelda"`). Leading articles are already ignored. |
@@ -159,9 +193,10 @@ the game file the player already checked in Recompa, with no file picker. It is
 
 ## Your task
 
-1. Look at the repository: the game, the original platform, how the port is
-   built and released, how it loads the game files (file picker, folder, hash
-   check), and its license.
+1. Look at the repository: is it a port of one game, a collection, an emulator
+   or a port builder (`kind`)? Then the game(s) or systems, the original
+   platform, how it is built and released, how it loads the game files (file
+   picker, folder, hash check), and its license.
 2. Write `recompa.json` at the repository root (or in
    `app/src/main/assets/`, if the developer prefers it inside the APK) with
    every field you can fill reliably. Ask the developer for anything unknown,

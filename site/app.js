@@ -1413,8 +1413,10 @@ const SDK_PROMPT = "I want to get this Android port into the Recompa catalog (ht
   "\"Your task\" section: write recompa.json for this repository, validate it against the schema, make our " +
   "releases publish it, and tell me what I have to do on GitHub. Ask me for anything you can't find in the " +
   "repository, especially the SHA-1 of every game dump the port accepts. Never invent a hash.";
-const SDK_FIELDS = ["$schema", "format", "name", "game", "sort_name", "original_platform", "type", "upstream", "license",
-  "description", "genres", "dual_screen", "asset_pattern", "assets"];
+const SDK_FIELDS = ["$schema", "format", "kind", "name", "game", "sort_name", "original_platform", "type", "upstream",
+  "license", "description", "genres", "dual_screen", "asset_pattern", "assets", "systems", "developer", "games"];
+const SDK_KINDS = ["port", "collection", "emulator", "port-builder"];
+const SDK_TOOLS = ["emulator", "port-builder"];
 const SDK_FORBIDDEN = ["id", "package", "signer_sha256", "abi", "min_sdk", "verified", "official", "hidden", "channel", "repo"];
 const SDK_TYPES = ["recomp", "decomp", "source-port", "emulator"];
 const SDK_DELIVERY = ["in_app_picker", "shared_folder", "intent"];
@@ -1449,17 +1451,24 @@ function sdkBuild() {
   const f = document.getElementById("sdk-form").elements;
   const v = (name) => f[name].value.trim();
   const out = { $schema: "https://recompa.app/schema/recompa.json", format: 1 };
+  const tool = SDK_TOOLS.includes(f.kind.value);
+  if (tool) out.kind = f.kind.value;
   if (v("name")) out.name = v("name");
-  out.game = v("game");
-  out.original_platform = f.original_platform.value || "n64";
-  out.type = f.type.value;
+  const problems = [];
+  if (tool) {
+    out.systems = [f.original_platform.value || "n64"];
+    if (!out.name) problems.push(t("sdk.p.name"));
+  } else {
+    out.game = v("game");
+    out.original_platform = f.original_platform.value || "n64";
+    out.type = f.type.value;
+    if (!out.game) problems.push(t("sdk.p.game"));
+  }
   if (v("upstream")) out.upstream = v("upstream");
   if (v("description")) out.description = v("description");
-  if (f.dual_screen.checked) out.dual_screen = true;
-  const problems = [];
-  if (!out.game) problems.push(t("sdk.p.game"));
+  if (!tool && f.dual_screen.checked) out.dual_screen = true;
   if (!out.description) problems.push(t("sdk.p.description"));
-  if (f.has_asset.checked) {
+  if (!tool && f.has_asset.checked) {
     const delivery = { mode: f.delivery.value };
     if (delivery.mode === "shared_folder" && v("path")) delivery.path = v("path");
     const asset = { id: out.original_platform === "pc" ? "data" : "rom", label: v("asset_label") || t("sdk.gen.assetDefault"),
@@ -1482,6 +1491,10 @@ function sdkRenderOutput() {
   list.replaceChildren(...(problems.length ? problems.map((p) => el("li", { class: "warn", text: p }))
     : [el("li", { class: "ok", text: t("sdk.p.ok") })]));
   const f = document.getElementById("sdk-form").elements;
+  const tool = SDK_TOOLS.includes(f.kind.value);
+  document.querySelectorAll("#sdk-form .port-only").forEach((n) => { n.hidden = tool; });
+  document.querySelectorAll("#sdk-form .tool-only").forEach((n) => { n.hidden = !tool; });
+  f.game.required = !tool;
   document.querySelector("#sdk-form .asset-fields").hidden = !f.has_asset.checked;
   document.querySelector("#sdk-form .folder-only").hidden = f.delivery.value !== "shared_folder";
 }
@@ -1538,10 +1551,20 @@ function sdkCheck(text) {
   const unknown = Object.keys(data).filter((k) => !SDK_FIELDS.includes(k) && !SDK_FORBIDDEN.includes(k));
   if (unknown.length) err(t("sdk.c.unknown", { f: unknown.join(", ") }));
   if (data.format !== 1) err(t("sdk.c.format"));
-  for (const k of ["game", "original_platform", "type"]) if (typeof data[k] !== "string" || !data[k]) err(t("sdk.c.required", { f: k }));
+  const kind = data.kind ?? "port";
+  if (!SDK_KINDS.includes(kind)) err(t("sdk.c.kind", { v: kind }));
+  const needed = SDK_TOOLS.includes(kind) ? ["systems"] : kind === "collection" ? ["games", "type"] : ["game", "original_platform", "type"];
+  for (const k of needed) {
+    const value = data[k];
+    if (!(Array.isArray(value) ? value.length : typeof value === "string" && value)) err(t("sdk.c.required", { f: k }));
+  }
+  if (kind === "collection" && Array.isArray(data.games) && data.games.length < 2) err(t("sdk.c.games"));
   if (data.type && !SDK_TYPES.includes(data.type)) err(t("sdk.c.type", { v: data.type }));
   const platforms = sdkPlatformIds();
-  if (platforms && data.original_platform && !platforms.includes(data.original_platform)) warn(t("sdk.c.platform", { v: data.original_platform }));
+  const used = [data.original_platform, ...(Array.isArray(data.systems) ? data.systems : []),
+    ...(Array.isArray(data.games) ? data.games.map((g) => g?.original_platform) : [])].filter(Boolean);
+  if (platforms) for (const p of new Set(used)) if (!platforms.includes(p)) warn(t("sdk.c.platform", { v: p }));
+  if (SDK_TOOLS.includes(kind) && data.game) warn(t("sdk.c.toolGame"));
   if (data.genres && (!Array.isArray(data.genres) || data.genres.some((g) => !SDK_GENRES.includes(g)))) err(t("sdk.c.genres"));
   if (data.asset_pattern) { try { new RegExp(data.asset_pattern.replace(/^\(\?i\)/, "")); } catch (e) { err(t("sdk.c.pattern")); } }
   if (!data.description) warn(t("sdk.c.noDescription"));
