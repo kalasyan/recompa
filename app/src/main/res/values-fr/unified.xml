@@ -23,4 +23,5 @@
     <string name="sources_connect_hint">Connectez Steam, GOG ou RomM dans Comptes et sources pour y prendre les fichiers.</string>
     <string name="romm_take_size">Prendre dans RomM · %s</string>
     <string name="filter_have">Vous l\'avez</string>
+    <string name="sources_accounts_notice">Recompa utilise votre compte uniquement pour voir et télécharger les jeux que vous possédez déjà. Steam et GOG ne sont pas affiliés à Recompa.</string>
 </resources>

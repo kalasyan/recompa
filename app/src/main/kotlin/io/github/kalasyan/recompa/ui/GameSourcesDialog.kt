@@ -85,6 +85,8 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.sources_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.sources_accounts_notice), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SteamSection()
                 HorizontalDivider()
                 GogSection()
