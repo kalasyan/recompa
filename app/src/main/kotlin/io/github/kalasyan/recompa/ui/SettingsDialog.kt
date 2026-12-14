@@ -288,11 +288,6 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 HubTour.replay()
             },
         )
-        add(
-            SettingItem.Action("kofi", stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help)) {
-                context.openKofi()
-            },
-        )
         // Only nightlies update from the private nightlies repo, with the user's token.
         if (BuildConfig.DEBUG) {
             val help = stringResource(if (nightlyToken != null) R.string.settings_nightly_token_set else R.string.settings_nightly_token_unset)
@@ -413,6 +408,8 @@ private fun SectionedSettings(
                 }
                 Spacer(Modifier.height(16.dp))
                 if (!wide) {
+                    KofiBanner(skin)
+                    Spacer(Modifier.height(12.dp))
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), content = allRows)
                     return@Column
                 }
@@ -439,18 +436,46 @@ private fun SectionedSettings(
                             )
                         }
                     }
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        sections.getOrNull(current)?.let { (section, lines) ->
-                            Text(section.title, style = skin.title.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.padding(bottom = 4.dp))
-                            sectionRows(lines)
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        // Ko-fi stays in sight over every section.
+                        KofiBanner(skin)
+                        Column(
+                            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            sections.getOrNull(current)?.let { (section, lines) ->
+                                Text(section.title, style = skin.title.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.padding(bottom = 4.dp))
+                                sectionRows(lines)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** "Support Recompa on Ko-fi", as a banner over the settings of each section. */
+@Composable
+private fun KofiBanner(skin: SettingsSkin) {
+    val context = LocalContext.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.horizontalGradient(listOf(skin.accent.copy(alpha = 0.95f), skin.accent.copy(alpha = 0.55f))))
+            .border(if (focused) 2.dp else 0.dp, if (focused) Color.White else Color.Transparent, RoundedCornerShape(16.dp))
+            .clickable(interactionSource = interaction, indication = null) { context.openKofi() }
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("☕", fontSize = 28.sp, modifier = Modifier.padding(end = 16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_kofi), style = skin.label.copy(color = Night, fontWeight = FontWeight.Bold, fontSize = 17.sp))
+            Text(stringResource(R.string.settings_kofi_help), style = skin.help.copy(color = Night.copy(alpha = 0.8f)), maxLines = 2)
+        }
+        Text("↗", style = skin.label.copy(color = Night, fontSize = 20.sp), modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -889,6 +914,8 @@ internal fun ClassicSettings(
                 CloseButton(skin, onDismiss)
             }
             Spacer(Modifier.height(12.dp))
+            KofiBanner(skin)
+            Spacer(Modifier.height(12.dp))
             Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp), content = rows)
         }
     }
@@ -923,6 +950,8 @@ internal fun ShelvesSettings(
                 CloseButton(skin, onDismiss)
             }
             Spacer(Modifier.height(12.dp))
+            KofiBanner(skin)
+            Spacer(Modifier.height(12.dp))
             Column(Modifier.verticalScroll(scroll), content = rows)
         }
     }
@@ -948,6 +977,7 @@ internal fun ListSettings(
             style = skin.title,
             modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 10.dp),
         )
+        Box(Modifier.widthIn(max = 760.dp).padding(start = 24.dp, end = 24.dp, bottom = 10.dp)) { KofiBanner(skin) }
         Column(Modifier.weight(1f).widthIn(max = 760.dp).verticalScroll(scroll), content = rows)
         Column(
             Modifier
@@ -998,6 +1028,8 @@ internal fun ArcadeSettings(
                 style = skin.title,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp),
             )
+            KofiBanner(skin)
+            Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(scroll), content = rows)
             Text(help ?: " ", style = skin.help, maxLines = 3, minLines = 2, modifier = Modifier.padding(top = 8.dp))
             Text(
@@ -1032,6 +1064,8 @@ internal fun MosaicSettings(
                 Text(title, style = skin.title, modifier = Modifier.weight(1f))
                 CloseButton(skin, onDismiss)
             }
+            KofiBanner(skin)
+            Spacer(Modifier.height(10.dp))
             Column(
                 Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1051,11 +1085,11 @@ internal fun MosaicSettings(
             Spacer(Modifier.weight(1f))
             Box(Modifier.padding(bottom = 18.dp)) { CloseButton(skin, onDismiss) }
         }
-        Column(
-            Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll).padding(top = 18.dp, end = 20.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            content = rows,
-        )
+        Column(Modifier.weight(1f).fillMaxHeight().padding(top = 18.dp, end = 20.dp, bottom = 18.dp)) {
+            KofiBanner(skin)
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp), content = rows)
+        }
     }
 }
 
@@ -1080,6 +1114,9 @@ internal fun ShowcaseSettings(
                 CloseButton(skin, onDismiss)
             }
             HorizontalDivider(Modifier.padding(top = 10.dp), color = skin.accent.copy(alpha = 0.5f))
+            Spacer(Modifier.height(12.dp))
+            KofiBanner(skin)
+            Spacer(Modifier.height(8.dp))
             Column(Modifier.verticalScroll(scroll), content = rows)
         }
     }
