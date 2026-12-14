@@ -19,6 +19,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -326,8 +328,21 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             }
         }
         val focusedHelp = items.firstOrNull { it.id == focusedId }?.help
+        // Classic and Simple: the sections on a rail, the chosen one's lines beside it.
+        val sections = remember(items) {
+            val out = mutableListOf<Pair<SettingItem.Section, MutableList<SettingItem>>>()
+            items.forEach { item ->
+                if (item is SettingItem.Section) out += item to mutableListOf() else out.lastOrNull()?.second?.add(item)
+            }
+            out
+        }
+        val sectionRows: @Composable ColumnScope.(List<SettingItem>) -> Unit = { lines ->
+            lines.forEach { item ->
+                SettingRow(item, skin, requesters.getOrPut(item.id) { FocusRequester() }, onFocused = { focusedId = item.id })
+            }
+        }
         when (currentStyle) {
-            AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, rows = rows)
+            AppStyle.CLASSIC -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
             AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, rows = rows)
             AppStyle.LIST -> ListSettings(skin, focusedHelp, rows = rows)
             AppStyle.ARCADE -> ArcadeSettings(skin, focusedHelp, rows = rows)
@@ -335,7 +350,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, rows = rows)
             AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, rows = rows)
             AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, rows = rows)
-            AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, rows = rows)
+            AppStyle.SIMPLE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
         }
         if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
         if (showingSources) GameSourcesDialog(onDismiss = { showingSources = false })
@@ -367,6 +382,74 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                     }
                 },
             )
+        }
+    }
+}
+
+/**
+ * Settings on a whole screen: on a wide one, the sections on a rail at the left (moving the focus
+ * over one shows it) and that section's lines at the right; on a narrow one, all of them in one
+ * column under their headings.
+ */
+@Composable
+private fun SectionedSettings(
+    skin: SettingsSkin,
+    onDismiss: () -> Unit,
+    sections: List<Pair<SettingItem.Section, List<SettingItem>>>,
+    sectionRows: @Composable ColumnScope.(List<SettingItem>) -> Unit,
+    allRows: @Composable ColumnScope.() -> Unit,
+) {
+    var current by remember { mutableStateOf(0) }
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).systemBarsPadding()
+            .padding(horizontal = 28.dp, vertical = 16.dp),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val wide = maxWidth >= 700.dp
+            Column(Modifier.fillMaxSize()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.settings_title), style = skin.title.copy(fontSize = 30.sp), modifier = Modifier.weight(1f))
+                    CloseButton(skin, onDismiss)
+                }
+                Spacer(Modifier.height(16.dp))
+                if (!wide) {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), content = allRows)
+                    return@Column
+                }
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    Column(Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        sections.forEachIndexed { index, (section, _) ->
+                            val interaction = remember { MutableInteractionSource() }
+                            val focused by interaction.collectIsFocusedAsState()
+                            val selected = index == current
+                            Text(
+                                section.title,
+                                style = skin.label.copy(
+                                    fontSize = 17.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) skin.optionSelectedText else Color.White.copy(alpha = 0.85f),
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) skin.accent else if (focused) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+                                    .border(if (focused) 2.dp else 0.dp, if (focused) skin.focusBorder else Color.Transparent, RoundedCornerShape(12.dp))
+                                    .onFocusChanged { if (it.isFocused) current = index }
+                                    .clickable(interactionSource = interaction, indication = null) { current = index }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        sections.getOrNull(current)?.let { (section, lines) ->
+                            Text(section.title, style = skin.title.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.padding(bottom = 4.dp))
+                            sectionRows(lines)
+                        }
+                    }
+                }
+            }
         }
     }
 }
