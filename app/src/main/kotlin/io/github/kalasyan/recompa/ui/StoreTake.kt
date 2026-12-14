@@ -318,6 +318,12 @@ fun DeleteFilesButton(delete: () -> Long) {
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
     var freed by remember { mutableStateOf<Long?>(null) }
+    var deleting by remember { mutableStateOf(false) }
+    if (deleting) {
+        Text(stringResource(R.string.files_deleting), style = MaterialTheme.typography.bodySmall)
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+        return
+    }
     freed?.let { Text(stringResource(R.string.files_freed, Formatter.formatShortFileSize(context, it)), style = MaterialTheme.typography.bodySmall) }
     TextButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_delete)) }
     if (asking) {
@@ -328,7 +334,11 @@ fun DeleteFilesButton(delete: () -> Long) {
             confirmButton = {
                 TextButton(onClick = {
                     asking = false
-                    scope.launch { freed = withContext(Dispatchers.IO) { delete() } }
+                    deleting = true
+                    scope.launch {
+                        freed = withContext(Dispatchers.IO) { delete() }
+                        deleting = false
+                    }
                 }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_delete)) }
             },
             dismissButton = { TextButton(onClick = { asking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },

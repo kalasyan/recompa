@@ -29,4 +29,5 @@
     <string name="port_folder_help">El port busca sus archivos en la carpeta %1$s del almacenamiento interno. En la siguiente pantalla, entra en esa carpeta (si no existe, créala con Nueva carpeta) y pulsa Usar esta carpeta.</string>
     <string name="port_folder_wrong">Esa carpeta es %1$s y el port necesita %2$s.</string>
     <string name="port_folder_choose">Elegir la carpeta</string>
+    <string name="files_deleting">Borrando los archivos…</string>
 </resources>

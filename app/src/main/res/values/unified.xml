@@ -29,4 +29,5 @@
     <string name="port_folder_help">The port looks for its files in the folder %1$s of the internal storage. In the next screen, open that folder (if it isn\'t there, create it with New folder) and tap Use this folder.</string>
     <string name="port_folder_wrong">That folder is %1$s, and the port needs %2$s.</string>
     <string name="port_folder_choose">Choose the folder</string>
+    <string name="files_deleting">Deleting the files…</string>
 </resources>

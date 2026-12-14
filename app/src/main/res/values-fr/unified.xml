@@ -29,4 +29,5 @@
     <string name="port_folder_help">Le port cherche ses fichiers dans le dossier %1$s du stockage interne. À l\'écran suivant, ouvrez ce dossier (s\'il n\'existe pas, créez-le avec Nouveau dossier) et touchez Utiliser ce dossier.</string>
     <string name="port_folder_wrong">Ce dossier est %1$s, et le port a besoin de %2$s.</string>
     <string name="port_folder_choose">Choisir le dossier</string>
+    <string name="files_deleting">Suppression des fichiers…</string>
 </resources>

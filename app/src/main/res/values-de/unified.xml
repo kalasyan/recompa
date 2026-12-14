@@ -29,4 +29,5 @@
     <string name="port_folder_help">Der Port sucht seine Dateien im Ordner %1$s des internen Speichers. Öffne im nächsten Bildschirm diesen Ordner (falls es ihn nicht gibt, erstelle ihn mit Neuer Ordner) und tippe auf Diesen Ordner verwenden.</string>
     <string name="port_folder_wrong">Dieser Ordner ist %1$s, der Port braucht %2$s.</string>
     <string name="port_folder_choose">Ordner wählen</string>
+    <string name="files_deleting">Dateien werden gelöscht…</string>
 </resources>

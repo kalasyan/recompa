@@ -129,17 +129,18 @@ class GameDownloads(
         var freed = 0L
         runCatching {
             item.zipFile?.let { z -> if (z.exists()) { freed += z.length(); z.delete() } }
-            if (item.zip == null) {
+            val target = item.target
+            if (item.zip == null && !keepFolder && target is Target.Tree && target.base.isNotBlank()) {
+                // The game's own folder in the games folder: gone in one go, not file by file.
+                freed += item.plan.totalBytes ?: 0
+                SafWriter(context, target.uri.toUri(), "").delete(target.base)
+            } else if (item.zip == null) {
                 val writer = writer(item.target)
                 item.plan.files.forEach { f ->
                     val size = writer.size(f.path)
                     if (size != null) freed += size
                     writer.delete(f.path)
                     writer.delete(f.path + DownloadJob.PART)
-                }
-                val target = item.target
-                if (!keepFolder && target is Target.Tree && target.base.isNotBlank()) {
-                    SafWriter(context, target.uri.toUri(), "").delete(target.base)
                 }
             }
         }
