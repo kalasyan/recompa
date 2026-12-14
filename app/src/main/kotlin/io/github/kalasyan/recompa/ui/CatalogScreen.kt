@@ -102,6 +102,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.catalog.NewPorts
 import io.github.kalasyan.recompa.core.catalog.Genres
 import io.github.kalasyan.recompa.core.catalog.PortSearch
@@ -122,6 +123,8 @@ internal enum class Filter(val label: Int) {
     INSTALLED(R.string.filter_installed),
     FAVORITES(R.string.filter_favorites),
     DUAL_SCREEN(R.string.filter_dual_screen),
+    /** Ports whose game the player surely has in a source (GameNative...): see SourceMatches. */
+    READY(R.string.filter_ready),
 }
 
 @Composable
@@ -213,6 +216,11 @@ private fun Library(
     val signatureBreaks = remember(state.items, revision) { manager.signatureBreaks(state.items.map { it.port }) }
     val signatureChanges = remember(signatureBreaks) { signatureBreaks.map { it.port.id }.toSet() }
     val newIds = remember(state.items) { NewPorts.latestBatch(state.items.map { it.port }) }
+    val app = LocalContext.current.applicationContext as RecompaApplication
+    val gameNativeState by app.gameNative.state.collectAsStateWithLifecycle()
+    val gameNativeFolder by app.prefs.gameNativeTree.collectAsStateWithLifecycle()
+    LaunchedEffect(state.items, gameNativeState) { app.sourceMatches.updateGameNative(state.items.map { it.port }, gameNativeState) }
+    val readyIds by app.sourceMatches.ready.collectAsStateWithLifecycle()
 
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     var platform by rememberSaveable { mutableStateOf<String?>(null) }
@@ -237,6 +245,7 @@ private fun Library(
             Filter.INSTALLED -> statuses[item.port.id] != PortStatus.NotInstalled
             Filter.FAVORITES -> item.port.id in favorites
             Filter.DUAL_SCREEN -> item.port.dualScreen
+            Filter.READY -> item.port.id in readyIds
         }
     }
     // Compatible ports first, then the chosen order (the sort is stable).
@@ -284,7 +293,7 @@ private fun Library(
         }
     }
     val hasDual = remember(state.items) { state.items.any { it.port.dualScreen } }
-    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual)
+    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasSources = gameNativeFolder != null)
 
     val ui = LibraryUi(
         items = visible,
@@ -298,7 +307,7 @@ private fun Library(
         newIds = newIds,
         filter = filter,
         filters = filters,
-        filterCounts = remember(state.items, statuses, favorites, newIds) {
+        filterCounts = remember(state.items, statuses, favorites, newIds, readyIds) {
             filters.associateWith { f -> state.items.count { inFilter(it, f) } }
         },
         onFilter = { filter = it },
@@ -514,11 +523,12 @@ private fun ClassicLibrary(ui: LibraryUi) {
 }
 
 /**
- * The filters on offer: New is left out when the catalog has no dates, and Dual screen when no
- * port says it uses a second screen (catalogs older than the field, or none marked yet).
+ * The filters on offer: New is left out when the catalog has no dates, Dual screen when no port
+ * says it uses a second screen (catalogs older than the field, or none marked yet), and Ready to
+ * play when no game source (GameNative...) is set up.
  */
-internal fun availableFilters(hasNew: Boolean, hasDual: Boolean): List<Filter> = Filter.entries.filter {
-    (hasNew || it != Filter.NEW) && (hasDual || it != Filter.DUAL_SCREEN)
+internal fun availableFilters(hasNew: Boolean, hasDual: Boolean, hasSources: Boolean = false): List<Filter> = Filter.entries.filter {
+    (hasNew || it != Filter.NEW) && (hasDual || it != Filter.DUAL_SCREEN) && (hasSources || it != Filter.READY)
 }
 
 /** The next filter of [options] in [step]'s direction. */

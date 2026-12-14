@@ -45,4 +45,6 @@
     <string name="gn_internal">Interner Speicher</string>
     <string name="copy_channel">Spieldateien kopieren</string>
     <string name="copy_progress">Dateien: %1$d/%2$d · %3$s von %4$s</string>
+    <string name="filter_ready">Spielbereit</string>
+    <string name="gn_have_chip">Du hast es in GameNative</string>
 </resources>

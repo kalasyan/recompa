@@ -1,16 +1,9 @@
 package io.github.kalasyan.recompa.ui
 
-import io.github.kalasyan.recompa.core.catalog.Port
-import io.github.kalasyan.recompa.core.net.DownloadHosts
-import androidx.compose.ui.semantics.Role
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.material3.RadioButton
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.border
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +22,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,28 +39,35 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.core.catalog.Fork
+import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.device.AbiChoice
 import io.github.kalasyan.recompa.core.device.CompatibilityIssue
+import io.github.kalasyan.recompa.core.net.DownloadHosts
 import io.github.kalasyan.recompa.data.AndroidDevice
-import io.github.kalasyan.recompa.ui.theme.Accent
-import io.github.kalasyan.recompa.ui.theme.Night
-import io.github.kalasyan.recompa.ui.theme.LocalAppStyle
 import io.github.kalasyan.recompa.data.AppStyle
+import io.github.kalasyan.recompa.ui.theme.Accent
+import io.github.kalasyan.recompa.ui.theme.LocalAppStyle
+import io.github.kalasyan.recompa.ui.theme.Night
+import kotlinx.coroutines.launch
 
 /**
  * A port's page. Each style lays it out its own way; all of them show the same actions and
@@ -120,6 +124,8 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
     val status = remember(port, revision) { manager.status(port) }
 
     val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val filesView = remember { BringIntoViewRequester() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         PortBackdrop(port, Modifier.fillMaxWidth().height(if (wide) maxHeight else 360.dp))
@@ -176,6 +182,13 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         }
                         if (port.isCollection) Pill(stringResource(R.string.collection_chip, port.games.size), color = Accent, textColor = Night)
                         StatusPill(item, status)
+                        if (inGameNative(port)) {
+                            Pill(
+                                stringResource(R.string.gn_have_chip),
+                                color = OkGreenChip,
+                                modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
+                            )
+                        }
                     }
                     if (wide) PortActions(item)
                     if (wide) port.description?.let { Description(it) }
@@ -195,8 +208,10 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
 
             Spacer(Modifier.height(24.dp))
             Column(Modifier.widthIn(max = 880.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                val filesTitle = stringResource(R.string.section_files)
                 portTabs(item, galleryHeight = if (wide) 160.dp else 120.dp).forEach { tab ->
-                    Section(tab.title) { tab.content() }
+                    val mod = if (tab.title == filesTitle) Modifier.bringIntoViewRequester(filesView) else Modifier
+                    Column(mod) { Section(tab.title) { tab.content() } }
                 }
             }
             Spacer(Modifier.height(32.dp))
@@ -397,3 +412,5 @@ internal fun issueText(issue: CompatibilityIssue): String = when (issue) {
     is CompatibilityIssue.AndroidTooOld -> stringResource(R.string.issue_sdk, AndroidDevice.versionName(issue.requiredSdk))
     CompatibilityIssue.NoVulkan -> stringResource(R.string.issue_vulkan)
 }
+
+private val OkGreenChip = Color(0xFF2E7D32)

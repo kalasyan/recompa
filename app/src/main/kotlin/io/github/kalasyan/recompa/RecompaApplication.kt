@@ -16,6 +16,7 @@ import io.github.kalasyan.recompa.install.UpdateCheckWorker
 import io.github.kalasyan.recompa.sources.GameNativeSource
 import io.github.kalasyan.recompa.sources.PcCopier
 import io.github.kalasyan.recompa.sources.SourceChoices
+import io.github.kalasyan.recompa.sources.SourceMatchStore
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -29,6 +30,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val gameNative: GameNativeSource by lazy { GameNativeSource(this, prefs) }
     val pcCopier: PcCopier by lazy { PcCopier(this) }
     val sourceChoices: SourceChoices by lazy { SourceChoices(this) }
+    val sourceMatches: SourceMatchStore by lazy { SourceMatchStore(this) }
 
     override fun onCreate() {
         super.onCreate()

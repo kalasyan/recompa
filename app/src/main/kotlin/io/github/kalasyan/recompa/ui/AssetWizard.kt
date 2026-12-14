@@ -57,6 +57,7 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
         AssetFiles(app) { port -> app.storage.baseDir(app.prefs.storageFor(port.id)) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (inGameNative(port)) Pill(stringResource(R.string.gn_have_chip), color = OkGreen, textColor = Color.White)
         assets.forEach { AssetCard(port, it, files) }
         Text(
             stringResource(R.string.files_disclaimer),

@@ -60,6 +60,14 @@ private sealed interface GnStep {
     data class Chosen(val choice: SourceChoices.Choice, val plan: CopyPlan?) : GnStep
 }
 
+/** Whether [port]'s game is surely in the player's GameNative installs (an exact match). */
+@Composable
+fun inGameNative(port: Port): Boolean {
+    val context = LocalContext.current
+    val ready by remember(context) { (context.applicationContext as RecompaApplication).sourceMatches.ready }.collectAsStateWithLifecycle()
+    return port.id in ready
+}
+
 /** Whether the card of [asset] offers "Take from GameNative" now. */
 @Composable
 fun gameNativeOffered(port: Port, asset: Asset): Boolean {

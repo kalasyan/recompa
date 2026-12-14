@@ -1,0 +1,47 @@
+package io.github.kalasyan.recompa.sources
+
+import android.content.Context
+import androidx.core.content.edit
+import io.github.kalasyan.recompa.core.catalog.Port
+import io.github.kalasyan.recompa.core.sources.SourceMatches
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * The ports the player can play now: their game is surely in a source (see [SourceMatches]). Kept
+ * on the device from one start to the next, so the library has it before GameNative is looked at
+ * again. Never sent anywhere.
+ */
+class SourceMatchStore(context: Context) {
+    private val prefs = context.getSharedPreferences("source_matches", Context.MODE_PRIVATE)
+    private val bySource = MutableStateFlow(
+        SOURCES.associateWith { SourceMatches.decode(prefs.getString(it, null)) }.filterValues { it.isNotEmpty() },
+    )
+    private val _ready = MutableStateFlow(SourceMatches.any(bySource.value))
+
+    /** Port ids with an exact match in any source. */
+    val ready: StateFlow<Set<String>> = _ready.asStateFlow()
+
+    /** Ports of [ports] found in GameNative's [state], when it was looked at. */
+    fun updateGameNative(ports: List<Port>, state: GameNativeSource.State) {
+        val ids = when (state) {
+            is GameNativeSource.State.Connected -> SourceMatches.exactPortIds(ports, state.games)
+            GameNativeSource.State.Scanning -> return
+            else -> emptySet()
+        }
+        set(GameNativeSource.ID, ids)
+    }
+
+    private fun set(source: String, ids: Set<String>) {
+        if (bySource.value[source].orEmpty() == ids) return
+        prefs.edit { if (ids.isEmpty()) remove(source) else putString(source, SourceMatches.encode(ids)) }
+        bySource.value = (bySource.value + (source to ids)).filterValues { it.isNotEmpty() }
+        _ready.value = SourceMatches.any(bySource.value)
+    }
+
+    private companion object {
+        /** RomM will add its own. */
+        val SOURCES = listOf(GameNativeSource.ID)
+    }
+}

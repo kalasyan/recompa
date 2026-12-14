@@ -46,4 +46,6 @@
     <string name="gn_internal">Armazenamento interno</string>
     <string name="copy_channel">Cópia de arquivos de jogos</string>
     <string name="copy_progress">Arquivos: %1$d/%2$d · %3$s de %4$s</string>
+    <string name="filter_ready">Pronto para jogar</string>
+    <string name="gn_have_chip">Você tem no GameNative</string>
 </resources>
