@@ -16,7 +16,10 @@ kotlin {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    // RomM's API (the player's own server): blocking calls, made off the main thread by the app.
+    implementation(libs.okhttp)
     testImplementation(kotlin("test"))
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.core)
 }
 
