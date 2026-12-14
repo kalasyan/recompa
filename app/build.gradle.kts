@@ -135,6 +135,8 @@ dependencies {
     implementation(libs.qrcodegen)
     // Steam sign-in, library and downloads with the player's own account (MIT, see licenses/javasteam).
     implementation(libs.javasteam)
+    // JavaSteam's crypto (TCP to Steam's servers, depot chunks) needs a BouncyCastle provider (MIT, see licenses/javasteam).
+    implementation(libs.bouncycastle)
 
     debugImplementation(libs.compose.ui.tooling)
 

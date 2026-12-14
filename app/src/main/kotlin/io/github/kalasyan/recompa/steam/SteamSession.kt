@@ -15,7 +15,12 @@ import `in`.dragonbra.javasteam.steam.handlers.steamcontent.SteamContent
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.LogOnDetails
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.SteamUser
 import `in`.dragonbra.javasteam.steam.handlers.steamuser.callback.LoggedOnCallback
+import `in`.dragonbra.javasteam.networking.steam3.ProtocolTypes
 import `in`.dragonbra.javasteam.steam.steamclient.SteamClient
+import `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfiguration
+import `in`.dragonbra.javasteam.steam.discovery.IServerListProvider
+import `in`.dragonbra.javasteam.steam.discovery.ServerRecord
+import java.time.Instant
 import `in`.dragonbra.javasteam.steam.steamclient.callbackmgr.CallbackManager
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.ConnectedCallback
 import `in`.dragonbra.javasteam.steam.steamclient.callbacks.DisconnectedCallback
@@ -49,7 +54,12 @@ class SteamException(val reason: Reason, message: String? = null) : Exception(me
  */
 class SteamSession : Closeable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val client = SteamClient()
+    // TCP to Steam's servers (Steam's own encryption): JavaSteam's websockets do their own TLS
+    // check, which Android turns down when the app has a network security config per domain.
+    // Steam's directory lists TCP servers only when asked for them, so Recompa asks itself.
+    val client = SteamClient(SteamConfiguration.create {
+        it.withProtocolTypes(ProtocolTypes.TCP).withDirectoryFetch(false).withServerListProvider(TcpServers)
+    })
     private val manager = CallbackManager(client)
     private val user = requireNotNull(client.getHandler<SteamUser>())
     private val apps = requireNotNull(client.getHandler<SteamApps>())
@@ -238,4 +248,38 @@ class SteamSession : Closeable {
     private companion object {
         const val CONNECT_MS = 30_000L
     }
+}
+
+/** Steam's TCP servers ("netfilter"), from its directory over OkHttp; kept for an hour. */
+private object TcpServers : IServerListProvider {
+    private val http = okhttp3.OkHttpClient.Builder().callTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build()
+    @Volatile private var servers: List<ServerRecord> = emptyList()
+    @Volatile private var fetchedAt: Instant = Instant.EPOCH
+
+    override val lastServerListRefresh: Instant get() = fetchedAt
+
+    @Synchronized
+    override fun fetchServerList(): List<ServerRecord> {
+        if (servers.isNotEmpty() && Instant.now().isBefore(fetchedAt.plusSeconds(3600))) return servers
+        val fresh = runCatching {
+            http.newCall(okhttp3.Request.Builder().url(DIRECTORY).build()).execute().use { r ->
+                val list = org.json.JSONObject(r.body.string()).getJSONObject("response").getJSONArray("serverlist")
+                (0 until list.length()).mapNotNull { i ->
+                    val endpoint = list.getJSONObject(i).optString("endpoint")
+                    val host = endpoint.substringBeforeLast(':')
+                    val port = endpoint.substringAfterLast(':').toIntOrNull() ?: return@mapNotNull null
+                    ServerRecord.createServer(host, port, ProtocolTypes.TCP)
+                }
+            }
+        }.getOrDefault(emptyList())
+        if (fresh.isNotEmpty()) {
+            servers = fresh
+            fetchedAt = Instant.now()
+        }
+        return servers
+    }
+
+    override fun updateServerList(endpoints: List<ServerRecord>) = Unit
+
+    private const val DIRECTORY = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=netfilter"
 }
