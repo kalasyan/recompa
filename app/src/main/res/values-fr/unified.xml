@@ -24,4 +24,5 @@
     <string name="romm_take_size">Prendre dans RomM · %s</string>
     <string name="filter_have">Vous l\'avez</string>
     <string name="sources_accounts_notice">Recompa utilise votre compte uniquement pour voir et télécharger les jeux que vous possédez déjà. Steam et GOG ne sont pas affiliés à Recompa.</string>
+    <string name="files_pick_file">Dans le port, choisissez ce fichier : %s</string>
 </resources>

@@ -24,4 +24,5 @@
     <string name="romm_take_size">Trazer do RomM · %s</string>
     <string name="filter_have">Você tem</string>
     <string name="sources_accounts_notice">O Recompa usa sua conta só para ver e baixar os jogos que você já tem. Steam e GOG não são afiliados ao Recompa.</string>
+    <string name="files_pick_file">No port, escolha este arquivo: %s</string>
 </resources>

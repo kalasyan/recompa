@@ -262,7 +262,13 @@ fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
     val where = gamesFolderLabel(context, target.uri.toUri()) + (if (target.base.isNotBlank()) " > " + target.base else "")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.files_ready_in, where), color = ReadyGreen)
-        if (!ownFolder) Text(stringResource(R.string.gn_pick_path, where), style = MaterialTheme.typography.bodySmall)
+        if (!ownFolder) {
+            // One file (Starbound's packed.pak): the port asks for that file, not a folder.
+            val single = item.plan.files.singleOrNull()
+            if (single != null) Text(stringResource(R.string.files_pick_file, where + " > " + single.path.replace("/", " > ")),
+                style = MaterialTheme.typography.bodySmall)
+            else Text(stringResource(R.string.gn_pick_path, where), style = MaterialTheme.typography.bodySmall)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!ownFolder) {
                 OutlinedButton(onClick = {
