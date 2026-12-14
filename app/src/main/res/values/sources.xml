@@ -13,7 +13,6 @@
     <string name="sources_gn_sync">Frontend sync folder (optional)</string>
     <string name="sources_gn_sync_help">If you use GameNative\'s frontend sync, choose its folder too: it tells Recompa each game\'s store.</string>
     <string name="sources_romm">RomM server</string>
-    <string name="sources_off">Off</string>
     <plurals name="sources_gn_found">
         <item quantity="one">%d game found</item>
         <item quantity="other">%d games found</item>

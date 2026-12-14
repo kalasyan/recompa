@@ -74,7 +74,8 @@ fun gameSourcesSummary(): String {
             add(stringResource(R.string.local_title) + ": " + pluralStringResource(R.plurals.sources_gn_found, s.games.size, s.games.size))
         }
     }
-    return stringResource(R.string.sources_help) + " " + names.joinToString(" · ").ifEmpty { stringResource(R.string.sources_off) }
+    // What is connected; before anything is, what this is for.
+    return names.joinToString(" · ").ifEmpty { stringResource(R.string.sources_help) }
 }
 
 /**

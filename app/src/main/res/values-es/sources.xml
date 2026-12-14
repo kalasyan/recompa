@@ -13,7 +13,6 @@
     <string name="sources_gn_sync">Carpeta de frontend sync (opcional)</string>
     <string name="sources_gn_sync_help">Si usas el frontend sync de GameNative, elige también su carpeta: le dice a Recompa la tienda de cada juego.</string>
     <string name="sources_romm">Servidor RomM</string>
-    <string name="sources_off">Desactivado</string>
     <plurals name="sources_gn_found">
         <item quantity="one">%d juego encontrado</item>
         <item quantity="many">%d juegos encontrados</item>

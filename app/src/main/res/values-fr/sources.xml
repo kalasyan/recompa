@@ -13,7 +13,6 @@
     <string name="sources_gn_sync">Dossier frontend sync (facultatif)</string>
     <string name="sources_gn_sync_help">Si vous utilisez le frontend sync de GameNative, choisissez aussi son dossier : il indique à Recompa la boutique de chaque jeu.</string>
     <string name="sources_romm">Serveur RomM</string>
-    <string name="sources_off">Désactivé</string>
     <plurals name="sources_gn_found">
         <item quantity="one">%d jeu trouvé</item>
         <item quantity="many">%d jeux trouvés</item>

@@ -13,7 +13,6 @@
     <string name="sources_gn_sync">Frontend-Sync-Ordner (optional)</string>
     <string name="sources_gn_sync_help">Wenn du den Frontend-Sync von GameNative nutzt, wähle auch seinen Ordner: Er sagt Recompa, aus welchem Store jedes Spiel ist.</string>
     <string name="sources_romm">RomM-Server</string>
-    <string name="sources_off">Aus</string>
     <plurals name="sources_gn_found">
         <item quantity="one">%d Spiel gefunden</item>
         <item quantity="other">%d Spiele gefunden</item>
