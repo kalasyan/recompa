@@ -58,6 +58,12 @@ data class Port(
     @SerialName("original_platform") val originalPlatform: String,
     val type: String,
     val upstream: String? = null,
+    /** The game on Steam, so the player's own copy can be found in a store download (GameNative...). */
+    val steam: SteamApp? = null,
+    /** The game's GOG product id. */
+    @SerialName("gog_id") val gogId: String? = null,
+    /** The game on the Epic Games Store: its title or app name. */
+    val epic: String? = null,
     val license: String? = null,
     val description: String? = null,
     val forks: List<Fork>,
@@ -97,6 +103,15 @@ data class Port(
 ) {
     /** One APK that plays several games ([games]), shown as one page with one install. */
     val isCollection: Boolean get() = !isEmulator && toolKind == COLLECTION_KIND && games.isNotEmpty()
+
+    /** The Steam game of [fork]: the version's own wins over the port's. */
+    fun steamFor(fork: Fork? = null): SteamApp? = fork?.steam ?: steam
+
+    /** The GOG product id of [fork]: the version's own wins over the port's. */
+    fun gogIdFor(fork: Fork? = null): String? = fork?.gogId ?: gogId
+
+    /** The Epic Games Store game of [fork]: the version's own wins over the port's. */
+    fun epicFor(fork: Fork? = null): String? = fork?.epic ?: epic
 
     /** [game] of this collection, by id. */
     fun game(id: String?): Game? = games.firstOrNull { it.id == id }
@@ -342,6 +357,12 @@ data class Fork(
     val type: String? = null,
     /** This version's original platform, when it is not the port's (say, a PC port of an N64 game). */
     @SerialName("original_platform") val originalPlatform: String? = null,
+    /** This version's Steam game, when it is not the port's (see [Port.steamFor]). */
+    val steam: SteamApp? = null,
+    /** This version's GOG product id, when it is not the port's. */
+    @SerialName("gog_id") val gogId: String? = null,
+    /** This version's Epic Games Store game, when it is not the port's. */
+    val epic: String? = null,
     /** The id of the port this version was in before it was merged into this one. */
     val formerly: String? = null,
     val official: Boolean = false,
@@ -518,6 +539,8 @@ data class Asset(
     val optional: Boolean = false,
     val delivery: Delivery,
     @SerialName("instructions_md") val instructionsMd: String? = null,
+    /** PC games: which files of a store install (Steam, GOG, Epic) this is; null when the catalog doesn't say. */
+    @SerialName("pc_files") val pcFiles: PcFiles? = null,
 ) {
     fun localized(texts: AssetTexts): Asset {
         val labels = texts.accepted.iterator()
@@ -530,6 +553,31 @@ data class Asset(
         )
     }
 }
+
+/** A game on Steam: its app id and the folder Steam installs it in (`steamapps/common/<installdir>`). */
+@Serializable
+data class SteamApp(
+    val appid: Long,
+    val installdir: String? = null,
+)
+
+/**
+ * The files of a PC game's install that an asset is. Paths are relative to the install folder, use `/`
+ * and ignore case; in [include], `**` is any path and `*` one path segment.
+ */
+@Serializable
+data class PcFiles(
+    /** The build of the game the port takes: windows, linux or any. */
+    val build: String = "windows",
+    /** Globs of the files the port needs; empty for the whole install. */
+    val include: List<String> = emptyList(),
+    /** Paths that must be there for the copy to be usable. */
+    val required: List<String> = emptyList(),
+    /** A path that marks the game's root folder, when it is not the install folder itself. */
+    @SerialName("root_marker") val rootMarker: String? = null,
+    /** How the port takes the files: folder or zip. */
+    @SerialName("as") val delivery: String = "folder",
+)
 
 @Serializable
 data class AcceptedFile(
