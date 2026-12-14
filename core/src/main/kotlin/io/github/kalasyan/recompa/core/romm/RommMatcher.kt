@@ -12,7 +12,12 @@ interface RommLookup {
 
 /** A game on RomM and the file of it to fetch: [file] null means the whole game, as one .zip. */
 data class RommPick(val rom: RommRom, val file: RommFile?) {
-    val fileName: String get() = file?.fileName ?: "${rom.fsName.substringBeforeLast('.').ifEmpty { "rom-${rom.id}" }}.zip"
+    /** The file's name; a game of several files comes as one .zip, a single-file one under its own name. */
+    val fileName: String get() = file?.fileName ?: if (rom.hasMultipleFiles || rom.fsName.isEmpty()) {
+        "${rom.fsName.substringBeforeLast('.').ifEmpty { "rom-${rom.id}" }}.zip"
+    } else {
+        rom.fsName
+    }
     val sizeBytes: Long get() = file?.fileSizeBytes ?: rom.fsSizeBytes
 }
 
@@ -111,7 +116,9 @@ object RommMatcher {
      * .zip) the whole game, else the biggest one present.
      */
     fun pickFile(rom: RommRom, asset: Asset, sha1: String?): RommFile? {
+        // Search results may come without their files: a single-file game is then fetched as it is.
         val present = rom.files.filter { !it.missingFromFs }
+        if (present.isEmpty()) return null
         val accepted = (listOfNotNull(sha1) + asset.accepted.map { it.sha1 }).map { it.lowercase(Locale.ROOT) }.toSet()
         present.firstOrNull { f ->
             f.sha1Hash?.lowercase(Locale.ROOT) in accepted || f.archiveMembers.any { it.sha1Hash?.lowercase(Locale.ROOT) in accepted }

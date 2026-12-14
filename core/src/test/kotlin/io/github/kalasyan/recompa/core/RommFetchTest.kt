@@ -94,6 +94,11 @@ class RommFetchTest {
         assertNull(RommMatcher.pickFile(noFit, asset, null))   // zipOk: the whole game
         assertEquals(111L, RommMatcher.pickFile(noFit, asset.copy(zipOk = false), null)?.id)
         assertEquals(110L, RommMatcher.pickFile(rom(12, "n64", listOf(RommFile(110, "a.bin", 40))), asset, null)?.id)
+        // A search result without its files: the game's own file, by its name (not a .zip).
+        val bare = RommRom(id = 13, fsName = "Mandelbrot.z64", fsSizeBytes = 1052672, platformSlug = "n64")
+        assertNull(RommMatcher.pickFile(bare, asset, null))
+        assertEquals("Mandelbrot.z64", io.github.kalasyan.recompa.core.romm.RommPick(bare, null).fileName)
+        assertEquals("Mandelbrot.zip", io.github.kalasyan.recompa.core.romm.RommPick(bare.copy(hasMultipleFiles = true), null).fileName)
     }
 
     @Test
