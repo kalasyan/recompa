@@ -190,6 +190,8 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val nightlyToken by remember(context) { NightlyToken.flow(context) }.collectAsStateWithLifecycle()
     var editingToken by remember { mutableStateOf(false) }
     var forgettingVotes by remember { mutableStateOf(false) }
+    var showingSources by remember { mutableStateOf(false) }
+    val sourcesHelp = gameSourcesSummary()
     val votes = remember(context) { (context.applicationContext as RecompaApplication).votes }
     val whatsNew = remember(context) { WhatsNew(context) }
     var showingNotes by remember { mutableStateOf(false) }
@@ -250,6 +252,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 onPick = { prefs.setDownloadStorage(storages[it]) },
             ),
         )
+        add(SettingItem.Action("sources", stringResource(R.string.sources_title), sourcesHelp) { showingSources = true })
         add(SettingItem.Toggle("frontend", stringResource(R.string.settings_frontend), stringResource(R.string.settings_frontend_help), frontend, prefs::setFrontendMode))
         if (frontend) {
             add(SettingItem.Action("home", stringResource(R.string.settings_choose_home), null) { context.startSafely(Intent(Settings.ACTION_HOME_SETTINGS)) })
@@ -325,6 +328,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, rows = rows)
         }
         if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
+        if (showingSources) GameSourcesDialog(onDismiss = { showingSources = false })
         if (editingToken) {
             NightlyTokenDialog(
                 saved = nightlyToken != null,

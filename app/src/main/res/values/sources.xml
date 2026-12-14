@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Game sources: GameNative (and later RomM). -->
+<resources>
+    <string name="sources_title">Game sources</string>
+    <string name="sources_help">Where Recompa looks for your own copies of PC games: GameNative (a RomM server will come later).</string>
+    <string name="sources_gn_not_installed">GameNative isn\'t installed. It downloads the PC games you own on Steam, GOG or Epic, and Recompa can take the files a port needs from there.</string>
+    <string name="sources_gn_get">Get GameNative</string>
+    <string name="sources_gn_no_folder">In GameNative, turn on Settings &gt; Interface &gt; Use external storage, then choose the GameNative folder here.</string>
+    <string name="sources_gn_pick">Choose folder</string>
+    <string name="sources_gn_open">Open GameNative</string>
+    <string name="sources_gn_scanning">Looking for games…</string>
+    <string name="sources_gn_rescan">Search again</string>
+    <string name="sources_gn_remove">Remove</string>
+    <string name="sources_gn_lost">Recompa can\'t read the GameNative folder any more. Choose it again.</string>
+    <string name="sources_gn_wrong">That folder isn\'t GameNative\'s. Choose the GameNative folder, the one with Steam, GOG or Epic inside.</string>
+    <string name="sources_gn_sync">Frontend sync folder (optional)</string>
+    <string name="sources_gn_sync_help">If you use GameNative\'s frontend sync, choose its folder too: it tells Recompa each game\'s store.</string>
+    <string name="sources_romm">RomM server</string>
+    <string name="sources_romm_soon">Coming soon.</string>
+    <string name="sources_off">Off</string>
+    <plurals name="sources_gn_found">
+        <item quantity="one">%d game found</item>
+        <item quantity="other">%d games found</item>
+    </plurals>
+</resources>

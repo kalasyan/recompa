@@ -13,6 +13,7 @@ import io.github.kalasyan.recompa.data.VoteStore
 import io.github.kalasyan.recompa.display.SecondScreen
 import io.github.kalasyan.recompa.install.InstallManager
 import io.github.kalasyan.recompa.install.UpdateCheckWorker
+import io.github.kalasyan.recompa.sources.GameNativeSource
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -23,6 +24,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val votes: VoteStore by lazy { VoteStore(this) }
     val secondScreen: SecondScreen by lazy { SecondScreen(this, prefs) }
     val drivers: DriverManager by lazy { DriverManager(this) }
+    val gameNative: GameNativeSource by lazy { GameNativeSource(this, prefs) }
 
     override fun onCreate() {
         super.onCreate()

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Game sources: GameNative (and later RomM). -->
+<resources>
+    <string name="sources_title">Fuentes de juegos</string>
+    <string name="sources_help">Dónde busca Recompa tus propias copias de juegos de PC: GameNative (más adelante, un servidor RomM).</string>
+    <string name="sources_gn_not_installed">GameNative no está instalado. Descarga los juegos de PC que tienes en Steam, GOG o Epic, y Recompa puede sacar de ahí los archivos que pide un port.</string>
+    <string name="sources_gn_get">Descargar GameNative</string>
+    <string name="sources_gn_no_folder">Activa en GameNative Ajustes &gt; Interfaz &gt; Usar almacenamiento externo y luego elige aquí la carpeta GameNative.</string>
+    <string name="sources_gn_pick">Elegir carpeta</string>
+    <string name="sources_gn_open">Abrir GameNative</string>
+    <string name="sources_gn_scanning">Buscando juegos…</string>
+    <string name="sources_gn_rescan">Volver a buscar</string>
+    <string name="sources_gn_remove">Quitar</string>
+    <string name="sources_gn_lost">Recompa ya no puede leer la carpeta de GameNative. Vuelve a elegirla.</string>
+    <string name="sources_gn_wrong">Esa carpeta no es la de GameNative. Elige la carpeta GameNative, la que tiene dentro Steam, GOG o Epic.</string>
+    <string name="sources_gn_sync">Carpeta de frontend sync (opcional)</string>
+    <string name="sources_gn_sync_help">Si usas el frontend sync de GameNative, elige también su carpeta: le dice a Recompa la tienda de cada juego.</string>
+    <string name="sources_romm">Servidor RomM</string>
+    <string name="sources_romm_soon">Próximamente.</string>
+    <string name="sources_off">Desactivado</string>
+    <plurals name="sources_gn_found">
+        <item quantity="one">%d juego encontrado</item>
+        <item quantity="many">%d juegos encontrados</item>
+        <item quantity="other">%d juegos encontrados</item>
+    </plurals>
+</resources>

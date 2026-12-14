@@ -184,6 +184,26 @@ class UserPrefs(private val context: Context) {
         prefs.edit().putStringSet(SIG_NOTIFIED, keys).apply()
     }
 
+    private val _gameNativeTree = MutableStateFlow(prefs.getString(GAMENATIVE_TREE, null))
+
+    /** The GameNative folder the player picked (a SAF tree URI), or null. Never sent anywhere. */
+    val gameNativeTree: StateFlow<String?> = _gameNativeTree.asStateFlow()
+
+    fun setGameNativeTree(uri: String?) {
+        prefs.edit().apply { if (uri == null) remove(GAMENATIVE_TREE) else putString(GAMENATIVE_TREE, uri) }.apply()
+        _gameNativeTree.value = uri
+    }
+
+    private val _gameNativeSync = MutableStateFlow(prefs.getString(GAMENATIVE_SYNC, null))
+
+    /** GameNative's optional "frontend sync" folder (a SAF tree URI), or null. Never sent anywhere. */
+    val gameNativeSync: StateFlow<String?> = _gameNativeSync.asStateFlow()
+
+    fun setGameNativeSync(uri: String?) {
+        prefs.edit().apply { if (uri == null) remove(GAMENATIVE_SYNC) else putString(GAMENATIVE_SYNC, uri) }.apply()
+        _gameNativeSync.value = uri
+    }
+
     /** Whether Recompa already asked for the notification permission, so it asks only once. */
     var askedNotificationPermission: Boolean
         get() = prefs.getBoolean(ASKED_NOTIFY, false)
@@ -206,5 +226,7 @@ class UserPrefs(private val context: Context) {
         const val CATALOG_ETAG = "catalog_etag"
         const val VERSION_PING_SUCCESS = "version_ping_success"
         const val VERSION_PING_ATTEMPT = "version_ping_attempt"
+        const val GAMENATIVE_TREE = "source_gamenative_tree"
+        const val GAMENATIVE_SYNC = "source_gamenative_sync"
     }
 }

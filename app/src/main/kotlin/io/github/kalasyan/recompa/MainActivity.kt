@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         secondScreen.attach(this)
+        // Games installed or removed in GameNative meanwhile (at most every 30 s).
+        (application as RecompaApplication).gameNative.rescan()
     }
 
     override fun onStop() {
