@@ -167,7 +167,7 @@ object GogContent {
         val copy = PcFilesPlan.plan(byPath.values.map { PcEntry(it.second.path, it.second.size) }, pc)
         val planned = copy.items.map { item ->
             val (depotManifest, f) = byPath.getValue(item.source)
-            PlannedFile(item.target, f.size, null, ref(productId, depotManifest, f.path))
+            PlannedFile(item.target, f.size, null, ref(productId, depotManifest, f.path), version = md5(f.chunks.joinToString("") { it.md5 }.toByteArray()))
         }
         return DownloadPlan(key, SOURCE, label, planned)
     }
