@@ -58,6 +58,7 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (inGameNative(port)) Pill(stringResource(R.string.gn_have_chip), color = OkGreen, textColor = Color.White)
+        if (inRomm(port)) Pill(stringResource(R.string.romm_have_chip), color = OkGreen, textColor = Color.White)
         assets.forEach { AssetCard(port, it, files) }
         Text(
             stringResource(R.string.files_disclaimer),
@@ -88,15 +89,15 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
         }
     }
 
+    fun stepOf(match: RomMatch): AssetStep = when (match) {
+        is RomMatch.Accepted -> AssetStep.Ready(match.file, match.fileName, verified = true, sha1 = null)
+        is RomMatch.Unverifiable -> AssetStep.Ready(match.file, match.fileName, verified = false, sha1 = match.sha1)
+        is RomMatch.WrongVersion -> AssetStep.WrongVersion(match.sha1)
+        RomMatch.BadArchive -> AssetStep.BadArchive
+    }
+
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) launchStep {
-            when (val match = files.prepare(port, asset, uri)) {
-                is RomMatch.Accepted -> AssetStep.Ready(match.file, match.fileName, verified = true, sha1 = null)
-                is RomMatch.Unverifiable -> AssetStep.Ready(match.file, match.fileName, verified = false, sha1 = match.sha1)
-                is RomMatch.WrongVersion -> AssetStep.WrongVersion(match.sha1)
-                RomMatch.BadArchive -> AssetStep.BadArchive
-            }
-        }
+        if (uri != null) launchStep { stepOf(files.prepare(port, asset, uri)) }
     }
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val ready = step as? AssetStep.Ready
@@ -180,6 +181,12 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
             }
             if (gameNativeOffered(port, asset) && step !is AssetStep.Ready && step !is AssetStep.Delivered) {
                 GameNativeTake(port, asset) { file, name -> step = AssetStep.Ready(file, name, verified = false, sha1 = null) }
+            }
+            // Found by hash on the player's RomM after the port was installed.
+            if (step !is AssetStep.Ready && step !is AssetStep.Delivered) RommSuggestion(port, asset, files.workDir(port))
+            // The player's RomM: the file is downloaded, then prepared and checked like a picked one.
+            if (rommFits(asset) && step !is AssetStep.Ready && step !is AssetStep.Delivered && step != AssetStep.Working) {
+                RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
             }
         }
     }

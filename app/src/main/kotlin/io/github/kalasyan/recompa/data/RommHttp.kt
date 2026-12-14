@@ -22,4 +22,7 @@ object RommHttp {
     val client: OkHttpClient by lazy { newClient(Http.userAgent) }
 
     val api: RommApi by lazy { OkHttpRommApi(client) }
+
+    /** For game files: no read timeout beyond a stalled connection (a game can take an hour). */
+    val downloadClient: OkHttpClient by lazy { client.newBuilder().readTimeout(2, TimeUnit.MINUTES).build() }
 }

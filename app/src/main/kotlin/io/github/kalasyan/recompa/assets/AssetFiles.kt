@@ -27,12 +27,18 @@ class AssetFiles(
 ) {
     private val resolver get() = context.contentResolver
 
-    private fun workDir(port: Port) = File(baseDir(port), "assets/${port.id}")
+    /** Where a port's files are prepared (and RomM downloads land, to be moved, not copied). */
+    fun workDir(port: Port) = File(baseDir(port), "assets/${port.id}")
 
     /** Copies the picked file, unzips and converts it, and checks it against the manifest. */
     suspend fun prepare(port: Port, asset: Asset, source: Uri): RomMatch = withContext(Dispatchers.IO) {
         val input = resolver.openInputStream(source) ?: throw IOException("cannot open $source")
         input.use { RomIdentifier.identify(asset, it, displayName(source) ?: asset.id, workDir(port)) }
+    }
+
+    /** Prepares a file already in [workDir] (a RomM download): moved, never copied. */
+    suspend fun prepareFile(port: Port, asset: Asset, file: File, name: String): RomMatch = withContext(Dispatchers.IO) {
+        RomIdentifier.identifyFile(asset, file, name, workDir(port))
     }
 
     /** Writes [file] to a document the user created with the system file picker. */

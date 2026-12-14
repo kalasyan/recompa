@@ -23,6 +23,18 @@ class SourceMatchStore(context: Context) {
     /** Port ids with an exact match in any source. */
     val ready: StateFlow<Set<String>> = _ready.asStateFlow()
 
+    /** Port ids by source id ("gamenative", "romm"), for each source's chip. */
+    val sources: StateFlow<Map<String, Set<String>>> = bySource.asStateFlow()
+
+    /** RomM has (or no longer has) [portId]'s file, found by hash or chosen by the player. */
+    fun markRomm(portId: String, present: Boolean) {
+        val now = bySource.value[RommSource.ID].orEmpty()
+        set(RommSource.ID, if (present) now + portId else now - portId)
+    }
+
+    /** Disconnected from RomM: none of its matches count any more. */
+    fun clearRomm() = set(RommSource.ID, emptySet())
+
     /** Ports of [ports] found in GameNative's [state], when it was looked at. */
     fun updateGameNative(ports: List<Port>, state: GameNativeSource.State) {
         val ids = when (state) {
@@ -41,7 +53,6 @@ class SourceMatchStore(context: Context) {
     }
 
     private companion object {
-        /** RomM will add its own. */
-        val SOURCES = listOf(GameNativeSource.ID)
+        val SOURCES = listOf(GameNativeSource.ID, RommSource.ID)
     }
 }

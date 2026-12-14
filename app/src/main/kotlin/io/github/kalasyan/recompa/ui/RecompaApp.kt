@@ -111,6 +111,7 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
     CompositionLocalProvider(
         LocalFeedbackUrls provides ready?.feedbackUrls.orEmpty(),
         LocalPlatformNames provides ready?.platformNames.orEmpty(),
+        LocalPlatformRomm provides ready?.platformRomm.orEmpty(),
     ) {
         // Surface sets the default text colour; without it, text outside a Scaffold is black.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

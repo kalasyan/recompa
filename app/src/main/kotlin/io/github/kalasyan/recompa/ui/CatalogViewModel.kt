@@ -57,6 +57,8 @@ sealed interface CatalogState {
         val feedbackUrls: List<String> = emptyList(),
         /** Platform names from the catalog, by id. */
         val platformNames: Map<String, String> = emptyMap(),
+        /** Each platform's RomM slugs (where to look for a port's ROM on the player's RomM). */
+        val platformRomm: Map<String, List<String>> = emptyMap(),
         /** The catalog's emulator apps, as ports, with whether they run here. */
         val emulators: List<PortItem> = emptyList(),
         val drivers: List<Driver> = emptyList(),
@@ -366,6 +368,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
             fromCache = loaded.source == CatalogSource.CACHE,
             feedbackUrls = feedbackUrls(),
             platformNames = loaded.index.platforms.associate { it.id to it.name },
+            platformRomm = loaded.index.platforms.filter { it.romm.isNotEmpty() }.associate { it.id to it.romm },
             emulators = (sections.emulators?.emulators ?: loaded.index.emulators).map { it.localized(language) }
                 .map { PortItem(it, Compatibility.check(it, device)) }
                 .sortedWith(compareBy({ !it.compatible }, { it.port.name.lowercase() })),

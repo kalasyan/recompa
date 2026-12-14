@@ -27,11 +27,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Keeps Recompa running while it copies a PC game's files from GameNative, with the progress in a
- * notification and a button to cancel. It stops when no copy is running.
+ * Keeps Recompa running while it brings game files from the player's sources: copies from
+ * GameNative ([PcCopier]) and downloads from RomM ([RommDownloads]), with the progress in a
+ * notification of its own (channel "copies", apart from the APK downloads') and a button to
+ * cancel a copy or pause a download. It stops when none is running.
  */
 class PcCopyService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -44,16 +47,18 @@ class PcCopyService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val copier = (application as RecompaApplication).pcCopier
-        if (intent?.action == ACTION_CANCEL) {
-            intent.getStringExtra(EXTRA_KEY)?.let(copier::cancel)
+        val app = application as RecompaApplication
+        val copier = app.pcCopier
+        val downloads = app.rommDownloads
+        when (intent?.action) {
+            ACTION_CANCEL -> intent.getStringExtra(EXTRA_KEY)?.let(copier::cancel)
+            ACTION_PAUSE -> intent.getStringExtra(EXTRA_KEY)?.let(downloads::pause)
         }
-        startInForeground(notification(copier.copies.value.values.filter { it.status == PcCopier.Status.Running }))
+        startInForeground(notification(lines(copier.copies.value, downloads.items.value)))
         if (!started) {
             started = true
             scope.launch {
-                copier.copies.collect { all ->
-                    val active = all.values.filter { it.status == PcCopier.Status.Running }
+                combine(copier.copies, downloads.items, ::lines).collect { active ->
                     if (active.isEmpty()) {
                         ServiceCompat.stopForeground(this@PcCopyService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         stopSelf()
@@ -91,7 +96,29 @@ class PcCopyService : Service() {
         }
     }
 
-    private fun notification(active: List<PcCopier.Copy>): Notification {
+    /** One running copy or download, as the notification shows it. */
+    private data class Line(val key: String, val title: String, val text: String, val fraction: Float?, val rom: Boolean)
+
+    private fun lines(copies: Map<String, PcCopier.Copy>, roms: Map<String, RommDownloads.Item>): List<Line> =
+        copies.values.filter { it.status == PcCopier.Status.Running }.map { copy ->
+            val p = copy.progress
+            Line(copy.key, copy.label, getString(R.string.copy_progress, p.files, p.totalFiles,
+                Formatter.formatShortFileSize(this, p.bytes), Formatter.formatShortFileSize(this, p.totalBytes)), p.fraction, rom = false)
+        } + roms.values.mapNotNull { item ->
+            when (val st = item.status) {
+                is RommDownloads.Status.Running -> {
+                    val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
+                    Line(item.key, getString(R.string.romm_dl_title, item.label),
+                        fraction?.let { getString(R.string.romm_dl_percent, (it * 100).toInt()) }
+                            ?: Formatter.formatShortFileSize(this, st.bytes), fraction, rom = true)
+                }
+                RommDownloads.Status.Queued -> Line(item.key, getString(R.string.romm_dl_title, item.label),
+                    getString(R.string.romm_dl_queued), null, rom = true)
+                else -> null
+            }
+        }
+
+    private fun notification(active: List<Line>): Notification {
         val channel = NotificationChannel(CHANNEL_ID, getString(R.string.copy_channel), NotificationManager.IMPORTANCE_LOW)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -100,26 +127,19 @@ class PcCopyService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        val copy = active.firstOrNull() ?: return builder.setContentTitle(getString(R.string.copy_channel)).build()
-        val p = copy.progress
-        builder.setContentTitle(copy.label)
-            .setContentText(
-                getString(
-                    R.string.copy_progress,
-                    p.files, p.totalFiles,
-                    Formatter.formatShortFileSize(this, p.bytes), Formatter.formatShortFileSize(this, p.totalBytes),
-                ),
-            )
-            .setProgress(1000, (p.fraction * 1000).toInt(), false)
-            .addAction(0, getString(R.string.cancel), cancelIntent(copy.key))
+        val line = active.firstOrNull() ?: return builder.setContentTitle(getString(R.string.copy_channel)).build()
+        builder.setContentTitle(line.title).setContentText(line.text)
+        if (line.fraction != null) builder.setProgress(1000, (line.fraction * 1000).toInt(), false) else builder.setProgress(0, 0, true)
+        if (line.rom) builder.addAction(0, getString(R.string.romm_pause), actionIntent(ACTION_PAUSE, line.key))
+        else builder.addAction(0, getString(R.string.cancel), actionIntent(ACTION_CANCEL, line.key))
         if (active.size > 1) builder.setSubText(getString(R.string.downloads_more, active.size - 1))
         return builder.build()
     }
 
-    private fun cancelIntent(key: String): PendingIntent = PendingIntent.getService(
+    private fun actionIntent(action: String, key: String): PendingIntent = PendingIntent.getService(
         this,
-        key.hashCode(),
-        Intent(this, PcCopyService::class.java).setAction(ACTION_CANCEL).putExtra(EXTRA_KEY, key),
+        (action + key).hashCode(),
+        Intent(this, PcCopyService::class.java).setAction(action).putExtra(EXTRA_KEY, key),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -139,6 +159,7 @@ class PcCopyService : Service() {
         private const val NOTIFICATION_ID = 4
         private const val UPDATE_INTERVAL_MS = 500L
         private const val ACTION_CANCEL = "io.github.kalasyan.recompa.COPY_CANCEL"
+        private const val ACTION_PAUSE = "io.github.kalasyan.recompa.ROMM_PAUSE"
         private const val EXTRA_KEY = "key"
 
         /** When a copy starts. If Android refuses (Recompa in the background), it still runs while the app lives. */

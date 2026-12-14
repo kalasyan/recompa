@@ -652,9 +652,14 @@ class InstallManager(
      */
     @Volatile var emulatorIds: Set<String> = emptySet()
 
+    /** Called after a port is installed for the first time (not an update), on the caller's thread. */
+    @Volatile var onFirstInstall: ((String) -> Unit)? = null
+
     internal fun onInstalled(portId: String) {
         val record = synchronized(pending) { pending.remove(portId) }
+        val first = record != null && records.get(portId, record.repo) == null
         record?.let { records.put(portId, it) }
+        if (first) runCatching { onFirstInstall?.invoke(portId) }
         val apk = apkFile(dirOf(portId), portId)
         if (portId in emulatorIds && apk.exists() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             val tag = record?.tag?.ifBlank { null } ?: "latest"

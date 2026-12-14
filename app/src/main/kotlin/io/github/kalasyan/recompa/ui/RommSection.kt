@@ -90,6 +90,7 @@ fun RommSection() {
                     onClick = {
                         scope.launch {
                             note = if (app.romm.disconnect()) null else revokeToo
+                            app.sourceMatches.clearRomm()
                             connect.reset()
                         }
                     },

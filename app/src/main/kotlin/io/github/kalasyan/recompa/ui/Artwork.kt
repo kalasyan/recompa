@@ -276,6 +276,9 @@ fun Pill(text: String, modifier: Modifier = Modifier, color: Color = Color.White
 /** Platform names from the catalog, by id; see [platformName]. */
 val LocalPlatformNames = staticCompositionLocalOf<Map<String, String>> { emptyMap() }
 
+/** RomM slugs of each platform, by id (catalog platforms[].romm). */
+val LocalPlatformRomm = staticCompositionLocalOf<Map<String, List<String>>> { emptyMap() }
+
 /**
  * The name of a platform: the catalog's, so one added or renamed later shows as it should,
  * then the app's own (for catalogs cached before names were published), then the id itself.

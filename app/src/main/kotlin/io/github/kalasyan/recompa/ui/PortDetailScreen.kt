@@ -182,6 +182,13 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                         }
                         if (port.isCollection) Pill(stringResource(R.string.collection_chip, port.games.size), color = Accent, textColor = Night)
                         StatusPill(item, status)
+                        if (inRomm(port)) {
+                            Pill(
+                                stringResource(R.string.romm_have_chip),
+                                color = OkGreenChip,
+                                modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
+                            )
+                        }
                         if (inGameNative(port)) {
                             Pill(
                                 stringResource(R.string.gn_have_chip),

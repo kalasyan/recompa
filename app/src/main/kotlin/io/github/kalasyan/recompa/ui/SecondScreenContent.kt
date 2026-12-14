@@ -231,6 +231,7 @@ private fun Reports(port: Port, modifier: Modifier) {
 private fun FilesHelp(portId: String, assets: List<io.github.kalasyan.recompa.core.catalog.Asset>, modifier: Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val choices = androidx.compose.runtime.remember(context) { (context.applicationContext as io.github.kalasyan.recompa.RecompaApplication).sourceChoices }
+    val rommChoices = androidx.compose.runtime.remember(context) { (context.applicationContext as io.github.kalasyan.recompa.RecompaApplication).rommChoices }
     Column(
         modifier
             .background(Panel, RoundedCornerShape(16.dp))
@@ -263,6 +264,10 @@ private fun FilesHelp(portId: String, assets: List<io.github.kalasyan.recompa.co
                 DeliveryMode.INTENT -> null
             }
             hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            // Found on the player's RomM after installing: bring it from the main screen.
+            rommChoices.get(portId, asset.id)?.takeIf { it.suggested }?.let { s ->
+                Text(stringResource(R.string.romm_suggest, s.name, s.acceptedLabel ?: s.fileName), style = MaterialTheme.typography.bodyLarge)
+            }
             // Taken from GameNative: the folder to choose in the port, big enough to read from the main screen.
             choices.get(portId, asset.id)?.takeIf { asset.delivery.mode == DeliveryMode.IN_APP_PICKER }?.let { choice ->
                 Text(stringResource(R.string.gn_pick_path, folderPath(context, choice)), style = MaterialTheme.typography.bodyLarge)

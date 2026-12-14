@@ -18,6 +18,10 @@ import io.github.kalasyan.recompa.sources.PcCopier
 import io.github.kalasyan.recompa.sources.SourceChoices
 import io.github.kalasyan.recompa.sources.SourceMatchStore
 import io.github.kalasyan.recompa.sources.RommConnect
+import io.github.kalasyan.recompa.sources.RommChoices
+import io.github.kalasyan.recompa.sources.RommDownloads
+import io.github.kalasyan.recompa.sources.RommSource
+import io.github.kalasyan.recompa.sources.RommSuggester
 import io.github.kalasyan.recompa.data.RommAccount
 import io.github.kalasyan.recompa.data.RommHttp
 import kotlinx.coroutines.CoroutineScope
@@ -38,11 +42,17 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val sourceChoices: SourceChoices by lazy { SourceChoices(this) }
     val sourceMatches: SourceMatchStore by lazy { SourceMatchStore(this) }
     val romm: RommAccount by lazy { RommAccount(this) }
+    val rommSource: RommSource by lazy { RommSource(romm, RommHttp.api) }
+    val rommChoices: RommChoices by lazy { RommChoices(this) }
+    val rommDownloads: RommDownloads by lazy { RommDownloads(this, romm, storage::freeBytes) }
+    val rommSuggester: RommSuggester by lazy { RommSuggester(this, romm, rommSource, rommChoices, sourceMatches) }
     val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
 
     override fun onCreate() {
         super.onCreate()
         UpdateCheckWorker.schedule(this)
+        // A port installed for the first time: is its ROM on the player's RomM?
+        installManager.onFirstInstall = { portId -> if (romm.connection.value != null) rommSuggester.onFirstInstall(portId) }
     }
 
     /**
