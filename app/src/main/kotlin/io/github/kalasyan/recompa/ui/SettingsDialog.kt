@@ -54,6 +54,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -323,7 +325,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
             }
         }
         val focusedHelp = items.firstOrNull { it.id == focusedId }?.help
-        // Classic and Simple: the sections on a rail, the chosen one's lines beside it.
+        // Classic, Simple, Shelves and Panorama: the whole screen, the sections on a rail and the chosen one's lines beside it.
         val sections = remember(items) {
             val out = mutableListOf<Pair<SettingItem.Section, MutableList<SettingItem>>>()
             items.forEach { item ->
@@ -336,17 +338,17 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 SettingRow(item, skin, requesters.getOrPut(item.id) { FocusRequester() }, onFocused = { focusedId = item.id })
             }
         }
-        when (currentStyle) {
+        CompositionLocalProvider(LocalKofiBanner provides true) { when (currentStyle) {
             AppStyle.CLASSIC -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-            AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, rows = rows)
+            AppStyle.SHELVES -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
             AppStyle.LIST -> ListSettings(skin, focusedHelp, rows = rows)
             AppStyle.ARCADE -> ArcadeSettings(skin, focusedHelp, rows = rows)
             AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, rows = rows)
             AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, rows = rows)
-            AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, rows = rows)
+            AppStyle.PANORAMA -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
             AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, rows = rows)
             AppStyle.SIMPLE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-        }
+        } }
         if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
         if (showingSources) GameSourcesDialog(onDismiss = { showingSources = false })
         if (editingToken) {
@@ -455,9 +457,13 @@ private fun SectionedSettings(
     }
 }
 
-/** "Support Recompa on Ko-fi", as a banner over the settings of each section. */
+/** Whether the screen in these frames is the settings (What's new and the notices use them too). */
+private val LocalKofiBanner = staticCompositionLocalOf { false }
+
+/** "Support Recompa on Ko-fi", as a banner over the settings of each section; only in the settings. */
 @Composable
 private fun KofiBanner(skin: SettingsSkin) {
+    if (!LocalKofiBanner.current) return
     val context = LocalContext.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -939,8 +945,8 @@ internal fun ShelvesSettings(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                // A side sheet in landscape; in portrait half the width would be a sliver.
-                .fillMaxWidth(if (isPortrait()) 1f else 0.52f)
+                // The whole screen, as the other styles: a side sheet was cramped.
+                .fillMaxWidth()
                 .background(Night.copy(alpha = 0.97f))
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 28.dp, vertical = 20.dp),
