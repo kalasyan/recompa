@@ -207,7 +207,7 @@ fun RommTake(port: Port, asset: Asset, workDir: File, onFile: (File, String) -> 
                 OutlinedButton(onClick = {
                     val c = app.romm.connection.value ?: return@OutlinedButton
                     app.rommDownloads.start(key, port.name, app.rommSource.contentUrl(c.url, remembered), workDir, asset.id, remembered.fileName)
-                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_use_again, remembered.name)) }
+                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_take_size, sizeText(context, remembered.sizeBytes))) }
                 TextButton(onClick = { search() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_search_other)) }
             } else if (step == RommStep.Idle || step is RommStep.Failed) {
                 OutlinedButton(onClick = { search() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_bring_from)) }
@@ -297,7 +297,7 @@ fun RommSuggestion(port: Port, asset: Asset, workDir: File) {
             OutlinedButton(onClick = {
                 app.rommChoices.set(port.id, asset.id, suggestion.copy(suggested = false))
                 app.rommDownloads.start(key, port.name, app.rommSource.contentUrl(c.url, suggestion), workDir, asset.id, suggestion.fileName)
-            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_suggest_bring)) }
+            }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_take_size, sizeText(context, suggestion.sizeBytes))) }
             TextButton(onClick = { app.rommChoices.dismiss(port.id) }, modifier = Modifier.focusRing()) {
                 Text(stringResource(R.string.romm_not_now))
             }

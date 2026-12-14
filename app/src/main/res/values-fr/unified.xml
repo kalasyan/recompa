@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A file's card with every source in one place, updates and the library's source filters. -->
+<resources>
+    <string name="store_download">Télécharger depuis %1$s · %2$s</string>
+    <string name="store_downloading">Téléchargement depuis %s…</string>
+    <string name="store_paused">Téléchargement depuis %s en pause.</string>
+    <string name="store_planning">Recherche du jeu sur %s…</string>
+    <string name="store_retry">Réessayer</string>
+    <string name="store_zipping">Création du .zip que prend le port…</string>
+    <string name="store_err_download">Le téléchargement s\'est arrêté. Réessayez.</string>
+    <string name="store_offer">Vous l\'avez sur %s.</string>
+    <string name="store_offer_download">Télécharger · %s</string>
+    <string name="files_ready_in">Prêt dans %s</string>
+    <string name="files_delete">Supprimer les fichiers</string>
+    <string name="files_delete_title">Supprimer les fichiers du jeu ?</string>
+    <string name="files_delete_text">Ils sont supprimés de cet appareil. Vous pourrez les télécharger ou les choisir à nouveau plus tard.</string>
+    <string name="files_freed">%s libérés.</string>
+    <string name="game_update_available">Une nouvelle version du jeu est disponible sur %s.</string>
+    <string name="update_now">Mettre à jour</string>
+    <string name="update_failed">Impossible de consulter la nouvelle version sur %s. Réessayez plus tard.</string>
+    <string name="romm_search_in">Chercher dans votre RomM</string>
+    <string name="local_search_in">Chercher dans votre dossier</string>
+    <string name="sources_connect_hint">Connectez Steam, GOG ou RomM dans Comptes et sources pour y prendre les fichiers.</string>
+    <string name="romm_take_size">Prendre dans RomM · %s</string>
+    <string name="filter_have">Vous l\'avez</string>
+</resources>

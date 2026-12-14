@@ -31,12 +31,6 @@
     <string name="steam_err_branch">Le port a besoin d\'une bêta Steam avec mot de passe : non pris en charge.</string>
     <string name="steam_err_depots">Steam n\'a pas de fichiers de ce jeu pour la version que prend le port.</string>
     <string name="steam_err_hash">Un fichier est arrivé endommagé et a été supprimé. Réessayez.</string>
-    <string name="steam_err_download">Le téléchargement depuis Steam s\'est arrêté. Réessayez.</string>
-    <string name="steam_planning">Recherche du jeu sur Steam…</string>
     <string name="steam_need_folder">Choisissez d\'abord un dossier des jeux dans Paramètres &gt; Comptes et sources.</string>
-    <string name="steam_download">Télécharger depuis Steam · %s</string>
-    <string name="steam_downloading">Téléchargement depuis Steam…</string>
-    <string name="steam_paused">Téléchargement Steam en pause.</string>
-    <string name="steam_done">Téléchargé depuis Steam.</string>
     <string name="steam_have_chip">Vous l\'avez sur Steam</string>
 </resources>

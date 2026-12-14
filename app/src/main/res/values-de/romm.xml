@@ -47,7 +47,6 @@
     <string name="romm_no_platform">Dein RomM hat die Plattform %s nicht.</string>
     <string name="romm_other_name">Anderen Namen suchen</string>
     <string name="romm_search">Suchen</string>
-    <string name="romm_use_again">%s wieder verwenden</string>
     <string name="romm_search_other">Anderes suchen</string>
     <string name="romm_rejected">Dein RomM hat den Zugriff abgelehnt. Verbinde es in den Einstellungen erneut.</string>
     <string name="romm_unreachable">Dein RomM ist nicht erreichbar. Bist du im selben Netzwerk (oder in Tailscale)?</string>
@@ -60,6 +59,5 @@
     <string name="romm_dl_percent">%d %%</string>
     <string name="romm_no_space">Nicht genug Speicher: Es werden %s gebraucht.</string>
     <string name="romm_suggest">Dein RomM hat die ROM: %1$s (%2$s)</string>
-    <string name="romm_suggest_bring">Holen</string>
     <string name="romm_not_now">Jetzt nicht</string>
 </resources>

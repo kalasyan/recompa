@@ -3,6 +3,7 @@ package io.github.kalasyan.recompa.steam
 import android.content.Context
 import android.os.Build
 import androidx.core.content.edit
+import io.github.kalasyan.recompa.core.sources.GameUpdates
 import io.github.kalasyan.recompa.core.steam.SteamLibrary
 import io.github.kalasyan.recompa.data.SecureStore
 import kotlinx.coroutines.CoroutineScope
@@ -155,8 +156,11 @@ class SteamAccount(val context: Context) {
 
     /** What was downloaded of each game: its manifests and build, to tell an update later. */
     fun recordInstall(appId: Int, buildId: Long?, manifests: Map<Int, Long>) = prefs.edit {
-        putString("install_$appId", (listOf(buildId?.toString() ?: "") + manifests.map { "${it.key}:${it.value}" }).joinToString(","))
+        putString("install_$appId", GameUpdates.SteamRecord(buildId?.toString(), manifests).encode())
     }
+
+    /** What was downloaded of [appId], or null. */
+    fun installRecord(appId: Int): GameUpdates.SteamRecord? = GameUpdates.SteamRecord.decode(prefs.getString("install_$appId", null))
 
     private companion object {
         const val SOURCE = "steam"

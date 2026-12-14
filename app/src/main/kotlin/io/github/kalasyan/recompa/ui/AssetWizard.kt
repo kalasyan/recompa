@@ -15,6 +15,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kalasyan.recompa.core.sources.FileSource
+import io.github.kalasyan.recompa.core.sources.FileSources
+import io.github.kalasyan.recompa.core.sources.PcSourceRules
+import io.github.kalasyan.recompa.sources.GameDownloads
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +68,7 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
         if (inRomm(port)) Pill(stringResource(R.string.romm_have_chip), color = OkGreen, textColor = Color.White)
         if (inSteam(port)) Pill(stringResource(R.string.steam_have_chip), color = OkGreen, textColor = Color.White)
         if (inGog(port)) Pill(stringResource(R.string.gog_have_chip), color = OkGreen, textColor = Color.White)
+        StoreOfferBanner(port)
         assets.forEach { AssetCard(port, it, files) }
         Text(
             stringResource(R.string.files_disclaimer),
@@ -110,6 +118,20 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
         if (uri != null && ready != null) launchStep { files.saveToFolder(ready.file, ready.fileName, uri); AssetStep.Delivered(ready) }
     }
 
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val key = "${port.id}/${asset.id}"
+    val connected = connectedSources()
+    val have = sourcesWith(port)
+    var searchRomm by remember(key) { mutableStateOf(false) }
+    var searchLocal by remember(key) { mutableStateOf(false) }
+    var showingSettings by remember { mutableStateOf(false) }
+    val onFileReady: (File, String) -> Unit = { file, name -> step = AssetStep.Ready(file, name, verified = false, sha1 = null) }
+    // A file prepared or handed over counts for "Ready to play".
+    LaunchedEffect(step) {
+        if (step is AssetStep.Ready || step is AssetStep.Delivered) app.filesReady.mark(port.id, true)
+    }
+
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -117,20 +139,18 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 // Extras (a DLC): the game plays without them.
                 if (asset.optional) Pill(stringResource(R.string.asset_optional))
             }
+            // Nothing to pick: the player follows the steps by hand (or a source brings the files).
+            if (asset.manual) asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
 
-            if (asset.manual) {
-                // Nothing to pick: the player follows the steps by hand.
-                asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
-                // A PC game's files can come from the player's Steam, or their local folder.
-                SteamTake(port, asset)
-                GogTake(port, asset)
-                if (gameNativeOffered(port, asset)) {
-                    GameNativeTake(port, asset) { file, name -> step = AssetStep.Ready(file, name, verified = false, sha1 = null) }
-                }
+            UpdateNotice(port, asset)
+            // Downloaded from Steam or GOG into a folder: ready, and nothing else to choose.
+            val stored = downloads[key]?.takeIf { (it.plan.source == "steam" || it.plan.source == "gog") && it.zip == null }
+            if (stored?.status == GameDownloads.Status.Done) {
+                ReadyFromStore(port, asset, stored)
                 return@Column
             }
 
-            when (val current = step) {
+            if (!asset.manual) when (val current = step) {
                 AssetStep.Idle -> {
                     Text(stringResource(R.string.asset_pick_help), style = MaterialTheme.typography.bodySmall)
                     asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
@@ -162,11 +182,10 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                     asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
                 }
             }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val ready = (step as? AssetStep.Ready) ?: (step as? AssetStep.Delivered)?.ready
-                val working = step == AssetStep.Working
-                if (ready != null) {
+            val ready = (step as? AssetStep.Ready) ?: (step as? AssetStep.Delivered)?.ready
+            val working = step == AssetStep.Working
+            if (ready != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(enabled = !working, modifier = Modifier.focusRing(), onClick = {
                         when (asset.delivery.mode) {
                             DeliveryMode.IN_APP_PICKER -> saveFile.launch(ready.fileName)
@@ -177,28 +196,58 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                             }
                         }
                     }) { Text(stringResource(deliverLabel(asset.delivery.mode))) }
+                    DeleteFilesButton {
+                        val size = ready.file.length()
+                        ready.file.delete()
+                        // A .zip made from a Steam or GOG download: that job goes too.
+                        downloads[key]?.let { app.gameDownloads.deleteFiles(it.key, keepFolder = false) }
+                        app.filesReady.mark(port.id, false)
+                        step = AssetStep.Idle
+                        size
+                    }
                 }
-                val pickLabel = stringResource(if (step == AssetStep.Idle) R.string.asset_pick else R.string.asset_pick_other)
-                val onPick = { pickFile.launch(arrayOf("*/*")) }
-                if (ready == null) Button(onClick = onPick, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
-                else OutlinedButton(onClick = onPick, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
             }
-            if (step !is AssetStep.Ready && step !is AssetStep.Delivered) {
-                // Steam first when the player has the game in both.
-                SteamTake(port, asset)
-                GogTake(port, asset)
+
+            // Where the player has the game: Steam, GOG, RomM, the local folder; only those that have it.
+            if (ready == null && !working) {
+                val card = FileSources.card(have, connected)
+                val pc = PcSourceRules.canTakeFromInstall(port, asset)
+                card.shown.forEach { source ->
+                    when (source) {
+                        FileSource.STEAM, FileSource.GOG -> if (pc) StoreTake(source, port, asset, onFileReady)
+                        FileSource.ROMM -> if (rommFits(asset)) {
+                            RommSuggestion(port, asset, files.workDir(port))
+                            RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
+                        }
+                        FileSource.LOCAL -> if (gameNativeOffered(port, asset)) GameNativeTake(port, asset, onFileReady)
+                    }
+                }
+                // A download already started from a store that no longer shows (signed out...): its progress.
+                stored?.let { s -> FileSource.entries.firstOrNull { it.id == s.plan.source }?.takeIf { it !in card.shown }?.let { StoreTake(it, port, asset, onFileReady) } }
+                // Connected but not known to have it: a quieter search.
+                if (FileSource.ROMM in connected && FileSource.ROMM !in card.shown && rommFits(asset)) {
+                    if (searchRomm) RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
+                    else TextButton(onClick = { searchRomm = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_search_in)) }
+                }
+                if (FileSource.LOCAL in connected && FileSource.LOCAL !in card.shown && gameNativeOffered(port, asset)) {
+                    if (searchLocal) GameNativeTake(port, asset, onFileReady)
+                    else TextButton(onClick = { searchLocal = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.local_search_in)) }
+                }
+                if (card.connectHint) {
+                    Text(stringResource(R.string.sources_connect_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
+                }
             }
-            if (gameNativeOffered(port, asset) && step !is AssetStep.Ready && step !is AssetStep.Delivered) {
-                GameNativeTake(port, asset) { file, name -> step = AssetStep.Ready(file, name, verified = false, sha1 = null) }
-            }
-            // Found by hash on the player's RomM after the port was installed.
-            if (step !is AssetStep.Ready && step !is AssetStep.Delivered) RommSuggestion(port, asset, files.workDir(port))
-            // The player's RomM: the file is downloaded, then prepared and checked like a picked one.
-            if (rommFits(asset) && step !is AssetStep.Ready && step !is AssetStep.Delivered && step != AssetStep.Working) {
-                RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
+
+            // By hand, last.
+            if (!asset.manual) {
+                val pickLabel = stringResource(if (ready == null) R.string.asset_pick else R.string.asset_pick_other)
+                OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
             }
         }
     }
+    if (showingSettings) GameSourcesDialog(onDismiss = { showingSettings = false })
 }
 
 private val OkGreen = Color(0xFF2E7D32)

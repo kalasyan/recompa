@@ -78,7 +78,7 @@
     <string name="diagnostics_help">Applications installées avec leur package et le SHA-256 de leur certificat de signature. Touchez-en une pour copier les lignes du manifeste du port.</string>
     <string name="copied">Copié dans le presse-papiers</string>
     <string name="asset_pick_help">Choisissez votre copie du fichier. Recompa vérifie que c\'est la bonne version et la prépare pour le port.</string>
-    <string name="asset_pick">Choisir un fichier</string>
+    <string name="asset_pick">Choisir un fichier à la main</string>
     <string name="asset_pick_other">En choisir un autre</string>
     <string name="asset_working">Vérification du fichier…</string>
     <string name="asset_verified">Bonne version. Prêt sous le nom %1$s.</string>

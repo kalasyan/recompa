@@ -16,7 +16,10 @@ class SteamLibraryWorker(context: Context, params: WorkerParameters) : Coroutine
     override suspend fun doWork(): Result {
         val account = (applicationContext as RecompaApplication).steam
         if (account.login.value == null || account.login.value?.expired == true) return Result.success()
-        return runCatching { account.refreshLibrary() }.fold({ Result.success() }, { e ->
+        return runCatching {
+            account.refreshLibrary()
+            (applicationContext as RecompaApplication).updateChecker.checkSteam()
+        }.fold({ Result.success() }, { e ->
             if (e is SteamException && e.reason == SteamException.Reason.UNREACHABLE) Result.retry() else Result.success()
         })
     }

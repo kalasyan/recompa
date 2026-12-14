@@ -19,7 +19,7 @@
         <item quantity="many">%d juegos encontrados</item>
         <item quantity="other">%d juegos encontrados</item>
     </plurals>
-    <string name="gn_take">Coger de la carpeta local</string>
+    <string name="gn_take">Usar de tu carpeta</string>
     <string name="gn_searching">Buscando en GameNative…</string>
     <string name="gn_linux">Este port necesita la versión de Linux del juego, y GameNative descarga la de Windows.</string>
     <string name="gn_read_failed">Recompa no ha podido leer esa carpeta. Vuelve a elegirla en Ajustes &gt; Cuentas y fuentes.</string>
@@ -42,7 +42,7 @@
     <string name="gn_internal">Almacenamiento interno</string>
     <string name="copy_channel">Copia de archivos de juegos</string>
     <string name="copy_progress">Archivos: %1$d/%2$d · %3$s de %4$s</string>
-    <string name="filter_ready">Puedo jugar ya</string>
+    <string name="filter_ready">Listo para jugar</string>
     <string name="gn_have_chip">Lo tienes en tu carpeta</string>
     <string name="local_title">Carpeta local</string>
     <string name="games_folder_title">Carpeta de juegos</string>

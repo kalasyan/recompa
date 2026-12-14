@@ -102,6 +102,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.BuildConfig
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.core.sources.LibraryFilters
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.catalog.NewPorts
 import io.github.kalasyan.recompa.core.catalog.Genres
@@ -123,7 +124,9 @@ internal enum class Filter(val label: Int) {
     INSTALLED(R.string.filter_installed),
     FAVORITES(R.string.filter_favorites),
     DUAL_SCREEN(R.string.filter_dual_screen),
-    /** Ports whose game the player surely has in a source (GameNative...): see SourceMatches. */
+    /** "You have it": ports whose game the player surely has in an account or source (see SourceMatches). */
+    HAVE(R.string.filter_have),
+    /** "Ready to play": the port installed and its files downloaded or prepared. */
     READY(R.string.filter_ready),
 }
 
@@ -227,6 +230,13 @@ private fun Library(
     val gogLogin by app.gog.login.collectAsStateWithLifecycle()
     LaunchedEffect(state.items, gogGames) { app.sourceMatches.updateGog(state.items.map { it.port }, gogGames) }
     val readyIds by app.sourceMatches.ready.collectAsStateWithLifecycle()
+    val bySource by app.sourceMatches.sources.collectAsStateWithLifecycle()
+    val readyMarks by app.filesReady.ids.collectAsStateWithLifecycle()
+    val gameFiles by app.gameDownloads.items.collectAsStateWithLifecycle()
+    val filesReady = remember(readyMarks, gameFiles) {
+        readyMarks + gameFiles.values.filter { it.status == io.github.kalasyan.recompa.sources.GameDownloads.Status.Done }.map { it.key.substringBefore('/') }
+    }
+    val installedIds = remember(statuses) { statuses.filterValues { it != PortStatus.NotInstalled }.keys }
 
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     var platform by rememberSaveable { mutableStateOf<String?>(null) }
@@ -251,7 +261,8 @@ private fun Library(
             Filter.INSTALLED -> statuses[item.port.id] != PortStatus.NotInstalled
             Filter.FAVORITES -> item.port.id in favorites
             Filter.DUAL_SCREEN -> item.port.dualScreen
-            Filter.READY -> item.port.id in readyIds
+            Filter.HAVE -> LibraryFilters.have(item.port.id, bySource)
+            Filter.READY -> LibraryFilters.readyToPlay(item.port.id, installedIds, filesReady)
         }
     }
     // Compatible ports first, then the chosen order (the sort is stable).
@@ -313,7 +324,7 @@ private fun Library(
         newIds = newIds,
         filter = filter,
         filters = filters,
-        filterCounts = remember(state.items, statuses, favorites, newIds, readyIds) {
+        filterCounts = remember(state.items, statuses, favorites, newIds, bySource, filesReady) {
             filters.associateWith { f -> state.items.count { inFilter(it, f) } }
         },
         onFilter = { filter = it },
@@ -534,7 +545,7 @@ private fun ClassicLibrary(ui: LibraryUi) {
  * play when no game source (GameNative...) is set up.
  */
 internal fun availableFilters(hasNew: Boolean, hasDual: Boolean, hasSources: Boolean = false): List<Filter> = Filter.entries.filter {
-    (hasNew || it != Filter.NEW) && (hasDual || it != Filter.DUAL_SCREEN) && (hasSources || it != Filter.READY)
+    (hasNew || it != Filter.NEW) && (hasDual || it != Filter.DUAL_SCREEN) && (hasSources || (it != Filter.READY && it != Filter.HAVE))
 }
 
 /** The next filter of [options] in [step]'s direction. */

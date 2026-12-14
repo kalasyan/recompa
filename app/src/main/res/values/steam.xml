@@ -31,12 +31,6 @@
     <string name="steam_err_branch">The port needs a Steam beta with a password: not supported.</string>
     <string name="steam_err_depots">Steam has no files of this game for the build the port takes.</string>
     <string name="steam_err_hash">A file came out damaged and was deleted. Try again.</string>
-    <string name="steam_err_download">The download from Steam stopped. Try again.</string>
-    <string name="steam_planning">Looking at the game on Steam…</string>
     <string name="steam_need_folder">Choose a games folder first, in Settings &gt; Accounts and sources.</string>
-    <string name="steam_download">Download from Steam · %s</string>
-    <string name="steam_downloading">Downloading from Steam…</string>
-    <string name="steam_paused">Steam download paused.</string>
-    <string name="steam_done">Downloaded from Steam.</string>
     <string name="steam_have_chip">You have it on Steam</string>
 </resources>

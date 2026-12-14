@@ -29,6 +29,8 @@ class SafWriter(private val context: Context, private val tree: Uri, private val
     private fun full(path: String) = listOf(base, path).flatMap { it.split('/') }.filter { it.isNotEmpty() }
 
     /** The document id of [segments], creating folders on the way when [create]; null when missing. */
+    // Several files are written at once (Steam, GOG): folder lookups and creation go one at a time.
+    @Synchronized
     private fun find(segments: List<String>, create: Boolean, lastIsFile: Boolean = false): String? {
         var id = rootId
         for ((i, name) in segments.withIndex()) {
@@ -99,6 +101,7 @@ class SafWriter(private val context: Context, private val tree: Uri, private val
         }
     }
 
+    @Synchronized
     override fun rename(from: String, to: String) {
         val source = find(full(from), create = false) ?: throw IOException("missing")
         val target = full(to)
@@ -111,6 +114,7 @@ class SafWriter(private val context: Context, private val tree: Uri, private val
         ids[target.joinToString("/").lowercase()] = DocumentsContract.getDocumentId(renamed)
     }
 
+    @Synchronized
     override fun delete(path: String) {
         val segments = full(path)
         val id = find(segments, create = false) ?: return

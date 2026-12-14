@@ -19,7 +19,7 @@
         <item quantity="many">%d jogos encontrados</item>
         <item quantity="other">%d jogos encontrados</item>
     </plurals>
-    <string name="gn_take">Pegar da pasta local</string>
+    <string name="gn_take">Usar da sua pasta</string>
     <string name="gn_searching">Procurando no GameNative…</string>
     <string name="gn_linux">Este port precisa da versão de Linux do jogo, e o GameNative baixa a de Windows.</string>
     <string name="gn_read_failed">O Recompa não conseguiu ler essa pasta. Escolha-a de novo em Configurações &gt; Contas e fontes.</string>

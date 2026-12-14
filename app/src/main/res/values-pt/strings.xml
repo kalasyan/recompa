@@ -78,7 +78,7 @@
     <string name="diagnostics_help">Apps instalados com seu pacote e o SHA-256 do certificado de assinatura. Toque em um para copiar as linhas do manifesto do port.</string>
     <string name="copied">Copiado para a área de transferência</string>
     <string name="asset_pick_help">Escolha sua cópia do arquivo. O Recompa verifica se é a versão certa e a prepara para o port.</string>
-    <string name="asset_pick">Escolher arquivo</string>
+    <string name="asset_pick">Escolher arquivo manualmente</string>
     <string name="asset_pick_other">Escolher outro</string>
     <string name="asset_working">Verificando o arquivo…</string>
     <string name="asset_verified">Versão certa. Pronto como %1$s.</string>

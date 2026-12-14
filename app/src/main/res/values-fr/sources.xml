@@ -19,7 +19,7 @@
         <item quantity="many">%d jeux trouvés</item>
         <item quantity="other">%d jeux trouvés</item>
     </plurals>
-    <string name="gn_take">Prendre dans le dossier local</string>
+    <string name="gn_take">Utiliser depuis votre dossier</string>
     <string name="gn_searching">Recherche dans GameNative…</string>
     <string name="gn_linux">Ce port a besoin de la version Linux du jeu, et GameNative télécharge celle pour Windows.</string>
     <string name="gn_read_failed">Recompa n\'a pas pu lire ce dossier. Choisissez-le à nouveau dans Paramètres &gt; Comptes et sources.</string>

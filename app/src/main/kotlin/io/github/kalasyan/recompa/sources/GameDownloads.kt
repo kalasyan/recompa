@@ -8,6 +8,8 @@ import io.github.kalasyan.recompa.core.download.DownloadJob
 import io.github.kalasyan.recompa.core.download.DownloadPlan
 import io.github.kalasyan.recompa.core.download.DownloadSpace
 import io.github.kalasyan.recompa.core.download.DownloadState
+import io.github.kalasyan.recompa.core.download.DownloadTuning
+import io.github.kalasyan.recompa.core.download.ZipPack
 import io.github.kalasyan.recompa.core.download.GameFileWriter
 import io.github.kalasyan.recompa.core.download.LocalFileWriter
 import io.github.kalasyan.recompa.core.download.SourceException
@@ -46,18 +48,23 @@ class GameDownloads(
         data object Queued : Status
         data class Running(val bytes: Long, val total: Long?, val bytesPerSecond: Long) : Status
         data class Paused(val bytes: Long, val total: Long?) : Status
+        /** The files are downloaded and being packed into the port's .zip. */
+        data class Zipping(val bytes: Long, val total: Long?) : Status
         data class NoSpace(val neededBytes: Long) : Status
         data class Failed(val reason: SourceException.Reason?, val badHash: Boolean = false) : Status
         data object Done : Status
     }
 
-    data class Item(val plan: DownloadPlan, val target: Target, val status: Status, val spaceFactor: Int = 1) {
+    data class Item(val plan: DownloadPlan, val target: Target, val status: Status, val spaceFactor: Int = 1, val zip: String? = null) {
         val key: String get() = plan.key
         val label: String get() = plan.label
         val fileName: String get() = plan.files.firstOrNull()?.path?.substringAfterLast('/') ?: plan.label
 
         /** The first file on disk, for jobs written to app storage (a RomM download to prepare). */
         val firstFile: File? get() = (target as? Target.Dir)?.let { File(it.path, plan.files.first().path) }
+
+        /** The .zip the files were packed into, for a port that takes them so. */
+        val zipFile: File? get() = zip?.let(::File)
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -69,12 +76,17 @@ class GameDownloads(
 
     val items: StateFlow<Map<String, Item>> = _items.asStateFlow()
 
-    /** Queues [plan] into [target]; [spaceFactor] 2 leaves room to prepare the file afterwards. */
-    fun start(plan: DownloadPlan, target: Target, spaceFactor: Int = 1) {
+    /**
+     * Queues [plan] into [target]; [spaceFactor] 2 leaves room to prepare the file afterwards, and
+     * [zip] packs the files into that .zip once downloaded (then the downloaded files go).
+     */
+    fun start(plan: DownloadPlan, target: Target, spaceFactor: Int = 1, zip: File? = null) {
         synchronized(jobs) {
             if (jobs[plan.key]?.isActive == true) return
             stopping.remove(plan.key)
-            val item = Item(plan, target, Status.Queued, spaceFactor)
+            // Another plan under the same key (a new build): what was done of the old one doesn't count.
+            if (_items.value[plan.key]?.plan?.let { it != plan } == true) File(dir(plan.key), "state.json").delete()
+            val item = Item(plan, target, Status.Queued, spaceFactor, zip?.path)
             _items.update { it + (plan.key to item) }
             persist(item)
             jobs[plan.key] = scope.launch { slots.withPermit { run(plan.key) } }
@@ -84,7 +96,46 @@ class GameDownloads(
 
     fun resume(key: String) {
         val item = _items.value[key] ?: return
-        start(item.plan, item.target, item.spaceFactor)
+        start(item.plan, item.target, item.spaceFactor, item.zipFile)
+    }
+
+    /**
+     * A new build of a downloaded game: [plan] is the whole new build, and only the files not in
+     * [unchanged] are fetched (the rest are already there).
+     */
+    fun startUpdate(plan: DownloadPlan, target: Target, unchanged: Set<String>, zip: File? = null, spaceFactor: Int = 1) {
+        synchronized(jobs) { if (jobs[plan.key]?.isActive == true) return }
+        _items.update { it - plan.key }
+        dir(plan.key).deleteRecursively()
+        writeState(plan.key, DownloadState(done = unchanged))
+        start(plan, target, spaceFactor, zip)
+    }
+
+    /**
+     * Deletes the files of a finished job (and its .zip, and the game's own folder in the games
+     * folder), and forgets it. Returns about how many bytes were freed.
+     */
+    fun deleteFiles(key: String, keepFolder: Boolean): Long {
+        val item = _items.value[key] ?: return 0
+        var freed = 0L
+        runCatching {
+            item.zipFile?.let { z -> if (z.exists()) { freed += z.length(); z.delete() } }
+            if (item.zip == null) {
+                val writer = writer(item.target)
+                item.plan.files.forEach { f ->
+                    val size = writer.size(f.path)
+                    if (size != null) freed += size
+                    writer.delete(f.path)
+                    writer.delete(f.path + DownloadJob.PART)
+                }
+                val target = item.target
+                if (!keepFolder && target is Target.Tree && target.base.isNotBlank()) {
+                    SafWriter(context, target.uri.toUri(), "").delete(target.base)
+                }
+            }
+        }
+        forget(key)
+        return freed
     }
 
     fun pause(key: String) = synchronized(jobs) { stopping += key }
@@ -125,6 +176,7 @@ class GameDownloads(
         val started = System.currentTimeMillis()
         var startBytes = -1L
         var last = 0L
+        val parallel = if (item.plan.source == "steam" || item.plan.source == "gog") DownloadTuning.FILES else 1
         val job = DownloadJob(item.plan, writer, source, state, { s -> state = s; writeState(key, s) }, { bytes ->
             if (startBytes < 0) startBytes = bytes
             val now = System.currentTimeMillis()
@@ -133,16 +185,38 @@ class GameDownloads(
                 val speed = (bytes - startBytes) * 1000 / (now - started).coerceAtLeast(1)
                 set(key, Status.Running(bytes, item.plan.totalBytes, speed), save = false)
             }
-        }, { synchronized(jobs) { key in stopping } })
+        }, { synchronized(jobs) { key in stopping } }, parallelFiles = parallel)
         val outcome = runCatching { job.run() }.getOrElse { DownloadJob.Outcome.Failed(SourceException.Reason.SERVER) }
         when (outcome) {
-            DownloadJob.Outcome.Done -> set(key, Status.Done)
+            DownloadJob.Outcome.Done -> if (item.zip != null) pack(key, item) else set(key, Status.Done)
             DownloadJob.Outcome.Stopped -> if (_items.value.containsKey(key)) set(key, Status.Paused(job.doneBytes(), item.plan.totalBytes))
             // A dropped network keeps what it got, to resume.
             is DownloadJob.Outcome.Failed -> set(key,
                 if (outcome.reason == SourceException.Reason.UNREACHABLE) Status.Paused(job.doneBytes(), item.plan.totalBytes)
                 else Status.Failed(outcome.reason))
             is DownloadJob.Outcome.BadHash -> set(key, Status.Failed(null, badHash = true))
+        }
+    }
+
+    /** Packs a finished job's files into its .zip, then deletes them. */
+    private fun pack(key: String, item: Item) {
+        val dir = File((item.target as? Target.Dir)?.path ?: return set(key, Status.Failed(SourceException.Reason.SERVER)))
+        val total = item.plan.totalBytes
+        var last = 0L
+        val packed = runCatching {
+            ZipPack.pack(dir, item.plan.files.map { it.path }, File(item.zip!!), progress = { bytes ->
+                val now = System.currentTimeMillis()
+                if (now - last >= 250) {
+                    last = now
+                    set(key, Status.Zipping(bytes, total), save = false)
+                }
+            }, shouldStop = { synchronized(jobs) { key in stopping } })
+        }.getOrElse { false }
+        if (packed) {
+            dir.deleteRecursively()
+            set(key, Status.Done)
+        } else if (_items.value.containsKey(key)) {
+            set(key, if (synchronized(jobs) { key in stopping }) Status.Paused(item.plan.totalBytes ?: 0, total) else Status.Failed(SourceException.Reason.SERVER))
         }
     }
 
@@ -172,6 +246,7 @@ class GameDownloads(
             is Target.Dir -> JSONObject().put("dir", t.path)
             is Target.Tree -> JSONObject().put("tree", t.uri).put("base", t.base)
         }
+        if (item.zip != null) target.put("zip", item.zip)
         File(d, "job.json").writeText(target.put("factor", item.spaceFactor).put("done", item.status == Status.Done).toString())
     }
 
@@ -191,7 +266,7 @@ class GameDownloads(
             val state = runCatching { DownloadCodec.decodeState(File(d, "state.json").readText()) }.getOrDefault(DownloadState())
             val bytes = plan.files.filter { it.path in state.done }.sumOf { it.size ?: 0 } + state.partial.values.sum()
             val status = if (job.optBoolean("done")) Status.Done else Status.Paused(bytes, plan.totalBytes)
-            Item(plan, target, status, job.optInt("factor", 1))
+            Item(plan, target, status, job.optInt("factor", 1), job.optString("zip").ifEmpty { null })
         }.getOrNull()
     }.associateBy { it.key }
 

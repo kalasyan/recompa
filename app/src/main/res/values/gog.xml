@@ -12,11 +12,5 @@
     <string name="gog_err_not_owned">This GOG account doesn\'t have the game.</string>
     <string name="gog_err_old_build">This GOG game can\'t be downloaded from Recompa yet.</string>
     <string name="gog_err_no_build">GOG has no build of this game for the version the port takes.</string>
-    <string name="gog_err_download">The download from GOG stopped. Try again.</string>
-    <string name="gog_planning">Looking at the game on GOG…</string>
-    <string name="gog_download">Download from GOG · %s</string>
-    <string name="gog_downloading">Downloading from GOG…</string>
-    <string name="gog_paused">GOG download paused.</string>
-    <string name="gog_done">Downloaded from GOG.</string>
     <string name="gog_have_chip">You have it on GOG</string>
 </resources>

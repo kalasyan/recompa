@@ -16,7 +16,10 @@ class GogLibraryWorker(context: Context, params: WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         val account = (applicationContext as RecompaApplication).gog
         if (account.login.value == null || account.login.value?.expired == true) return Result.success()
-        return runCatching { account.refreshLibrary() }.fold({ Result.success() }, { e ->
+        return runCatching {
+            account.refreshLibrary()
+            (applicationContext as RecompaApplication).updateChecker.checkGog()
+        }.fold({ Result.success() }, { e ->
             if (e is GogException && e.reason == GogException.Reason.UNREACHABLE) Result.retry() else Result.success()
         })
     }

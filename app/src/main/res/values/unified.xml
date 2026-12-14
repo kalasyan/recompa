@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A file's card with every source in one place, updates and the library's source filters. -->
+<resources>
+    <string name="store_download">Download from %1$s · %2$s</string>
+    <string name="store_downloading">Downloading from %s…</string>
+    <string name="store_paused">Download from %s paused.</string>
+    <string name="store_planning">Looking at the game on %s…</string>
+    <string name="store_retry">Try again</string>
+    <string name="store_zipping">Making the .zip the port takes…</string>
+    <string name="store_err_download">The download stopped. Try again.</string>
+    <string name="store_offer">You have it on %s.</string>
+    <string name="store_offer_download">Download · %s</string>
+    <string name="files_ready_in">Ready in %s</string>
+    <string name="files_delete">Delete files</string>
+    <string name="files_delete_title">Delete the game\'s files?</string>
+    <string name="files_delete_text">They\'re deleted from this device. You can download or pick them again later.</string>
+    <string name="files_freed">%s freed.</string>
+    <string name="game_update_available">There\'s a new version of the game on %s.</string>
+    <string name="update_now">Update</string>
+    <string name="update_failed">Couldn\'t look at the new version on %s. Try again later.</string>
+    <string name="romm_search_in">Search your RomM</string>
+    <string name="local_search_in">Search your folder</string>
+    <string name="sources_connect_hint">Connect Steam, GOG or RomM in Accounts and sources to get the files from there.</string>
+    <string name="romm_take_size">Bring from RomM · %s</string>
+    <string name="filter_have">You have it</string>
+</resources>

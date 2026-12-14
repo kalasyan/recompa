@@ -5,19 +5,18 @@ import `in`.dragonbra.javasteam.types.DepotManifest
 import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
-import io.github.kalasyan.recompa.core.download.ByteSource
 import io.github.kalasyan.recompa.core.download.DownloadPlan
-import io.github.kalasyan.recompa.core.download.Opened
+import io.github.kalasyan.recompa.core.download.ChunkSpan
+import io.github.kalasyan.recompa.core.download.ChunkedFiles
+import io.github.kalasyan.recompa.core.download.ParallelChunkSource
 import io.github.kalasyan.recompa.core.download.PlannedFile
 import io.github.kalasyan.recompa.core.download.SourceException
+import io.github.kalasyan.recompa.core.sources.GameUpdates
 import io.github.kalasyan.recompa.core.steam.DepotChoice
-import io.github.kalasyan.recompa.core.steam.SteamChunkSpan
-import io.github.kalasyan.recompa.core.steam.SteamChunks
 import io.github.kalasyan.recompa.core.steam.SteamDepots
 import io.github.kalasyan.recompa.core.steam.SteamManifestFile
 import io.github.kalasyan.recompa.core.steam.SteamPlanner
 import kotlinx.coroutines.runBlocking
-import java.io.InputStream
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -56,54 +55,48 @@ class SteamDownloads(private val account: SteamAccount) {
         Planned(plan, installdir, info.buildId, chosen.associate { it.first.id to it.second })
     }
 
-    /** The bytes of a planned Steam file, from the first chunk not fully written. */
-    val byteSource = ByteSource { file: PlannedFile, offset: Long ->
-        val ref = SteamPlanner.parseRef(file.ref) ?: throw SourceException(SourceException.Reason.NOT_FOUND)
-        runBlocking { open(ref, offset) }
+    /** Steam's files chunk by chunk, fetched several at a time ([ParallelChunkSource]). */
+    private val chunked = object : ChunkedFiles {
+        private val chunksOf = ConcurrentHashMap<String, List<`in`.dragonbra.javasteam.types.ChunkData>>()
+
+        private fun chunks(file: PlannedFile): Pair<SteamPlanner.Ref, List<`in`.dragonbra.javasteam.types.ChunkData>> {
+            val ref = SteamPlanner.parseRef(file.ref) ?: throw SourceException(SourceException.Reason.NOT_FOUND)
+            val list = chunksOf.getOrPut(file.ref) {
+                val manifest = manifests[key(ref.depotId, ref.manifestId)] ?: try {
+                    runBlocking { account.withSession { it.manifest(ref.appId, ref.depotId, ref.manifestId, "public") } }
+                        .also { manifests[key(ref.depotId, ref.manifestId)] = it }
+                } catch (e: SteamException) {
+                    throw SourceException(reason(e))
+                }
+                val wanted = ref.path.replace('\\', '/').lowercase(Locale.ROOT)
+                val data = manifest.files.firstOrNull { it.fileName.replace('\\', '/').lowercase(Locale.ROOT) == wanted }
+                    ?: throw SourceException(SourceException.Reason.NOT_FOUND)
+                data.chunks.sortedBy { it.offset }
+            }
+            return ref to list
+        }
+
+        override fun spans(file: PlannedFile): List<ChunkSpan> = chunks(file).second.map { ChunkSpan(it.offset, it.uncompressedLength.toLong()) }
+
+        override fun fetch(file: PlannedFile, index: Int): ByteArray {
+            val (ref, list) = chunks(file)
+            return try {
+                runBlocking { account.withSession { it.chunk(ref.appId, ref.depotId, list[index]) } }
+            } catch (e: SteamException) {
+                throw java.io.IOException(e.reason.name)
+            }
+        }
     }
 
-    private suspend fun open(ref: SteamPlanner.Ref, offset: Long): Opened {
-        val manifest = manifests[key(ref.depotId, ref.manifestId)] ?: try {
-            account.withSession { it.manifest(ref.appId, ref.depotId, ref.manifestId, "public") }
-                .also { manifests[key(ref.depotId, ref.manifestId)] = it }
-        } catch (e: SteamException) {
-            throw SourceException(reason(e))
-        }
-        val wanted = ref.path.replace('\\', '/').lowercase(Locale.ROOT)
-        val data = manifest.files.firstOrNull { it.fileName.replace('\\', '/').lowercase(Locale.ROOT) == wanted }
-            ?: throw SourceException(SourceException.Reason.NOT_FOUND)
-        val chunks = data.chunks.sortedBy { it.offset }
-        val (first, start) = SteamChunks.resumeAt(chunks.map { SteamChunkSpan(it.offset, it.uncompressedLength) }, offset)
-        val stream = object : InputStream() {
-            private var index = first
-            private var buffer = ByteArray(0)
-            private var pos = 0
+    /** The bytes of a planned Steam file, from the first chunk not fully written. */
+    val byteSource = ParallelChunkSource(chunked)
 
-            private fun fill(): Boolean {
-                while (pos >= buffer.size) {
-                    if (index >= chunks.size) return false
-                    val chunk = chunks[index++]
-                    buffer = try {
-                        runBlocking { account.withSession { it.chunk(ref.appId, ref.depotId, chunk) } }
-                    } catch (e: SteamException) {
-                        throw java.io.IOException(e.reason.name)
-                    }
-                    pos = 0
-                }
-                return true
-            }
-
-            override fun read(): Int = if (!fill()) -1 else buffer[pos++].toInt() and 0xff
-
-            override fun read(b: ByteArray, off: Int, len: Int): Int {
-                if (!fill()) return -1
-                val n = minOf(len, buffer.size - pos)
-                System.arraycopy(buffer, pos, b, off, n)
-                pos += n
-                return n
-            }
-        }
-        return Opened(start, stream, data.totalSize)
+    /** Steam's current build of [appId] on [branch], for the depots in [depots] (to tell an update). */
+    suspend fun currentRecord(appId: Int, branch: String, depots: Set<Int>): GameUpdates.SteamRecord = account.withSession { s ->
+        val info = s.appInfo(appId)
+        GameUpdates.SteamRecord(info.buildId?.toString(), depots.mapNotNull { id ->
+            info.depots.firstOrNull { it.id == id }?.manifests?.get(branch)?.let { id to it }
+        }.toMap())
     }
 
     private fun key(depot: Int, manifest: Long) = "$depot/$manifest"

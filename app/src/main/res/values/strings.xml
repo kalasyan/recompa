@@ -79,7 +79,7 @@
     <string name="diagnostics_help">Installed apps with their package and signing certificate SHA-256. Tap one to copy the lines for the port manifest.</string>
     <string name="copied">Copied to clipboard</string>
     <string name="asset_pick_help">Pick your copy of the file. Recompa checks that it is the right version and prepares it for the port.</string>
-    <string name="asset_pick">Pick file</string>
+    <string name="asset_pick">Pick file by hand</string>
     <string name="asset_pick_other">Pick another</string>
     <string name="asset_working">Checking the file…</string>
     <string name="asset_verified">Right version. Ready as %1$s.</string>

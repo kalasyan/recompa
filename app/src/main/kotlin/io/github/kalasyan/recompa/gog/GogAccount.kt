@@ -136,6 +136,9 @@ class GogAccount(val context: Context) {
 
     fun recordInstall(productId: String, buildId: String) = prefs.edit { putString("install_$productId", buildId) }
 
+    /** The build downloaded of [productId], or null. */
+    fun installedBuild(productId: String): String? = prefs.getString("install_$productId", null)
+
     companion object {
         private const val SOURCE = "gog"
         private const val GAMES = "games"

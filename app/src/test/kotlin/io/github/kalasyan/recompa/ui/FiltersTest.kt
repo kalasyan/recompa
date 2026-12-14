@@ -7,7 +7,9 @@ import org.junit.Test
 
 class FiltersTest {
     @Test
-    fun readyToPlayOnlyWithAGameSource() {
+    fun sourceFiltersOnlyWithAGameSource() {
+        assertFalse(Filter.HAVE in availableFilters(hasNew = true, hasDual = true))
+        assertTrue(Filter.HAVE in availableFilters(hasNew = false, hasDual = false, hasSources = true))
         assertFalse(Filter.READY in availableFilters(hasNew = true, hasDual = true))
         assertFalse(Filter.READY in availableFilters(hasNew = true, hasDual = true, hasSources = false))
         assertTrue(Filter.READY in availableFilters(hasNew = false, hasDual = false, hasSources = true))
@@ -16,13 +18,14 @@ class FiltersTest {
     @Test
     fun theOtherFiltersKeepTheirRules() {
         assertEquals(
-            listOf(Filter.ALL, Filter.COMPATIBLE, Filter.INSTALLED, Filter.FAVORITES, Filter.READY),
+            listOf(Filter.ALL, Filter.COMPATIBLE, Filter.INSTALLED, Filter.FAVORITES, Filter.HAVE, Filter.READY),
             availableFilters(hasNew = false, hasDual = false, hasSources = true),
         )
         val all = availableFilters(hasNew = true, hasDual = true, hasSources = true)
         assertEquals(Filter.entries.toList(), all)
         // Cycling with the gamepad reaches Ready to play and wraps around.
-        assertEquals(Filter.READY, Filter.DUAL_SCREEN.cycle(1, all))
+        assertEquals(Filter.HAVE, Filter.DUAL_SCREEN.cycle(1, all))
+        assertEquals(Filter.READY, Filter.HAVE.cycle(1, all))
         assertEquals(Filter.ALL, Filter.READY.cycle(1, all))
     }
 }

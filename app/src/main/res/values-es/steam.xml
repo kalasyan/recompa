@@ -31,12 +31,6 @@
     <string name="steam_err_branch">El port necesita una beta de Steam con contraseña: no está soportado.</string>
     <string name="steam_err_depots">Steam no tiene archivos de este juego para la versión que usa el port.</string>
     <string name="steam_err_hash">Un archivo llegó dañado y se ha borrado. Vuelve a intentarlo.</string>
-    <string name="steam_err_download">La descarga de Steam se ha parado. Vuelve a intentarlo.</string>
-    <string name="steam_planning">Mirando el juego en Steam…</string>
     <string name="steam_need_folder">Elige antes una carpeta de juegos en Ajustes &gt; Cuentas y fuentes.</string>
-    <string name="steam_download">Descargar de Steam · %s</string>
-    <string name="steam_downloading">Descargando de Steam…</string>
-    <string name="steam_paused">Descarga de Steam en pausa.</string>
-    <string name="steam_done">Descargado de Steam.</string>
     <string name="steam_have_chip">Lo tienes en Steam</string>
 </resources>

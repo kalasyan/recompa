@@ -78,7 +78,7 @@
     <string name="diagnostics_help">Installierte Apps mit ihrem Paket und dem SHA-256 ihres Signaturzertifikats. Tippe auf eine, um die Zeilen für das Port-Manifest zu kopieren.</string>
     <string name="copied">In die Zwischenablage kopiert</string>
     <string name="asset_pick_help">Wähle deine Kopie der Datei. Recompa prüft, ob es die richtige Version ist, und bereitet sie für den Port vor.</string>
-    <string name="asset_pick">Datei wählen</string>
+    <string name="asset_pick">Datei manuell wählen</string>
     <string name="asset_pick_other">Andere wählen</string>
     <string name="asset_working">Datei wird geprüft…</string>
     <string name="asset_verified">Richtige Version. Bereit als %1$s.</string>

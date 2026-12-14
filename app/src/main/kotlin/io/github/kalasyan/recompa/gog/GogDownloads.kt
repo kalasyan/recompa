@@ -3,19 +3,17 @@ package io.github.kalasyan.recompa.gog
 import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.Port
-import io.github.kalasyan.recompa.core.download.ByteSource
 import io.github.kalasyan.recompa.core.download.DownloadPlan
-import io.github.kalasyan.recompa.core.download.Opened
+import io.github.kalasyan.recompa.core.download.ChunkSpan
+import io.github.kalasyan.recompa.core.download.ChunkedFiles
+import io.github.kalasyan.recompa.core.download.ParallelChunkSource
 import io.github.kalasyan.recompa.core.download.PlannedFile
 import io.github.kalasyan.recompa.core.download.SourceException
 import io.github.kalasyan.recompa.core.gog.GogBuildChoice
 import io.github.kalasyan.recompa.core.gog.GogContent
 import io.github.kalasyan.recompa.core.gog.GogFile
-import io.github.kalasyan.recompa.core.steam.SteamChunkSpan
-import io.github.kalasyan.recompa.core.steam.SteamChunks
 import kotlinx.coroutines.runBlocking
 import io.github.kalasyan.recompa.core.gog.GogEndpoint
-import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -47,6 +45,10 @@ class GogDownloads(private val account: GogAccount) {
         return Planned(plan, manifest.installDirectory.ifEmpty { port.game }, build.id)
     }
 
+    /** GOG's newest public build of [productId] for [os], or null when it has none (to tell an update). */
+    suspend fun latestBuild(productId: String, os: String): String? =
+        (GogContent.chooseBuild(account.get("$CONTENT/products/$productId/os/$os/builds?generation=2"), null) as? GogBuildChoice.Ok)?.build?.id
+
     private suspend fun depotFilesOf(depotManifest: String): List<GogFile> = depotFiles[depotManifest]
         ?: GogContent.parseDepotManifest(GogContent.manifestText(account.getBytes("$META/${GogContent.galaxyPath(depotManifest)}", auth = false)))
             .also { depotFiles[depotManifest] = it }
@@ -57,51 +59,33 @@ class GogDownloads(private val account: GogAccount) {
         return GogContent.secureEndpoints(body).also { links[productId] = System.currentTimeMillis() to it }
     }
 
-    /** The bytes of a planned GOG file, from the first chunk not fully written. */
-    val byteSource = ByteSource { file: PlannedFile, offset: Long ->
-        val ref = GogContent.parseRef(file.ref) ?: throw SourceException(SourceException.Reason.NOT_FOUND)
-        runBlocking {
-            try {
-                open(ref, offset)
+    /** GOG's files chunk by chunk, fetched several at a time ([ParallelChunkSource]). */
+    private val chunked = object : ChunkedFiles {
+        private val files = ConcurrentHashMap<String, Pair<GogContent.Ref, GogFile>>()
+
+        private fun fileOf(file: PlannedFile): Pair<GogContent.Ref, GogFile> = files.getOrPut(file.ref) {
+            val ref = GogContent.parseRef(file.ref) ?: throw SourceException(SourceException.Reason.NOT_FOUND)
+            val data = try {
+                runBlocking { depotFilesOf(ref.depotManifest) }
             } catch (e: GogException) {
                 throw SourceException(reason(e))
-            }
+            }.firstOrNull { it.path.equals(ref.path, ignoreCase = true) } ?: throw SourceException(SourceException.Reason.NOT_FOUND)
+            ref to data
+        }
+
+        override fun spans(file: PlannedFile): List<ChunkSpan> {
+            var position = 0L
+            return fileOf(file).second.chunks.map { c -> ChunkSpan(position, c.size).also { position += c.size } }
+        }
+
+        override fun fetch(file: PlannedFile, index: Int): ByteArray {
+            val (ref, data) = fileOf(file)
+            return runBlocking { fetch(ref.productId, data.chunks[index]) }
         }
     }
 
-    private suspend fun open(ref: GogContent.Ref, offset: Long): Opened {
-        val data = depotFilesOf(ref.depotManifest).firstOrNull { it.path.equals(ref.path, ignoreCase = true) }
-            ?: throw SourceException(SourceException.Reason.NOT_FOUND)
-        var position = 0L
-        val spans = data.chunks.map { c -> SteamChunkSpan(position, c.size.toInt()).also { position += c.size } }
-        val (first, start) = SteamChunks.resumeAt(spans, offset)
-        val stream = object : InputStream() {
-            private var index = first
-            private var buffer = ByteArray(0)
-            private var pos = 0
-
-            private fun fill(): Boolean {
-                while (pos >= buffer.size) {
-                    if (index >= data.chunks.size) return false
-                    val chunk = data.chunks[index++]
-                    buffer = runBlocking { fetch(ref.productId, chunk) }
-                    pos = 0
-                }
-                return true
-            }
-
-            override fun read(): Int = if (!fill()) -1 else buffer[pos++].toInt() and 0xff
-
-            override fun read(b: ByteArray, off: Int, len: Int): Int {
-                if (!fill()) return -1
-                val n = minOf(len, buffer.size - pos)
-                System.arraycopy(buffer, pos, b, off, n)
-                pos += n
-                return n
-            }
-        }
-        return Opened(start, stream, data.size)
-    }
+    /** The bytes of a planned GOG file, from the first chunk not fully written. */
+    val byteSource = ParallelChunkSource(chunked)
 
     private suspend fun fetch(productId: String, chunk: io.github.kalasyan.recompa.core.gog.GogChunk): ByteArray {
         var last: Exception? = null

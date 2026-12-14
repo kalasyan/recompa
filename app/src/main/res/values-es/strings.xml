@@ -78,7 +78,7 @@
     <string name="diagnostics_help">Apps instaladas con su package y la huella SHA-256 de su firma. Toca una para copiar las líneas que van en el manifiesto del port.</string>
     <string name="copied">Copiado al portapapeles</string>
     <string name="asset_pick_help">Elige tu copia del archivo. Recompa comprueba que es la versión correcta y la prepara para el port.</string>
-    <string name="asset_pick">Elegir archivo</string>
+    <string name="asset_pick">Elegir archivo a mano</string>
     <string name="asset_pick_other">Elegir otro</string>
     <string name="asset_working">Comprobando el archivo…</string>
     <string name="asset_verified">Versión correcta. Listo como %1$s.</string>

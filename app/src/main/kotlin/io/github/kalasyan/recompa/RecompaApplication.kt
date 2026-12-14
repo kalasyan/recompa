@@ -33,6 +33,7 @@ import io.github.kalasyan.recompa.data.RommHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -71,13 +72,30 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     }
     val rommDownloads: RommDownloads by lazy { RommDownloads(romm, gameDownloads) }
     val rommSuggester: RommSuggester by lazy { RommSuggester(this, romm, rommSource, rommChoices, sourceMatches) }
+    val portFolders by lazy { io.github.kalasyan.recompa.sources.PortFolders(this) }
+    val filesReady by lazy { io.github.kalasyan.recompa.sources.FilesReadyMarks(this) }
+    val storeOffers by lazy { io.github.kalasyan.recompa.sources.StoreOffers(this) }
+    val updateFlags by lazy { io.github.kalasyan.recompa.sources.UpdateFlags(this) }
+    val storePlans by lazy { io.github.kalasyan.recompa.sources.StorePlans(this) }
+    val updateChecker by lazy { io.github.kalasyan.recompa.sources.GameUpdateChecker(this) }
     val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
 
     override fun onCreate() {
         super.onCreate()
         UpdateCheckWorker.schedule(this)
         // A port installed for the first time: is its ROM on the player's RomM?
-        installManager.onFirstInstall = { portId -> if (romm.connection.value != null) rommSuggester.onFirstInstall(portId) }
+        installManager.onFirstInstall = { portId ->
+            if (romm.connection.value != null) rommSuggester.onFirstInstall(portId)
+            // A PC port: its page offers the game from Steam or GOG when the player has it there.
+            storeOffers.offer(portId)
+        }
+        // The daily RomM sweep by hash runs only while connected.
+        CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
+            romm.connection.collect { c ->
+                if (c != null) io.github.kalasyan.recompa.sources.RommSweepWorker.schedule(this@RecompaApplication)
+                else io.github.kalasyan.recompa.sources.RommSweepWorker.cancel(this@RecompaApplication)
+            }
+        }
     }
 
     /**

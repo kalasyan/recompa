@@ -18,7 +18,7 @@
         <item quantity="one">%d game found</item>
         <item quantity="other">%d games found</item>
     </plurals>
-    <string name="gn_take">Take from the local folder</string>
+    <string name="gn_take">Use from your folder</string>
     <string name="gn_searching">Looking in GameNative…</string>
     <string name="gn_linux">This port needs the Linux build of the game, and GameNative downloads the Windows one.</string>
     <string name="gn_read_failed">Recompa couldn\'t read that folder. Choose it again in Settings &gt; Accounts and sources.</string>
