@@ -67,6 +67,8 @@ data class Port(
     val steam: SteamApp? = null,
     /** The game's GOG product id. */
     @SerialName("gog_id") val gogId: String? = null,
+    /** A fixed GOG build to download, when not the latest. */
+    @SerialName("gog_build") val gogBuild: String? = null,
     /** The game on the Epic Games Store: its title or app name. */
     val epic: String? = null,
     val license: String? = null,
@@ -114,6 +116,9 @@ data class Port(
 
     /** The GOG product id of [fork]: the version's own wins over the port's. */
     fun gogIdFor(fork: Fork? = null): String? = fork?.gogId ?: gogId
+
+    /** The fixed GOG build of [fork]: the version's own wins over the port's. */
+    fun gogBuildFor(fork: Fork? = null): String? = fork?.gogBuild ?: gogBuild
 
     /** The Epic Games Store game of [fork]: the version's own wins over the port's. */
     fun epicFor(fork: Fork? = null): String? = fork?.epic ?: epic
@@ -366,6 +371,8 @@ data class Fork(
     val steam: SteamApp? = null,
     /** This version's GOG product id, when it is not the port's. */
     @SerialName("gog_id") val gogId: String? = null,
+    /** This version's fixed GOG build, when it is not the port's. */
+    @SerialName("gog_build") val gogBuild: String? = null,
     /** This version's Epic Games Store game, when it is not the port's. */
     val epic: String? = null,
     /** The id of the port this version was in before it was merged into this one. */
