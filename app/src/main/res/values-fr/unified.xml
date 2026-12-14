@@ -25,4 +25,8 @@
     <string name="filter_have">Vous l\'avez</string>
     <string name="sources_accounts_notice">Recompa utilise votre compte uniquement pour voir et télécharger les jeux que vous possédez déjà. Steam et GOG ne sont pas affiliés à Recompa.</string>
     <string name="files_pick_file">Dans le port, choisissez ce fichier : %s</string>
+    <string name="port_folder_title">Dossier du port</string>
+    <string name="port_folder_help">Le port cherche ses fichiers dans le dossier %1$s du stockage interne. À l\'écran suivant, ouvrez ce dossier (s\'il n\'existe pas, créez-le avec Nouveau dossier) et touchez Utiliser ce dossier.</string>
+    <string name="port_folder_wrong">Ce dossier est %1$s, et le port a besoin de %2$s.</string>
+    <string name="port_folder_choose">Choisir le dossier</string>
 </resources>

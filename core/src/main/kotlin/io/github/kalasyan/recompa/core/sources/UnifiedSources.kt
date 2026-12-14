@@ -73,3 +73,16 @@ object GameUpdates {
     fun gogChanged(savedBuild: String?, currentBuild: String?, fixedInCatalog: Boolean): Boolean =
         !fixedInCatalog && savedBuild != null && currentBuild != null && savedBuild != currentBuild
 }
+
+/** A port's own folder (`delivery: shared_folder`): whether the folder the player granted is the one the catalog names. */
+object PortFolder {
+    /**
+     * [treeDocId] is what Android's folder picker gives ("primary:IsaacRecomp", or a card's
+     * "1234-ABCD:IsaacRecomp"); [path] is the catalog's, from the storage's root. Case doesn't matter.
+     */
+    fun matches(treeDocId: String, path: String?): Boolean {
+        val wanted = path?.trim()?.trim('/')?.takeIf { it.isNotEmpty() } ?: return true
+        val chosen = treeDocId.substringAfter(':', "").trim('/')
+        return chosen.equals(wanted, ignoreCase = true)
+    }
+}

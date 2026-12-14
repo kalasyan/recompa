@@ -8,6 +8,9 @@ import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.download.DownloadDiff
 import io.github.kalasyan.recompa.core.download.DownloadPlan
 import io.github.kalasyan.recompa.core.sources.FileSource
+import io.github.kalasyan.recompa.core.sources.PortFolder
+import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import io.github.kalasyan.recompa.gog.GogException
 import io.github.kalasyan.recompa.steam.SteamException
 import kotlinx.coroutines.CoroutineScope
@@ -91,7 +94,10 @@ class StorePlans(private val app: RecompaApplication) {
             return Where.Ok(GameDownloads.Target.Dir(File(dir, "${asset.id}-files").path), File(dir, "${asset.id}.zip"), 2)
         }
         if (asset.delivery.mode == DeliveryMode.SHARED_FOLDER) {
-            val folder = app.portFolders.folders.value[port.id] ?: return Where.NeedPortFolder
+            // Only the folder the catalog names (a wrong one granted earlier doesn't count).
+            val folder = app.portFolders.folders.value[port.id]
+                ?.takeIf { runCatching { PortFolder.matches(DocumentsContract.getTreeDocumentId(it.toUri()), asset.delivery.path) }.getOrDefault(false) }
+                ?: return Where.NeedPortFolder
             return Where.Ok(GameDownloads.Target.Tree(folder, ""), null, 1)
         }
         val games = app.prefs.gamesFolder.value ?: return Where.NeedGamesFolder

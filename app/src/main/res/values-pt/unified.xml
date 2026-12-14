@@ -25,4 +25,8 @@
     <string name="filter_have">Você tem</string>
     <string name="sources_accounts_notice">O Recompa usa sua conta só para ver e baixar os jogos que você já tem. Steam e GOG não são afiliados ao Recompa.</string>
     <string name="files_pick_file">No port, escolha este arquivo: %s</string>
+    <string name="port_folder_title">Pasta do port</string>
+    <string name="port_folder_help">O port procura os arquivos na pasta %1$s do armazenamento interno. Na próxima tela, abra essa pasta (se não existir, crie-a com Nova pasta) e toque em Usar esta pasta.</string>
+    <string name="port_folder_wrong">Essa pasta é %1$s, e o port precisa de %2$s.</string>
+    <string name="port_folder_choose">Escolher a pasta</string>
 </resources>

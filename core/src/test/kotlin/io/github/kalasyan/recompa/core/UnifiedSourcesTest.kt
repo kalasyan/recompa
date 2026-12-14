@@ -118,4 +118,14 @@ class UnifiedSourcesTest {
         assertEquals(1, offline.calls)
         assertEquals("p010", third.cursor)
     }
+
+    @Test
+    fun portFolderMustBeTheCatalogsOne() {
+        assertTrue(io.github.kalasyan.recompa.core.sources.PortFolder.matches("primary:IsaacRecomp", "IsaacRecomp"))
+        assertTrue(io.github.kalasyan.recompa.core.sources.PortFolder.matches("primary:isaacrecomp/", "/IsaacRecomp/"))
+        assertTrue(io.github.kalasyan.recompa.core.sources.PortFolder.matches("1234-ABCD:Download/DOOM Mobile", "Download/DOOM Mobile"))
+        assertFalse(io.github.kalasyan.recompa.core.sources.PortFolder.matches("primary:Juegos", "IsaacRecomp"))
+        assertFalse(io.github.kalasyan.recompa.core.sources.PortFolder.matches("primary:Juegos/IsaacRecomp", "IsaacRecomp"))
+        assertTrue(io.github.kalasyan.recompa.core.sources.PortFolder.matches("primary:Anything", null))
+    }
 }

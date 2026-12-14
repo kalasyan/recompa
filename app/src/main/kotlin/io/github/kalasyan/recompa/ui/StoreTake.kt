@@ -40,6 +40,7 @@ import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.sources.FileSource
 import io.github.kalasyan.recompa.core.sources.FileSources
 import io.github.kalasyan.recompa.core.sources.PcSourceRules
+import io.github.kalasyan.recompa.core.sources.PortFolder
 import io.github.kalasyan.recompa.core.sources.StoreOffer
 import io.github.kalasyan.recompa.sources.GameDownloads
 import io.github.kalasyan.recompa.sources.LocalFolderSource
@@ -91,25 +92,55 @@ private fun rememberStoreStarter(port: Port, asset: Asset): StoreStarter {
     val app = remember(context) { context.applicationContext as RecompaApplication }
     var waiting by remember(port.id, asset.id) { mutableStateOf<StorePlans.Planned?>(null) }
     var missing by remember(port.id, asset.id) { mutableStateOf<StorePlans.Where?>(null) }
-    // shared_folder: the port's own folder, granted once and remembered.
+    var explaining by remember(port.id, asset.id) { mutableStateOf(false) }
+    var wrongFolder by remember(port.id, asset.id) { mutableStateOf<String?>(null) }
+    val wanted = asset.delivery.path?.trim('/').orEmpty()
+    // shared_folder: the port's own folder, granted once and remembered; only the one the catalog names.
     val pickPortFolder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val tree = result.data?.data
         val planned = waiting
-        waiting = null
-        if (tree != null && planned != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(tree,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }
-            app.portFolders.set(port.id, tree.toString())
-            missing = app.storePlans.download(port, asset, planned).takeIf { it !is StorePlans.Where.Ok }
+        if (tree == null || planned == null) { waiting = null; return@rememberLauncherForActivityResult }
+        val docId = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrDefault("")
+        if (!PortFolder.matches(docId, asset.delivery.path)) {
+            wrongFolder = docId.substringAfter(':', docId).ifEmpty { "/" }
+            explaining = true
+            return@rememberLauncherForActivityResult
         }
+        waiting = null
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(tree,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        app.portFolders.set(port.id, tree.toString())
+        missing = app.storePlans.download(port, asset, planned).takeIf { it !is StorePlans.Where.Ok }
+    }
+    if (explaining) {
+        AlertDialog(
+            onDismissRequest = { explaining = false; waiting = null },
+            title = { Text(stringResource(R.string.port_folder_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    wrongFolder?.let { Text(stringResource(R.string.port_folder_wrong, it, wanted), color = MaterialTheme.colorScheme.error) }
+                    Text(stringResource(R.string.port_folder_help, wanted))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    explaining = false
+                    pickPortFolder.launch(portFolderIntent(asset.delivery.path))
+                }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.port_folder_choose)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { explaining = false; waiting = null }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
     return StoreStarter({ planned ->
         when (val where = app.storePlans.download(port, asset, planned)) {
             StorePlans.Where.NeedPortFolder -> {
                 waiting = planned
-                pickPortFolder.launch(portFolderIntent(asset.delivery.path))
+                wrongFolder = null
+                explaining = true
             }
             is StorePlans.Where.Ok -> missing = null
             else -> missing = where
