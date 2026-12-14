@@ -25,6 +25,12 @@ class SafWriter(private val context: Context, private val tree: Uri, private val
     private val resolver get() = context.contentResolver
     private val rootId = DocumentsContract.getTreeDocumentId(tree)
     private val ids = HashMap<String, String>()
+    /** Each folder's children (lowercased name → id), listed once: a game has thousands of files. */
+    private val listings = HashMap<String, HashMap<String, String>>()
+
+    private fun listing(dirId: String): HashMap<String, String> = listings.getOrPut(dirId) {
+        children(dirId).associateTo(HashMap()) { (id, name) -> name.lowercase() to id }
+    }
 
     private fun full(path: String) = listOf(base, path).flatMap { it.split('/') }.filter { it.isNotEmpty() }
 
@@ -37,12 +43,16 @@ class SafWriter(private val context: Context, private val tree: Uri, private val
             val key = segments.take(i + 1).joinToString("/").lowercase()
             val cached = ids[key]
             if (cached != null) { id = cached; continue }
-            val child = children(id).firstOrNull { it.second.equals(name, ignoreCase = true) }?.first
+            val parent = id
+            val child = listing(parent)[name.lowercase()]
             id = child ?: if (!create) return null else {
                 val isFile = lastIsFile && i == segments.lastIndex
                 val mime = if (isFile) "application/octet-stream" else DocumentsContract.Document.MIME_TYPE_DIR
-                val created = DocumentsContract.createDocument(resolver, uri(id), mime, name) ?: throw IOException("cannot create")
-                DocumentsContract.getDocumentId(created)
+                val created = DocumentsContract.createDocument(resolver, uri(parent), mime, name) ?: throw IOException("cannot create")
+                DocumentsContract.getDocumentId(created).also { newId ->
+                    listing(parent)[name.lowercase()] = newId
+                    if (!isFile) listings[newId] = HashMap()
+                }
             }
             ids[key] = id
         }
@@ -105,13 +115,17 @@ class SafWriter(private val context: Context, private val tree: Uri, private val
     override fun rename(from: String, to: String) {
         val source = find(full(from), create = false) ?: throw IOException("missing")
         val target = full(to)
+        val parent = find(full(from).dropLast(1), create = false)
         find(target, create = false)?.let { existing ->
             DocumentsContract.deleteDocument(resolver, uri(existing))
             ids.keys.removeAll { it == target.joinToString("/").lowercase() }
+            listings[find(target.dropLast(1), create = false)]?.remove(target.last().lowercase())
         }
         val renamed = DocumentsContract.renameDocument(resolver, uri(source), target.last()) ?: throw IOException("cannot rename")
+        val newId = DocumentsContract.getDocumentId(renamed)
         ids.keys.removeAll { it.startsWith(full(from).joinToString("/").lowercase()) }
-        ids[target.joinToString("/").lowercase()] = DocumentsContract.getDocumentId(renamed)
+        ids[target.joinToString("/").lowercase()] = newId
+        parent?.let { listings[it] }?.let { l -> l.remove(full(from).last().lowercase()); l[target.last().lowercase()] = newId }
     }
 
     @Synchronized
@@ -119,6 +133,8 @@ class SafWriter(private val context: Context, private val tree: Uri, private val
         val segments = full(path)
         val id = find(segments, create = false) ?: return
         DocumentsContract.deleteDocument(resolver, uri(id))
+        find(segments.dropLast(1), create = false)?.let { listings[it]?.remove(segments.last().lowercase()) }
+        listings.remove(id)
         val prefix = segments.joinToString("/").lowercase()
         ids.keys.removeAll { it == prefix || it.startsWith("$prefix/") }
     }
