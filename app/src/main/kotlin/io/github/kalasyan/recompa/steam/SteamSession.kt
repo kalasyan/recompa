@@ -89,7 +89,8 @@ class SteamSession : Closeable {
     }
 
     suspend fun connect() {
-        client.connect()
+        // Off the main thread: the server list is fetched over the network here.
+        kotlinx.coroutines.withContext(Dispatchers.IO) { client.connect() }
         val ok = runCatching { withTimeout(CONNECT_MS) { connected.await() } }.getOrDefault(false)
         if (!ok) throw SteamException(SteamException.Reason.UNREACHABLE)
     }
