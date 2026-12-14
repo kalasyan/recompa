@@ -4,6 +4,7 @@
 // STRINGS.es has only the Spanish text built by app.js; STRINGS.en has every English string.
 const STRINGS = {
   es: {
+    "foot.legal": "Recompa no incluye ni aloja juegos, ROMs, ISOs ni otros archivos con copyright; solo descarga los que ya tienes en tus propias cuentas o servidores. Los ports pertenecen a sus autores y se descargan de sus propios repositorios.",
     "collection.count": "{n} juegos",
     "collection.games": "Juegos incluidos",
     "collection.games.d": "Una sola app con {n} juegos: se instala una vez y cada juego pide sus archivos.",
@@ -458,7 +459,7 @@ const STRINGS = {
     "q3.t": "Which devices does it run on?",
     "q3.d": "Android 8.0 or later. It's designed for handhelds with controllers like the AYN Thor, but it works on phones and tablets too. Each port has its own requirements, and Recompa tells you which ones work on your device.",
     "q5.t": "How do I report a problem?",
-    "foot.legal": "Recompa does not include, host or download games, ROMs, ISOs or other copyrighted files. Ports belong to their authors and are downloaded from their own repositories.",
+    "foot.legal": "Recompa doesn't include or host games, ROMs, ISOs or other copyrighted files; it only downloads the ones you already have in your own accounts or servers. Ports belong to their authors and are downloaded from their own repositories.",
     "foot.releases": "All versions",
       "foot.dev": "For developers",
     "foot.status": "Service status",
@@ -566,6 +567,7 @@ const STRINGS = {
   },
   // fr: the developers' page (sdk/); the rest of the site falls back to English.
   fr: {
+    "foot.legal": "Recompa n'inclut ni n'héberge de jeux, ROMs, ISOs ou autres fichiers protégés par le droit d'auteur ; il ne télécharge que ceux que vous avez déjà dans vos propres comptes ou serveurs. Les ports appartiennent à leurs auteurs et sont téléchargés depuis leurs propres dépôts.",
     "privacy.romm": "Si vous connectez votre serveur RomM, l'app lui parle directement. Son adresse et l'accès sont gardés chiffrés uniquement sur votre appareil et ne passent jamais par nos serveurs.",
     "privacy.steam_gog": "Vos connexions à Steam et GOG sont gardées chiffrées uniquement sur votre appareil ; Recompa parle directement à Steam et GOG et rien ne passe par nos serveurs.",
     "collection.count": "{n} jeux",
@@ -687,6 +689,7 @@ const STRINGS = {
   },
   // pt: the developers' page (sdk/); the rest of the site falls back to English.
   pt: {
+    "foot.legal": "O Recompa não inclui nem hospeda jogos, ROMs, ISOs ou outros arquivos protegidos por direitos autorais; só baixa os que você já tem nas suas próprias contas ou servidores. Os ports pertencem aos seus autores e são baixados dos próprios repositórios.",
     "privacy.romm": "Se você conectar seu servidor RomM, o app fala diretamente com ele. O endereço e o acesso ficam guardados com criptografia só no seu dispositivo e nunca passam pelos nossos servidores.",
     "privacy.steam_gog": "Os acessos à Steam e à GOG ficam guardados com criptografia só no seu dispositivo; o Recompa fala diretamente com a Steam e a GOG e nada passa pelos nossos servidores.",
     "collection.count": "{n} jogos",
@@ -808,6 +811,7 @@ const STRINGS = {
   },
   // de: the developers' page (sdk/); the rest of the site falls back to English.
   de: {
+    "foot.legal": "Recompa enthält und hostet keine Spiele, ROMs, ISOs oder andere urheberrechtlich geschützten Dateien; es lädt nur die, die du schon in deinen eigenen Konten oder auf deinen Servern hast. Ports gehören ihren Autoren und werden aus deren eigenen Repositories geladen.",
     "privacy.romm": "Wenn du deinen RomM-Server verbindest, spricht die App direkt mit ihm. Adresse und Zugang werden verschlüsselt nur auf deinem Gerät gespeichert und laufen nie über unsere Server.",
     "privacy.steam_gog": "Deine Anmeldungen bei Steam und GOG werden verschlüsselt nur auf deinem Gerät gespeichert; Recompa spricht direkt mit Steam und GOG, nichts läuft über unsere Server.",
     "collection.count": "{n} Spiele",
