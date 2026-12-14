@@ -15,9 +15,13 @@ mockwebserver = "5.3.2"
 qrcodegen = "1.8.0"
 javasteam = "1.8.0"
 bouncycastle = "1.79"
+xz = "1.10"
+zstd = "1.5.7-6"
 
 [libraries]
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+xz = { module = "org.tukaani:xz", version.ref = "xz" }
+zstd = { module = "com.github.luben:zstd-jni", version.ref = "zstd" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }

@@ -137,6 +137,10 @@ dependencies {
     implementation(libs.javasteam)
     // JavaSteam's crypto (TCP to Steam's servers, depot chunks) needs a BouncyCastle provider (MIT, see licenses/javasteam).
     implementation(libs.bouncycastle)
+    // Steam's depot chunks come LZMA- or Zstandard-compressed; JavaSteam leaves both libraries to the app
+    // (XZ for Java: 0BSD; zstd-jni: BSD-2-Clause, with its Android native libraries).
+    implementation(libs.xz)
+    implementation(variantOf(libs.zstd) { artifactType("aar") })
 
     debugImplementation(libs.compose.ui.tooling)
 

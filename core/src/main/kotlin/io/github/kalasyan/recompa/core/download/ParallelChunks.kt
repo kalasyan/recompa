@@ -58,6 +58,24 @@ class ParallelChunkSource(
         pool.shutdownNow()
     }
 
+    /** A chunk, tried again a couple of times when the network drops for a moment. */
+    private fun fetchWithRetries(file: PlannedFile, index: Int): ByteArray {
+        var attempt = 0
+        while (true) {
+            try {
+                return files.fetch(file, index)
+            } catch (e: IOException) {
+                if (++attempt >= RETRIES || Thread.currentThread().isInterrupted) throw e
+                Thread.sleep(RETRY_MS * attempt)
+            }
+        }
+    }
+
+    private companion object {
+        const val RETRIES = 3
+        const val RETRY_MS = 1_000L
+    }
+
     private inner class Ahead(private val file: PlannedFile, first: Int, private val count: Int) : InputStream() {
         private val window = ArrayDeque<Future<ByteArray>>()
         private var nextIndex = first
@@ -67,7 +85,7 @@ class ParallelChunkSource(
         private fun topUp() {
             while (window.size < parallel && nextIndex < count) {
                 val i = nextIndex++
-                window.addLast(pool.submit(Callable { files.fetch(file, i) }))
+                window.addLast(pool.submit(Callable { fetchWithRetries(file, i) }))
             }
         }
 
