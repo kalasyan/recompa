@@ -132,7 +132,7 @@ class StoresBaseTest {
     @Test
     fun pauseKeepsThePartAndABadHashIsDropped() {
         val a = bytes(3, 200_000)
-        val plan = DownloadPlan("x/y", "romm", "X", listOf(PlannedFile("a.bin", a.size.toLong(), "0".repeat(40), "a")))
+        val plan = DownloadPlan("x/y", "romm", "X", listOf(PlannedFile("a.bin", a.size.toLong(), "1".repeat(40), "a")))
         var saved = DownloadState()
         var calls = 0
         val stopped = DownloadJob(plan, LocalFileWriter(tmp), Arrays(mapOf("a" to a)), saved, { saved = it }, {}, { calls++ > 1 }).run()

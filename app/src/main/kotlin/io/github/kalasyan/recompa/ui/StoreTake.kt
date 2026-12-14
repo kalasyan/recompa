@@ -164,7 +164,7 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
         if (item != null && item.status != GameDownloads.Status.Done) {
             DownloadProgress(context, item, stringResource(R.string.store_downloading, storeName(source)),
                 stringResource(R.string.store_paused, storeName(source)), app.gameDownloads, key)
-            if (item.status !is GameDownloads.Status.Failed && item.status !is GameDownloads.Status.NoSpace) return@Column
+            return@Column
         }
         when (val s = state) {
             StorePlans.State.Planning -> {
@@ -227,10 +227,21 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
                 TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
             }
         }
-        is GameDownloads.Status.NoSpace -> Text(stringResource(R.string.romm_no_space, Formatter.formatShortFileSize(context, st.neededBytes)),
-            color = MaterialTheme.colorScheme.error)
-        is GameDownloads.Status.Failed -> Text(stringResource(if (st.badHash) R.string.steam_err_hash else R.string.store_err_download),
-            color = MaterialTheme.colorScheme.error)
+        is GameDownloads.Status.NoSpace, is GameDownloads.Status.Failed -> {
+            Text(
+                when (st) {
+                    is GameDownloads.Status.NoSpace -> stringResource(R.string.romm_no_space, Formatter.formatShortFileSize(context, st.neededBytes))
+                    is GameDownloads.Status.Failed -> stringResource(if (st.badHash) R.string.steam_err_hash else R.string.store_err_download)
+                    else -> ""
+                },
+                color = MaterialTheme.colorScheme.error,
+            )
+            // Carries on from what is already there (a damaged file is fetched again).
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.store_retry)) }
+                TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            }
+        }
         GameDownloads.Status.Done -> Unit
     }
 }

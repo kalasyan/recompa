@@ -47,7 +47,7 @@ class SteamDownloads(private val account: SteamAccount) {
             val m = s.manifest(appId, depot.id, manifestId, branch)
             manifests[key(depot.id, manifestId)] = m
             m.files.filter { EDepotFileFlag.Directory !in it.flags }.map {
-                SteamManifestFile(depot.id, manifestId, it.fileName.replace('\\', '/'), it.totalSize, hex(it.fileHash).takeIf { h -> h.length == 40 })
+                SteamManifestFile(depot.id, manifestId, it.fileName.replace('\\', '/'), it.totalSize, hex(it.fileHash).takeIf { h -> h.length == 40 && h.any { c -> c != '0' } })
             }
         }
         val installdir = steam.installdir ?: info.installdir ?: port.game

@@ -115,7 +115,8 @@ class DownloadJob(
                 }
             }
         }
-        if (file.sha1 != null && !sha1Of(part).equals(file.sha1, ignoreCase = true)) {
+        // Steam gives empty files an all-zero hash: nothing to check there.
+        if (file.sha1 != null && file.sha1.any { it != '0' } && !sha1Of(part).equals(file.sha1, ignoreCase = true)) {
             writer.delete(part)
             update(true) { it.copy(partial = it.partial - file.path) }
             return Outcome.BadHash(file.path)

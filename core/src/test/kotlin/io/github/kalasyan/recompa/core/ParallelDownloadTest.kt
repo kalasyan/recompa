@@ -105,4 +105,17 @@ class ParallelDownloadTest {
         val gogNew = DownloadPlan("p/a", "gog", "G", listOf(PlannedFile("x", 1, ref = "r2", version = "v1"), PlannedFile("y", 1, ref = "r2", version = "v3")))
         assertEquals(listOf("y"), DownloadDiff.changed(gogOld, gogNew).files.map { it.path })
     }
+
+    @Test
+    fun emptyFileWithSteamsZeroHashIsFine() {
+        val dir = Files.createTempDirectory("empty").toFile()
+        val plan = DownloadPlan("p/a", "steam", "G", listOf(PlannedFile("mods/mods_go_here", 0, sha1 = "0".repeat(40), ref = "x")))
+        val empty = object : ChunkedFiles {
+            override fun spans(file: PlannedFile) = emptyList<ChunkSpan>()
+            override fun fetch(file: PlannedFile, index: Int) = ByteArray(0)
+        }
+        val outcome = ParallelChunkSource(empty).use { DownloadJob(plan, LocalFileWriter(dir), it, DownloadState(), {}, {}, { false }).run() }
+        assertEquals(DownloadJob.Outcome.Done, outcome)
+        assertTrue(File(dir, "mods/mods_go_here").exists())
+    }
 }
