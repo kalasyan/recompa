@@ -144,4 +144,12 @@ class GameNativeLayoutTest {
         assertEquals("zip", pc.delivery)
         assertEquals("master.dat", pc.rootMarker)
     }
+
+    @Test
+    fun aPlainLocalFolderMatchesSteamsFolderNameToo() {
+        val local = GameNativeLayout.installed(PcStore.OTHER, listOf("Fallout 2" to "l1", "Some Mod" to "l2"))
+        val found = GameNativeLayout.match(port, local)
+        assertEquals(listOf("Fallout 2" to MatchKind.STEAM_FOLDER), found.map { it.game.name to it.kind })
+        assertTrue(found.single().kind.exact)
+    }
 }

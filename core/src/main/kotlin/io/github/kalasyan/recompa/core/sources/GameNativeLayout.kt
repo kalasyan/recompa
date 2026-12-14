@@ -120,7 +120,8 @@ object GameNativeLayout {
         }
         val installdir = steam?.installdir
         if (installdir != null) {
-            games.filter { it.store == PcStore.STEAM && it.folderName.equals(installdir, ignoreCase = true) }
+            // Steam's own folder, also in a plain folder of games the player copied (OTHER).
+            games.filter { (it.store == PcStore.STEAM || it.store == PcStore.OTHER) && it.folderName.equals(installdir, ignoreCase = true) }
                 .forEach { add(it, MatchKind.STEAM_FOLDER) }
         }
         if (steam != null) {
