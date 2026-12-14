@@ -22,4 +22,27 @@
         <item quantity="one">%d game found</item>
         <item quantity="other">%d games found</item>
     </plurals>
+    <string name="gn_take">Take from GameNative</string>
+    <string name="gn_searching">Looking in GameNative…</string>
+    <string name="gn_linux">This port needs the Linux build of the game, and GameNative downloads the Windows one.</string>
+    <string name="gn_read_failed">Recompa couldn\'t read that folder. Choose it again in Settings &gt; Game sources.</string>
+    <string name="gn_not_found">It isn\'t in your GameNative folder.</string>
+    <string name="gn_pick_by_hand">Choose the game\'s folder by hand</string>
+    <string name="gn_confirm">These look like this game. Which one is yours?</string>
+    <string name="gn_found">Found in GameNative: %1$s (%2$s)</string>
+    <string name="gn_reading">Reading the game\'s folder…</string>
+    <string name="gn_missing">Missing in that folder: %s. The port may not work; you can go on anyway.</string>
+    <string name="gn_speed">%1$s/s · %2$s left</string>
+    <string name="gn_no_space">There isn\'t enough free space: %s more are needed.</string>
+    <string name="gn_copy_failed">The copy failed.</string>
+    <string name="gn_copy_cancelled">Copy cancelled.</string>
+    <string name="gn_copied">Copied: the port will find the files in its folder.</string>
+    <string name="gn_make_zip">Make the .zip</string>
+    <string name="gn_copy_folder">Copy to the port\'s folder</string>
+    <string name="gn_pick_path">In the port, choose this folder: %s</string>
+    <string name="gn_open_port">Open the port</string>
+    <string name="gn_other">Use another folder</string>
+    <string name="gn_internal">Internal storage</string>
+    <string name="copy_channel">Copying game files</string>
+    <string name="copy_progress">Files: %1$d/%2$d · %3$s of %4$s</string>
 </resources>

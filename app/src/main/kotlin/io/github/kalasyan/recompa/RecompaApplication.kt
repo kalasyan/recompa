@@ -14,6 +14,8 @@ import io.github.kalasyan.recompa.display.SecondScreen
 import io.github.kalasyan.recompa.install.InstallManager
 import io.github.kalasyan.recompa.install.UpdateCheckWorker
 import io.github.kalasyan.recompa.sources.GameNativeSource
+import io.github.kalasyan.recompa.sources.PcCopier
+import io.github.kalasyan.recompa.sources.SourceChoices
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -25,6 +27,8 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val secondScreen: SecondScreen by lazy { SecondScreen(this, prefs) }
     val drivers: DriverManager by lazy { DriverManager(this) }
     val gameNative: GameNativeSource by lazy { GameNativeSource(this, prefs) }
+    val pcCopier: PcCopier by lazy { PcCopier(this) }
+    val sourceChoices: SourceChoices by lazy { SourceChoices(this) }
 
     override fun onCreate() {
         super.onCreate()

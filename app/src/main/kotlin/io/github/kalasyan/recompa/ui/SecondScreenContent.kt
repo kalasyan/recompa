@@ -129,7 +129,7 @@ private fun Showcase(item: PortItem, open: Boolean) {
             val assets = if (port.isCollection) port.assets + port.games.flatMap { gameAssets(it) }
             else port.assetsFor(pickedFork(port))
             when {
-                open && assets.isNotEmpty() -> FilesHelp(assets, modifier)
+                open && assets.isNotEmpty() -> FilesHelp(port.id, assets, modifier)
                 open && screenshots.isNotEmpty() -> Screenshots(screenshots, modifier)
                 else -> Reports(port, modifier)
             }
@@ -228,7 +228,9 @@ private fun Reports(port: Port, modifier: Modifier) {
 
 /** What the files the port needs are and where they go, while the player picks them on the main screen. */
 @Composable
-private fun FilesHelp(assets: List<io.github.kalasyan.recompa.core.catalog.Asset>, modifier: Modifier) {
+private fun FilesHelp(portId: String, assets: List<io.github.kalasyan.recompa.core.catalog.Asset>, modifier: Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val choices = androidx.compose.runtime.remember(context) { (context.applicationContext as io.github.kalasyan.recompa.RecompaApplication).sourceChoices }
     Column(
         modifier
             .background(Panel, RoundedCornerShape(16.dp))
@@ -261,6 +263,10 @@ private fun FilesHelp(assets: List<io.github.kalasyan.recompa.core.catalog.Asset
                 DeliveryMode.INTENT -> null
             }
             hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            // Taken from GameNative: the folder to choose in the port, big enough to read from the main screen.
+            choices.get(portId, asset.id)?.takeIf { asset.delivery.mode == DeliveryMode.IN_APP_PICKER }?.let { choice ->
+                Text(stringResource(R.string.gn_pick_path, folderPath(context, choice)), style = MaterialTheme.typography.bodyLarge)
+            }
             asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
         }
     }

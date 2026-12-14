@@ -23,4 +23,27 @@
         <item quantity="many">%d jogos encontrados</item>
         <item quantity="other">%d jogos encontrados</item>
     </plurals>
+    <string name="gn_take">Pegar do GameNative</string>
+    <string name="gn_searching">Procurando no GameNative…</string>
+    <string name="gn_linux">Este port precisa da versão de Linux do jogo, e o GameNative baixa a de Windows.</string>
+    <string name="gn_read_failed">O Recompa não conseguiu ler essa pasta. Escolha-a de novo em Configurações &gt; Fontes de jogos.</string>
+    <string name="gn_not_found">Não está na sua pasta do GameNative.</string>
+    <string name="gn_pick_by_hand">Escolher a pasta do jogo manualmente</string>
+    <string name="gn_confirm">Estes parecem ser este jogo. Qual é o seu?</string>
+    <string name="gn_found">Encontrado no GameNative: %1$s (%2$s)</string>
+    <string name="gn_reading">Lendo a pasta do jogo…</string>
+    <string name="gn_missing">Falta nessa pasta: %s. O port pode não funcionar; você pode continuar mesmo assim.</string>
+    <string name="gn_speed">%1$s/s · faltam %2$s</string>
+    <string name="gn_no_space">Não há espaço livre suficiente: faltam %s.</string>
+    <string name="gn_copy_failed">A cópia falhou.</string>
+    <string name="gn_copy_cancelled">Cópia cancelada.</string>
+    <string name="gn_copied">Copiado: o port vai encontrar os arquivos na pasta dele.</string>
+    <string name="gn_make_zip">Criar o .zip</string>
+    <string name="gn_copy_folder">Copiar para a pasta do port</string>
+    <string name="gn_pick_path">No port, escolha esta pasta: %s</string>
+    <string name="gn_open_port">Abrir o port</string>
+    <string name="gn_other">Usar outra pasta</string>
+    <string name="gn_internal">Armazenamento interno</string>
+    <string name="copy_channel">Cópia de arquivos de jogos</string>
+    <string name="copy_progress">Arquivos: %1$d/%2$d · %3$s de %4$s</string>
 </resources>

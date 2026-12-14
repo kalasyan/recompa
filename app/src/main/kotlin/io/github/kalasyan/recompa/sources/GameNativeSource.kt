@@ -10,6 +10,7 @@ import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.sources.AssetSource
 import io.github.kalasyan.recompa.core.sources.GameNativeLayout
 import io.github.kalasyan.recompa.core.sources.InstalledPcGame
+import io.github.kalasyan.recompa.core.sources.PcEntry
 import io.github.kalasyan.recompa.core.sources.PcStore
 import io.github.kalasyan.recompa.core.sources.SourceMatch
 import io.github.kalasyan.recompa.data.UserPrefs
@@ -183,6 +184,42 @@ class GameNativeSource(
                 ?.use { it.readBytes().decodeToString() } ?: return@mapNotNull null
             GameNativeLayout.parseSyncFile(entry.name, text)
         }
+    }
+
+    /** The folder Recompa has of GameNative's, or null. */
+    fun treeUri(): Uri? = prefs.gameNativeTree.value?.toUri()
+
+    /**
+     * The folder picker for choosing a game's folder by hand, opened inside GameNative's folder when
+     * Recompa has it.
+     */
+    fun pickGameFolderIntent(): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+        val start = treeUri()?.let { DocumentsContract.buildDocumentUriUsingTree(it, DocumentsContract.getTreeDocumentId(it)) }
+            ?: DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE, "primary:${GameNativeLayout.ROOT_NAME}")
+        putExtra(DocumentsContract.EXTRA_INITIAL_URI, start)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+    }
+
+    /** Keeps the read permission of a game folder the player chose by hand. */
+    fun keepGameFolder(tree: Uri) {
+        runCatching { context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    }
+
+    /**
+     * Every file under a game's folder ([docId] in [tree]), with its path from that folder and its
+     * document id. Only the game's own folder is walked, when a port needs its files.
+     */
+    suspend fun gameFiles(tree: Uri, docId: String): List<Pair<PcEntry, String>> = withContext(Dispatchers.IO) {
+        val out = mutableListOf<Pair<PcEntry, String>>()
+        val pending = ArrayDeque(listOf("" to docId))
+        while (pending.isNotEmpty()) {
+            val (prefix, id) = pending.removeFirst()
+            for (entry in list(tree, id)) {
+                val path = if (prefix.isEmpty()) entry.name else "$prefix/${entry.name}"
+                if (entry.isDir) pending.add(path to entry.id) else out += PcEntry(path, entry.size) to entry.id
+            }
+        }
+        out
     }
 
     private data class Entry(val id: String, val name: String, val isDir: Boolean, val size: Long)
