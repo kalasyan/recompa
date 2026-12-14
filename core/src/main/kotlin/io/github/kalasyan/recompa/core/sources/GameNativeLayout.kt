@@ -145,6 +145,13 @@ object GameNativeLayout {
         return found.entries.sortedBy { it.value.ordinal }.map { PcGameMatch(it.key, it.value) }
     }
 
+    /**
+     * Where a game GameNative installed is, as the player sees it in a file picker: the folders from
+     * the volume, `GameNative/Steam/steamapps/common/<folder>` for a Steam game.
+     */
+    fun pickerPath(store: PcStore, folderName: String): List<String> =
+        listOf(ROOT_NAME) + (STORE_PATHS[store] ?: emptyList()) + folderName
+
     /** A game name without accents, symbols, punctuation, case or a leading "The". */
     fun normalize(name: String): String {
         val plain = Normalizer.normalize(name.replace(Regex("[™®©]"), ""), Normalizer.Form.NFKD)
