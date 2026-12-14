@@ -30,4 +30,12 @@
     <string name="port_folder_wrong">That folder is %1$s, and the port needs %2$s.</string>
     <string name="port_folder_choose">Choose the folder</string>
     <string name="files_deleting">Deleting the files…</string>
+    <string name="settings_section_games">Your games</string>
+    <string name="settings_section_look">Look</string>
+    <string name="settings_section_device">Device</string>
+    <string name="settings_section_privacy">Notifications and privacy</string>
+    <string name="settings_section_about">About Recompa</string>
+    <string name="sources_not_connected">Not connected</string>
+    <string name="sources_expired">Sign in again</string>
+    <string name="sources_connected_as">Connected as %s</string>
 </resources>

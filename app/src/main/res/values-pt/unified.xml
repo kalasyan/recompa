@@ -30,4 +30,12 @@
     <string name="port_folder_wrong">Essa pasta é %1$s, e o port precisa de %2$s.</string>
     <string name="port_folder_choose">Escolher a pasta</string>
     <string name="files_deleting">Apagando os arquivos…</string>
+    <string name="settings_section_games">Seus jogos</string>
+    <string name="settings_section_look">Aparência</string>
+    <string name="settings_section_device">Dispositivo</string>
+    <string name="settings_section_privacy">Notificações e privacidade</string>
+    <string name="settings_section_about">Sobre o Recompa</string>
+    <string name="sources_not_connected">Não conectado</string>
+    <string name="sources_expired">Entre de novo</string>
+    <string name="sources_connected_as">Conectado como %s</string>
 </resources>

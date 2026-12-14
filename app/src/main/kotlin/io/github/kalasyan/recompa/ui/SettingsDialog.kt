@@ -126,6 +126,11 @@ private sealed interface SettingItem {
         val onPick: (Int) -> Unit,
     ) : SettingItem
 
+    /** A heading over a group of lines; it doesn't take focus. */
+    class Section(override val id: String, override val title: String) : SettingItem {
+        override val help: String? get() = null
+    }
+
     class Toggle(
         override val id: String,
         override val title: String,
@@ -201,11 +206,20 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val sorts = PortSort.entries
 
     val items = buildList {
+        add(SettingItem.Section("sec_games", stringResource(R.string.settings_section_games)))
+        add(SettingItem.Action("sources", stringResource(R.string.sources_title), sourcesHelp) { showingSources = true })
+        val storages = StorageChoice.entries
         add(
-            SettingItem.Action("kofi", stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help)) {
-                context.openKofi()
-            },
+            SettingItem.Choice(
+                "storage", stringResource(R.string.settings_storage),
+                stringResource(R.string.settings_storage_help) +
+                    if (hasSd) "" else " " + stringResource(R.string.settings_storage_no_sd),
+                options = storages.map { storageLabel(it, sdLabel) },
+                selected = storages.indexOf(downloadStorage),
+                onPick = { prefs.setDownloadStorage(storages[it]) },
+            ),
         )
+        add(SettingItem.Section("sec_look", stringResource(R.string.settings_section_look)))
         add(
             SettingItem.Choice(
                 "language", stringResource(R.string.settings_language), null,
@@ -241,23 +255,14 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 onPick = { prefs.setSort(sorts[it]) },
             ),
         )
-        val storages = StorageChoice.entries
-        add(
-            SettingItem.Choice(
-                "storage", stringResource(R.string.settings_storage),
-                stringResource(R.string.settings_storage_help) +
-                    if (hasSd) "" else " " + stringResource(R.string.settings_storage_no_sd),
-                options = storages.map { storageLabel(it, sdLabel) },
-                selected = storages.indexOf(downloadStorage),
-                onPick = { prefs.setDownloadStorage(storages[it]) },
-            ),
-        )
-        add(SettingItem.Action("sources", stringResource(R.string.sources_title), sourcesHelp) { showingSources = true })
+        add(SettingItem.Section("sec_device", stringResource(R.string.settings_section_device)))
         add(SettingItem.Toggle("frontend", stringResource(R.string.settings_frontend), stringResource(R.string.settings_frontend_help), frontend, prefs::setFrontendMode))
         if (frontend) {
             add(SettingItem.Action("home", stringResource(R.string.settings_choose_home), null) { context.startSafely(Intent(Settings.ACTION_HOME_SETTINGS)) })
         }
         add(SettingItem.Toggle("second", stringResource(R.string.settings_second_screen), stringResource(R.string.settings_second_screen_help), secondScreen, prefs::setSecondScreen))
+        add(SettingItem.Action("android", stringResource(R.string.settings_android), null) { context.startSafely(Intent(Settings.ACTION_SETTINGS)) })
+        add(SettingItem.Section("sec_privacy", stringResource(R.string.settings_section_privacy)))
         add(SettingItem.Toggle("notify", stringResource(R.string.settings_notify), stringResource(R.string.settings_notify_help), notify, prefs::setUpdateNotifications))
         add(SettingItem.Toggle("stats", stringResource(R.string.settings_version_stats), stringResource(R.string.settings_version_stats_help), versionStats, prefs::setVersionStats))
         add(
@@ -267,11 +272,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 stringResource(R.string.settings_privacy_ratings),
             ) { forgettingVotes = true },
         )
-        // Only nightlies update from the private nightlies repo, with the user's token.
-        if (BuildConfig.DEBUG) {
-            val help = stringResource(if (nightlyToken != null) R.string.settings_nightly_token_set else R.string.settings_nightly_token_unset)
-            add(SettingItem.Action("nightly", stringResource(R.string.settings_nightly_token), help) { editingToken = true })
-        }
+        add(SettingItem.Section("sec_about", stringResource(R.string.settings_section_about)))
         whatsNew.version?.let { version ->
             add(
                 SettingItem.Action("whats_new", stringResource(R.string.settings_whats_new), stringResource(R.string.settings_whats_new_help, version)) {
@@ -285,12 +286,21 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 HubTour.replay()
             },
         )
-        add(SettingItem.Action("android", stringResource(R.string.settings_android), null) { context.startSafely(Intent(Settings.ACTION_SETTINGS)) })
+        add(
+            SettingItem.Action("kofi", stringResource(R.string.settings_kofi), stringResource(R.string.settings_kofi_help)) {
+                context.openKofi()
+            },
+        )
+        // Only nightlies update from the private nightlies repo, with the user's token.
+        if (BuildConfig.DEBUG) {
+            val help = stringResource(if (nightlyToken != null) R.string.settings_nightly_token_set else R.string.settings_nightly_token_unset)
+            add(SettingItem.Action("nightly", stringResource(R.string.settings_nightly_token), help) { editingToken = true })
+        }
     }
 
     // Focus stays on the same line when the style (and so the whole screen) changes.
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
-    var focusedId by remember { mutableStateOf("language") }
+    var focusedId by remember { mutableStateOf("sources") }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -312,7 +322,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                     requesters.getOrPut(item.id) { FocusRequester() },
                     onFocused = { focusedId = item.id },
                 )
-                skin.divider?.let { HorizontalDivider(color = it) }
+                if (item !is SettingItem.Section) skin.divider?.let { HorizontalDivider(color = it) }
             }
         }
         val focusedHelp = items.firstOrNull { it.id == focusedId }?.help
@@ -523,6 +533,14 @@ internal fun skinFor(style: AppStyle): SettingsSkin {
 
 @Composable
 private fun SettingRow(item: SettingItem, skin: SettingsSkin, requester: FocusRequester, onFocused: () -> Unit) {
+    if (item is SettingItem.Section) {
+        Text(
+            skin.text(item.title),
+            style = skin.help.copy(color = skin.accent, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+            modifier = Modifier.padding(top = 18.dp, bottom = 2.dp, start = 4.dp),
+        )
+        return
+    }
     if (skin.inline) InlineRow(item, skin, requester, onFocused) else LaidOutRow(item, skin, requester, onFocused)
 }
 
@@ -563,6 +581,7 @@ private fun InlineRow(item: SettingItem, skin: SettingsSkin, requester: FocusReq
                     is SettingItem.Choice -> if (item.confirm && pending != item.selected) item.onPick(pending) else step(1)
                     is SettingItem.Toggle -> item.onChange(!item.checked)
                     is SettingItem.Action -> item.onClick()
+                    is SettingItem.Section -> Unit
                 }
             }
             .padding(vertical = 10.dp),
@@ -591,6 +610,7 @@ private fun InlineRow(item: SettingItem, skin: SettingsSkin, requester: FocusReq
             }
             is SettingItem.Toggle -> Box(Modifier.padding(end = 16.dp)) { skin.switch(item.checked) }
             is SettingItem.Action -> Text("↗", style = skin.label.copy(color = skin.accent), modifier = Modifier.padding(end = 20.dp))
+            is SettingItem.Section -> Unit
         }
     }
     if (item is SettingItem.Choice && item.confirm && pending != item.selected) {
@@ -625,7 +645,7 @@ private fun LaidOutRow(item: SettingItem, skin: SettingsSkin, requester: FocusRe
                             when (item) {
                                 is SettingItem.Toggle -> item.onChange(!item.checked)
                                 is SettingItem.Action -> item.onClick()
-                                is SettingItem.Choice -> Unit
+                                is SettingItem.Choice, is SettingItem.Section -> Unit
                             }
                         }
                 } else {
@@ -643,7 +663,7 @@ private fun LaidOutRow(item: SettingItem, skin: SettingsSkin, requester: FocusRe
             when (item) {
                 is SettingItem.Toggle -> Box(Modifier.padding(start = 16.dp)) { skin.switch(item.checked) }
                 is SettingItem.Action -> Text("↗", style = skin.label.copy(color = skin.accent), modifier = Modifier.padding(start = 16.dp))
-                is SettingItem.Choice -> Unit
+                is SettingItem.Choice, is SettingItem.Section -> Unit
             }
         }
         if (item is SettingItem.Choice) {
