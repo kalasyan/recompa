@@ -16,7 +16,6 @@
     <string name="sources_gn_sync">Pasta do frontend sync (opcional)</string>
     <string name="sources_gn_sync_help">Se você usa o frontend sync do GameNative, escolha também a pasta dele: ela diz ao Recompa a loja de cada jogo.</string>
     <string name="sources_romm">Servidor RomM</string>
-    <string name="sources_romm_soon">Em breve.</string>
     <string name="sources_off">Desativado</string>
     <plurals name="sources_gn_found">
         <item quantity="one">%d jogo encontrado</item>

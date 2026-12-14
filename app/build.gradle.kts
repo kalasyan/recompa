@@ -123,6 +123,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.work.runtime)
+    // QR codes for pairing with RomM, drawn on the device (MIT, see licenses/qrcodegen).
+    implementation(libs.qrcodegen)
 
     debugImplementation(libs.compose.ui.tooling)
 

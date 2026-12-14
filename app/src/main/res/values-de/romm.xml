@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Game sources > RomM server: connecting and pairing. -->
+<resources>
+    <string name="romm_connect_title">Mit RomM verbinden</string>
+    <string name="romm_url_label">Die Adresse deines RomM (zum Beispiel 192.168.1.20:8080)</string>
+    <string name="romm_check">Prüfen</string>
+    <string name="romm_checking">Wird geprüft…</string>
+    <string name="romm_err_unreachable">%s ist nicht erreichbar. Wenn dein RomM nur in deinem Netzwerk oder über Tailscale erreichbar ist, verbinde dieses Gerät mit diesem Netzwerk.</string>
+    <string name="romm_err_certificate">Dieses Gerät vertraut dem Zertifikat des Servers nicht. Installiere das Zertifikat auf dem Gerät oder nutze die http://-Adresse des Servers in deinem Netzwerk.</string>
+    <string name="romm_err_not_romm">Diese Adresse antwortet nicht wie ein RomM-Server.</string>
+    <string name="romm_err_too_old">Recompa braucht RomM 5.0 oder neuer (dieser hat %s).</string>
+    <string name="romm_err_bad_url">Das ist keine gültige Adresse.</string>
+    <string name="romm_err_code_expired">Der Code ist abgelaufen. Versuch es noch einmal.</string>
+    <string name="romm_err_denied">Die Verbindung wurde in RomM abgelehnt.</string>
+    <string name="romm_err_too_many">Zu viele Versuche. Warte eine Minute und versuch es noch einmal.</string>
+    <string name="romm_err_bad_token">RomM hat dieses Token nicht angenommen.</string>
+    <string name="romm_err_failed">Etwas ist schiefgegangen. Versuch es noch einmal.</string>
+    <string name="romm_cleartext_warning">%s ist im Internet und nutzt http://, das Token würde also unverschlüsselt übertragen. Nutze die https://-Adresse, wenn es eine gibt.</string>
+    <string name="romm_continue_anyway">Trotzdem fortfahren</string>
+    <string name="romm_qr_help">Scanne den Code mit einem Gerät, das bei RomM angemeldet ist, oder öffne %1$s und gib den Code %2$s ein.</string>
+    <string name="romm_qr_left">Verbleibende Zeit: %s</string>
+    <string name="romm_use_code">Kopplungscode verwenden</string>
+    <string name="romm_paste_token">Token einfügen</string>
+    <string name="romm_use_qr">QR-Code verwenden</string>
+    <string name="romm_code_help">In RomM: Einstellungen → Client-Tokens → eines erstellen, das ROMs und Plattformen sehen darf → Koppeln. Der Code gilt 60 Sekunden.</string>
+    <string name="romm_code_label">Kopplungscode</string>
+    <string name="romm_pair">Koppeln</string>
+    <string name="romm_token_help">In RomM: Einstellungen → Client-Tokens → eines erstellen, das ROMs und Plattformen sehen darf, und kopieren (es beginnt mit rmm_).</string>
+    <string name="romm_token_label">Token</string>
+    <string name="romm_connect">Verbinden</string>
+    <string name="romm_connected">Verbunden mit %1$s als %2$s · RomM %3$s</string>
+    <string name="romm_connected_nouser">Verbunden mit %1$s · RomM %2$s</string>
+    <string name="romm_test">Verbindung testen</string>
+    <string name="romm_test_ok">Die Verbindung funktioniert.</string>
+    <string name="romm_test_fail">RomM antwortet nicht oder nimmt das Token nicht mehr an.</string>
+    <string name="romm_disconnect">Trennen</string>
+    <string name="romm_revoke_too">Getrennt. Widerrufe das Token auch in RomM (Einstellungen → Client-Tokens).</string>
+    <string name="romm_back">Zurück</string>
+</resources>

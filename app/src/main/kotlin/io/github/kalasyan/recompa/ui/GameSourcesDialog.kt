@@ -133,8 +133,7 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
                     }
                 }
                 HorizontalDivider()
-                Text(stringResource(R.string.sources_romm), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.sources_romm_soon), style = MaterialTheme.typography.bodySmall)
+                RommSection()
             }
         },
         confirmButton = {

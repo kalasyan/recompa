@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Game sources > RomM server: connecting and pairing. -->
+<resources>
+    <string name="romm_connect_title">Se connecter à RomM</string>
+    <string name="romm_url_label">L\'adresse de ton RomM (par exemple 192.168.1.20:8080)</string>
+    <string name="romm_check">Vérifier</string>
+    <string name="romm_checking">Vérification…</string>
+    <string name="romm_err_unreachable">Impossible de joindre %s. Si ton RomM n\'est que sur ton réseau ou sur Tailscale, connecte cet appareil à ce réseau.</string>
+    <string name="romm_err_certificate">Cet appareil ne fait pas confiance au certificat du serveur. Installe ce certificat sur l\'appareil ou utilise l\'adresse http:// du serveur sur ton réseau.</string>
+    <string name="romm_err_not_romm">Cette adresse ne répond pas comme un serveur RomM.</string>
+    <string name="romm_err_too_old">Recompa a besoin de RomM 5.0 ou plus récent (celui-ci est en %s).</string>
+    <string name="romm_err_bad_url">Cette adresse n\'est pas valide.</string>
+    <string name="romm_err_code_expired">Le code a expiré. Réessaie.</string>
+    <string name="romm_err_denied">La connexion a été refusée dans RomM.</string>
+    <string name="romm_err_too_many">Trop d\'essais. Attends une minute et réessaie.</string>
+    <string name="romm_err_bad_token">RomM n\'a pas accepté ce jeton.</string>
+    <string name="romm_err_failed">Quelque chose s\'est mal passé. Réessaie.</string>
+    <string name="romm_cleartext_warning">%s est sur internet et utilise http://, le jeton circulerait donc sans chiffrement. Utilise son adresse https:// s\'il en a une.</string>
+    <string name="romm_continue_anyway">Continuer quand même</string>
+    <string name="romm_qr_help">Scanne le code avec un appareil connecté à RomM, ou ouvre %1$s et tape le code %2$s.</string>
+    <string name="romm_qr_left">Temps restant : %s</string>
+    <string name="romm_use_code">Utiliser un code d\'appairage</string>
+    <string name="romm_paste_token">Coller un jeton</string>
+    <string name="romm_use_qr">Utiliser le code QR</string>
+    <string name="romm_code_help">Dans RomM : Paramètres → Jetons client → crée-en un qui peut voir les ROM et les plateformes → Appairer. Le code dure 60 secondes.</string>
+    <string name="romm_code_label">Code d\'appairage</string>
+    <string name="romm_pair">Appairer</string>
+    <string name="romm_token_help">Dans RomM : Paramètres → Jetons client → crée-en un qui peut voir les ROM et les plateformes et copie-le (il commence par rmm_).</string>
+    <string name="romm_token_label">Jeton</string>
+    <string name="romm_connect">Se connecter</string>
+    <string name="romm_connected">Connecté à %1$s en tant que %2$s · RomM %3$s</string>
+    <string name="romm_connected_nouser">Connecté à %1$s · RomM %2$s</string>
+    <string name="romm_test">Tester la connexion</string>
+    <string name="romm_test_ok">La connexion fonctionne.</string>
+    <string name="romm_test_fail">RomM ne répond pas, ou il n\'accepte plus le jeton.</string>
+    <string name="romm_disconnect">Se déconnecter</string>
+    <string name="romm_revoke_too">Déconnecté. Révoque aussi le jeton dans RomM (Paramètres → Jetons client).</string>
+    <string name="romm_back">Retour</string>
+</resources>

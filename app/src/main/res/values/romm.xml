@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Game sources > RomM server: connecting and pairing. -->
+<resources>
+    <string name="romm_connect_title">Connect to RomM</string>
+    <string name="romm_url_label">Your RomM address (for example 192.168.1.20:8080)</string>
+    <string name="romm_check">Check</string>
+    <string name="romm_checking">Checking…</string>
+    <string name="romm_err_unreachable">Can\'t reach %s. If your RomM is only on your home network or on Tailscale, connect this device to that network.</string>
+    <string name="romm_err_certificate">This device doesn\'t trust the server\'s certificate. Install that certificate on the device, or use the server\'s http:// address on your network.</string>
+    <string name="romm_err_not_romm">That address doesn\'t answer like a RomM server.</string>
+    <string name="romm_err_too_old">Recompa needs RomM 5.0 or newer (this one is %s).</string>
+    <string name="romm_err_bad_url">That isn\'t a valid address.</string>
+    <string name="romm_err_code_expired">The code ran out. Try again.</string>
+    <string name="romm_err_denied">The connection was turned down in RomM.</string>
+    <string name="romm_err_too_many">Too many tries. Wait a minute and try again.</string>
+    <string name="romm_err_bad_token">RomM didn\'t accept that token.</string>
+    <string name="romm_err_failed">Something went wrong. Try again.</string>
+    <string name="romm_cleartext_warning">%s is on the internet and uses http://, so the token would travel unencrypted. Use its https:// address if it has one.</string>
+    <string name="romm_continue_anyway">Continue anyway</string>
+    <string name="romm_qr_help">Scan the code with a device signed in to RomM, or open %1$s and type the code %2$s.</string>
+    <string name="romm_qr_left">Time left: %s</string>
+    <string name="romm_use_code">Use a pairing code</string>
+    <string name="romm_paste_token">Paste a token</string>
+    <string name="romm_use_qr">Use the QR code</string>
+    <string name="romm_code_help">In RomM: Settings → Client tokens → create one that can view ROMs and platforms → Pair. The code lasts 60 seconds.</string>
+    <string name="romm_code_label">Pairing code</string>
+    <string name="romm_pair">Pair</string>
+    <string name="romm_token_help">In RomM: Settings → Client tokens → create one that can view ROMs and platforms and copy it (it starts with rmm_).</string>
+    <string name="romm_token_label">Token</string>
+    <string name="romm_connect">Connect</string>
+    <string name="romm_connected">Connected to %1$s as %2$s · RomM %3$s</string>
+    <string name="romm_connected_nouser">Connected to %1$s · RomM %2$s</string>
+    <string name="romm_test">Test connection</string>
+    <string name="romm_test_ok">The connection works.</string>
+    <string name="romm_test_fail">RomM doesn\'t answer, or it doesn\'t accept the token any more.</string>
+    <string name="romm_disconnect">Disconnect</string>
+    <string name="romm_revoke_too">Disconnected. Revoke the token in RomM too (Settings → Client tokens).</string>
+    <string name="romm_back">Back</string>
+</resources>

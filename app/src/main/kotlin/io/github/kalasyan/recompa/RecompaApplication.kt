@@ -17,6 +17,12 @@ import io.github.kalasyan.recompa.sources.GameNativeSource
 import io.github.kalasyan.recompa.sources.PcCopier
 import io.github.kalasyan.recompa.sources.SourceChoices
 import io.github.kalasyan.recompa.sources.SourceMatchStore
+import io.github.kalasyan.recompa.sources.RommConnect
+import io.github.kalasyan.recompa.data.RommAccount
+import io.github.kalasyan.recompa.data.RommHttp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -31,6 +37,8 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val pcCopier: PcCopier by lazy { PcCopier(this) }
     val sourceChoices: SourceChoices by lazy { SourceChoices(this) }
     val sourceMatches: SourceMatchStore by lazy { SourceMatchStore(this) }
+    val romm: RommAccount by lazy { RommAccount(this) }
+    val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
 
     override fun onCreate() {
         super.onCreate()
