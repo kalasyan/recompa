@@ -54,6 +54,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
@@ -300,6 +302,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     // Focus stays on the same line when the style (and so the whole screen) changes.
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     var focusedId by remember { mutableStateOf("sources") }
+    val sectionState = rememberSaveable { mutableStateOf(0) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -338,15 +341,15 @@ fun SettingsDialog(onDismiss: () -> Unit) {
                 SettingRow(item, skin, requesters.getOrPut(item.id) { FocusRequester() }, onFocused = { focusedId = item.id })
             }
         }
-        CompositionLocalProvider(LocalKofiBanner provides true) { when (currentStyle) {
+        CompositionLocalProvider(LocalKofiBanner provides true, LocalSettingsSection provides sectionState) { when (currentStyle) {
             AppStyle.CLASSIC -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
             AppStyle.SHELVES -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-            AppStyle.LIST -> ListSettings(skin, focusedHelp, rows = rows)
-            AppStyle.ARCADE -> ArcadeSettings(skin, focusedHelp, rows = rows)
-            AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, rows = rows)
-            AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, rows = rows)
+            AppStyle.LIST -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
+            AppStyle.ARCADE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
+            AppStyle.MOSAIC -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
+            AppStyle.SHOWCASE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
             AppStyle.PANORAMA -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
-            AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, rows = rows)
+            AppStyle.GALLERY -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows, focusedHelp)
             AppStyle.SIMPLE -> SectionedSettings(skin, onDismiss, sections, sectionRows, rows)
         } }
         if (showingNotes) WhatsNewDialog(whatsNew, onDismiss = { showingNotes = false })
@@ -395,8 +398,10 @@ private fun SectionedSettings(
     sections: List<Pair<SettingItem.Section, List<SettingItem>>>,
     sectionRows: @Composable ColumnScope.(List<SettingItem>) -> Unit,
     allRows: @Composable ColumnScope.() -> Unit,
+    /** The focused line's help, for styles whose lines are one line each (List, Arcade). */
+    focusedHelp: String? = null,
 ) {
-    var current by remember { mutableStateOf(0) }
+    var current by LocalSettingsSection.current
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).systemBarsPadding()
             .padding(horizontal = 28.dp, vertical = 16.dp),
@@ -405,7 +410,7 @@ private fun SectionedSettings(
             val wide = maxWidth >= 700.dp
             Column(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.settings_title), style = skin.title.copy(fontSize = 30.sp), modifier = Modifier.weight(1f))
+                    Text(skin.text(stringResource(R.string.settings_title)), style = skin.title, modifier = Modifier.weight(1f))
                     CloseButton(skin, onDismiss)
                 }
                 Spacer(Modifier.height(16.dp))
@@ -422,11 +427,11 @@ private fun SectionedSettings(
                             val focused by interaction.collectIsFocusedAsState()
                             val selected = index == current
                             Text(
-                                section.title,
+                                skin.text(section.title),
                                 style = skin.label.copy(
-                                    fontSize = 17.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) skin.optionSelectedText else Color.White.copy(alpha = 0.85f),
+                                    // Dark on the accent, whatever the style's own option colours.
+                                    color = if (selected) Night else Color.White.copy(alpha = 0.85f),
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
@@ -446,9 +451,12 @@ private fun SectionedSettings(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             sections.getOrNull(current)?.let { (section, lines) ->
-                                Text(section.title, style = skin.title.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.padding(bottom = 4.dp))
+                                Text(skin.text(section.title), style = skin.title.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.padding(bottom = 4.dp))
                                 sectionRows(lines)
                             }
+                        }
+                        if (skin.inline) {
+                            Text(focusedHelp ?: " ", style = skin.help, maxLines = 3, minLines = 2)
                         }
                     }
                 }
@@ -456,6 +464,9 @@ private fun SectionedSettings(
         }
     }
 }
+
+/** The section shown, kept by the settings screen so changing the style stays on it. */
+private val LocalSettingsSection = staticCompositionLocalOf<MutableState<Int>> { mutableStateOf(0) }
 
 /** Whether the screen in these frames is the settings (What's new and the notices use them too). */
 private val LocalKofiBanner = staticCompositionLocalOf { false }
