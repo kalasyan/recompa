@@ -2,7 +2,7 @@
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
     <string name="sources_title">Cuentas y fuentes</string>
-    <string name="sources_help">De dónde saca Recompa tus propias copias de los juegos: RomM, una carpeta local y, pronto, Steam y GOG.</string>
+    <string name="sources_help">De dónde saca Recompa tus propias copias de los juegos: Steam, GOG, tu servidor RomM y una carpeta local.</string>
     <string name="sources_gn_no_folder">Elige una carpeta con tus juegos de PC, una carpeta por juego (por ejemplo, la carpeta de GameNative si usas microSD).</string>
     <string name="sources_gn_pick">Elegir carpeta</string>
     <string name="sources_gn_scanning">Buscando juegos…</string>

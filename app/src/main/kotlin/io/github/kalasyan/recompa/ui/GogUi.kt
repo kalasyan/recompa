@@ -126,6 +126,10 @@ private fun GogLoginDialog(onCode: (String) -> Unit, onDismiss: () -> Unit) {
                 AndroidView(
                     factory = { ctx ->
                         WebView(ctx).apply {
+                            // Not WRAP_CONTENT (AndroidView's default): the page's height: 100% would be 0 and
+                            // GOG's login box comes out empty.
+                            layoutParams = android.view.ViewGroup.LayoutParams(
+                                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
                             settings.javaScriptEnabled = true   // GOG's login page needs it; no interface to the app is added
                             settings.domStorageEnabled = true
                             webViewClient = object : WebViewClient() {

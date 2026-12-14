@@ -30,29 +30,33 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
+import io.github.kalasyan.recompa.core.sources.FileSource
 import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.sources.LocalFolderSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** One line for the settings list: how GameNative stands. */
+/** One line for the settings list: what the sources are, and which are connected. */
 @Composable
 fun gameSourcesSummary(): String {
     val context = LocalContext.current
-    val source = remember(context) { (context.applicationContext as RecompaApplication).localFolder }
-    val state by source.state.collectAsStateWithLifecycle()
-    val status = when (val s = state) {
-        is LocalFolderSource.State.Connected ->
-            "GameNative: " + pluralStringResource(R.plurals.sources_gn_found, s.games.size, s.games.size)
-        LocalFolderSource.State.Scanning -> "GameNative: " + stringResource(R.string.sources_gn_scanning)
-        else -> "GameNative: " + stringResource(R.string.sources_off)
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val local by app.localFolder.state.collectAsStateWithLifecycle()
+    val connected = connectedSources()
+    val names = buildList {
+        if (FileSource.STEAM in connected) add("Steam")
+        if (FileSource.GOG in connected) add("GOG")
+        if (FileSource.ROMM in connected) add("RomM")
+        (local as? LocalFolderSource.State.Connected)?.let { s ->
+            add(stringResource(R.string.local_title) + ": " + pluralStringResource(R.plurals.sources_gn_found, s.games.size, s.games.size))
+        }
     }
-    return stringResource(R.string.sources_help) + " " + status
+    return stringResource(R.string.sources_help) + " " + names.joinToString(" · ").ifEmpty { stringResource(R.string.sources_off) }
 }
 
 /**
  * Settings > Accounts and sources: where Recompa gets the player's own copies of games. Steam and
- * GOG (soon), the player's RomM server, a local folder of PC games, and the games folder where
+ * GOG, the player's RomM server, a local folder of PC games, and the games folder where
  * what Recompa brings is written. Every control is a button, so a gamepad reaches all.
  */
 @OptIn(ExperimentalLayoutApi::class)
