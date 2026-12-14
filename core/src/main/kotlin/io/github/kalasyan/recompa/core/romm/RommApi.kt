@@ -5,6 +5,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -55,6 +56,15 @@ interface RommApi {
     fun me(baseUrl: String, token: String): RommResult<RommUser>
     fun platforms(baseUrl: String, token: String): RommResult<List<RommPlatform>>
     fun revoke(baseUrl: String, token: String, tokenId: Long): RommResult<Unit>
+
+    /** The game with a file of this SHA-1, or Ok(null) when there is none. */
+    fun romByHash(baseUrl: String, token: String, sha1: String): RommResult<RommRom?>
+
+    /** Games whose name matches [term] on these platforms (all when empty), most relevant first. */
+    fun searchRoms(baseUrl: String, token: String, platformIds: List<Long>, term: String, limit: Int = 10): RommResult<List<RommRom>>
+
+    /** Where a game's file (or, with no [fileId], the whole game as a .zip) is downloaded from. */
+    fun contentUrl(baseUrl: String, rom: RommRom, fileId: Long?, fileName: String): String
 }
 
 /**
@@ -92,6 +102,39 @@ class OkHttpRommApi(private val client: OkHttpClient) : RommApi {
             if (response.isSuccessful) RommResult.Ok(Unit) else failure(response, null)
         }
     }
+
+    override fun romByHash(baseUrl: String, token: String, sha1: String): RommResult<RommRom?> {
+        val url = "$baseUrl/api/roms/by-hash".toHttpUrl().newBuilder().addQueryParameter("sha1_hash", sha1.lowercase()).build()
+        return when (val r = call(Request.Builder().url(url).get().bearer(token).build(), RommRom.serializer(), notFound = NOT_FOUND)) {
+            is RommResult.Ok -> r
+            NOT_FOUND -> RommResult.Ok(null)
+            else -> r
+        }
+    }
+
+    override fun searchRoms(baseUrl: String, token: String, platformIds: List<Long>, term: String, limit: Int): RommResult<List<RommRom>> {
+        val url = "$baseUrl/api/roms".toHttpUrl().newBuilder().apply {
+            platformIds.forEach { addQueryParameter("platform_ids", it.toString()) }
+            addQueryParameter("search_term", term)
+            addQueryParameter("order_by", "relevance")
+            addQueryParameter("limit", limit.toString())
+        }.build()
+        val request = Request.Builder().url(url).get().bearer(token).build()
+        // RomM 5 answers a page ({"items": [...]}); older ones a plain list.
+        return execute(request) { response ->
+            if (!response.isSuccessful) return@execute failure(response, null)
+            val body = response.body?.string().orEmpty()
+            val items = runCatching { RommJson.decodeFromString(RommRomPage.serializer(), body).items }.getOrNull()
+                ?: runCatching { RommJson.decodeFromString(ListSerializer(RommRom.serializer()), body) }.getOrNull()
+                ?: return@execute RommResult.NotRomm
+            RommResult.Ok(items)
+        }
+    }
+
+    override fun contentUrl(baseUrl: String, rom: RommRom, fileId: Long?, fileName: String): String =
+        "$baseUrl/api/roms/${rom.id}/content".toHttpUrl().newBuilder().addPathSegment(fileName).apply {
+            if (fileId != null) addQueryParameter("file_ids", fileId.toString())
+        }.build().toString()
 
     private fun get(url: String, token: String?): Request = Request.Builder().url(url).get().bearer(token).build()
 
@@ -149,5 +192,8 @@ class OkHttpRommApi(private val client: OkHttpClient) : RommApi {
 
     private companion object {
         val JSON = "application/json".toMediaType()
+
+        /** A 404 that only means "no such game". */
+        val NOT_FOUND = RommResult.ServerError(404)
     }
 }

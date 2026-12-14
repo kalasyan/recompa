@@ -43,9 +43,29 @@ object RomIdentifier {
     fun identify(asset: Asset, input: InputStream, originalName: String, workDir: File): RomMatch {
         workDir.mkdirs()
         val source = File(workDir, "${asset.id}.source")
-        val output = File(workDir, "${asset.id}.prepared")
         try {
             source.outputStream().use { input.copyTo(it) }
+        } catch (e: Exception) {
+            source.delete()
+            throw e
+        }
+        return identifySource(asset, source, originalName, workDir)
+    }
+
+    /**
+     * Like [identify], for a [file] already on disk in [workDir]'s storage (a download from the
+     * player's RomM): it is moved, not copied, so a game of several GB never sits there twice.
+     */
+    fun identifyFile(asset: Asset, file: File, originalName: String, workDir: File): RomMatch {
+        workDir.mkdirs()
+        val source = File(workDir, "${asset.id}.source")
+        moveTo(file, source)
+        return identifySource(asset, source, originalName, workDir)
+    }
+
+    private fun identifySource(asset: Asset, source: File, originalName: String, workDir: File): RomMatch {
+        val output = File(workDir, "${asset.id}.prepared")
+        try {
             var current = source
             var name = originalName.substringAfterLast('/')
 

@@ -46,7 +46,12 @@ data class CatalogIndex(
 }
 
 @Serializable
-data class Platform(val id: String, val name: String)
+data class Platform(
+    val id: String,
+    val name: String,
+    /** The platform's slugs on RomM, in order of preference; empty when RomM has none. */
+    val romm: List<String> = emptyList(),
+)
 
 @Serializable
 data class Port(
@@ -541,6 +546,10 @@ data class Asset(
     @SerialName("instructions_md") val instructionsMd: String? = null,
     /** PC games: which files of a store install (Steam, GOG, Epic) this is; null when the catalog doesn't say. */
     @SerialName("pc_files") val pcFiles: PcFiles? = null,
+    /** What to search for on the player's RomM when the game's name finds the wrong one. */
+    @SerialName("romm_search") val rommSearch: String? = null,
+    /** False when this isn't something a RomM server has (a title update, a phone's data folder...). */
+    val romm: Boolean = true,
 ) {
     fun localized(texts: AssetTexts): Asset {
         val labels = texts.accepted.iterator()

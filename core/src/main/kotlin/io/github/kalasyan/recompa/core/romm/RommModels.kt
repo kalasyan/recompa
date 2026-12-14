@@ -67,3 +67,38 @@ data class RommPlatform(
 
 @Serializable
 internal data class RommError(val detail: kotlinx.serialization.json.JsonElement? = null)
+
+/** A game on the player's RomM server (`/api/roms`, `/api/roms/by-hash`). */
+@Serializable
+data class RommRom(
+    val id: Long,
+    val name: String? = null,
+    @SerialName("fs_name") val fsName: String = "",
+    @SerialName("fs_size_bytes") val fsSizeBytes: Long = 0,
+    val regions: List<String> = emptyList(),
+    val revision: String? = null,
+    @SerialName("sha1_hash") val sha1Hash: String? = null,
+    @SerialName("has_multiple_files") val hasMultipleFiles: Boolean = false,
+    @SerialName("platform_id") val platformId: Long? = null,
+    @SerialName("platform_slug") val platformSlug: String? = null,
+    @SerialName("path_cover_small") val pathCoverSmall: String? = null,
+    val files: List<RommFile> = emptyList(),
+) {
+    val title: String get() = name?.takeIf { it.isNotBlank() } ?: fsName
+}
+
+@Serializable
+data class RommFile(
+    val id: Long,
+    @SerialName("file_name") val fileName: String,
+    @SerialName("file_size_bytes") val fileSizeBytes: Long = 0,
+    @SerialName("sha1_hash") val sha1Hash: String? = null,
+    @SerialName("missing_from_fs") val missingFromFs: Boolean = false,
+    @SerialName("archive_members") val archiveMembers: List<ArchiveMember> = emptyList(),
+)
+
+@Serializable
+data class ArchiveMember(val name: String? = null, @SerialName("sha1_hash") val sha1Hash: String? = null)
+
+@Serializable
+internal data class RommRomPage(val items: List<RommRom> = emptyList())
