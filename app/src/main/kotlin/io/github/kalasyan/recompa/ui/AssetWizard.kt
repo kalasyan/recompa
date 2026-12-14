@@ -44,6 +44,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
 
+/** True where the page's header already shows the "You have it on…" chips (the port's detail screen). */
+val LocalSourceChipsInHeader = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** Where the user is in preparing one of a port's files. */
 private sealed interface AssetStep {
     data object Idle : AssetStep
@@ -64,10 +67,16 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
         AssetFiles(app) { port -> app.storage.baseDir(app.prefs.storageFor(port.id)) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (inGameNative(port)) Pill(stringResource(R.string.gn_have_chip), color = OkGreen, textColor = Color.White)
-        if (inRomm(port)) Pill(stringResource(R.string.romm_have_chip), color = OkGreen, textColor = Color.White)
-        if (inSteam(port)) Pill(stringResource(R.string.steam_have_chip), color = OkGreen, textColor = Color.White)
-        if (inGog(port)) Pill(stringResource(R.string.gog_have_chip), color = OkGreen, textColor = Color.White)
+        // Where the player has the game, in one row; not again when the page's header shows it.
+        if (!LocalSourceChipsInHeader.current) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (inSteam(port)) Pill(stringResource(R.string.steam_have_chip), color = OkGreen, textColor = Color.White)
+                if (inGog(port)) Pill(stringResource(R.string.gog_have_chip), color = OkGreen, textColor = Color.White)
+                if (inRomm(port)) Pill(stringResource(R.string.romm_have_chip), color = OkGreen, textColor = Color.White)
+                if (inGameNative(port)) Pill(stringResource(R.string.gn_have_chip), color = OkGreen, textColor = Color.White)
+            }
+        }
         StoreOfferBanner(port)
         assets.forEach { AssetCard(port, it, files) }
         Text(

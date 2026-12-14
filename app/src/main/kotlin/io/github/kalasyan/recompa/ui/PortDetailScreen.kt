@@ -232,7 +232,9 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                 val filesTitle = stringResource(R.string.section_files)
                 portTabs(item, galleryHeight = if (wide) 160.dp else 120.dp).forEach { tab ->
                     val mod = if (tab.title == filesTitle) Modifier.bringIntoViewRequester(filesView) else Modifier
-                    Column(mod) { Section(tab.title) { tab.content() } }
+                    Column(mod) {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalSourceChipsInHeader provides true) { Section(tab.title) { tab.content() } }
+                    }
                 }
             }
             Spacer(Modifier.height(32.dp))
