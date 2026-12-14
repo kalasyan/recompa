@@ -70,6 +70,9 @@ const STRINGS = {
     "rating.cta": "Valora este port desde la app Recompa",
     "known.title": "Problemas conocidos",
     "privacy.ratings": "Las valoraciones se envían desde la app sin cuenta, sin IP y sin identificadores.",
+    "privacy.romm": "Si conectas tu servidor RomM, la app habla directamente con él. La dirección y el acceso se guardan cifrados solo en tu dispositivo y nunca pasan por nuestros servidores.",
+    "privacy.gamenative": "La carpeta de GameNative se lee solo en tu dispositivo.",
+    "f.files.d": "El asistente comprueba tu ROM o los datos del juego, los convierte si hace falta y los deja donde el port los busca. Trae tus ROMs desde tu servidor RomM y coge tus juegos de PC de GameNative. También puedes <a href=\"comprobar/\" data-link>comprobar tu ROM aquí</a>.",
     "sort.updated": "Actualizados recientemente",
     "type.recomp": "Recompilación",
     "type.decomp": "Decompilación",
@@ -238,7 +241,7 @@ const STRINGS = {
     "f.verified.t": "Verified installs",
     "f.verified.d": "Every APK is downloaded from its author's repository, and its SHA-256 and signature are checked before installing.",
     "f.files.t": "Your game files, ready",
-    "f.files.d": "The wizard checks your ROM or game data, converts it if needed and puts it where the port looks for it. You can also <a href=\"comprobar/\" data-link>check your ROM here</a>.",
+    "f.files.d": "The wizard checks your ROM or game data, converts it if needed and puts it where the port looks for it. Bring your ROMs from your RomM server and take your PC games from GameNative. You can also <a href=\"comprobar/\" data-link>check your ROM here</a>.",
     "f.updates.t": "Always up to date",
     "f.updates.d": "Update every port at once, or go back to an earlier version if something breaks. Downloads carry on in the background, and Recompa updates itself too.",
     "f.pad.t": "Made for controllers",
@@ -276,6 +279,8 @@ const STRINGS = {
     "rating.cta": "Rate this port from the Recompa app",
     "known.title": "Known issues",
     "privacy.ratings": "Ratings are sent from the app without an account, without your IP and without identifiers.",
+    "privacy.romm": "If you connect your RomM server, the app talks to it directly. Its address and access are kept encrypted only on your device and never go through our servers.",
+    "privacy.gamenative": "The GameNative folder is only read on your device.",
     "sort.updated": "Recently updated",
     "type.recomp": "Recompilation",
     "type.decomp": "Decompilation",
@@ -561,6 +566,8 @@ const STRINGS = {
   },
   // fr: the developers' page (sdk/); the rest of the site falls back to English.
   fr: {
+    "privacy.romm": "Si vous connectez votre serveur RomM, l'app lui parle directement. Son adresse et l'accès sont gardés chiffrés uniquement sur votre appareil et ne passent jamais par nos serveurs.",
+    "privacy.gamenative": "Le dossier de GameNative n'est lu que sur votre appareil.",
     "collection.count": "{n} jeux",
     "collection.games": "Jeux inclus",
     "collection.games.d": "Une seule app avec {n} jeux : elle s'installe une fois et chaque jeu demande ses fichiers.",
@@ -680,6 +687,8 @@ const STRINGS = {
   },
   // pt: the developers' page (sdk/); the rest of the site falls back to English.
   pt: {
+    "privacy.romm": "Se você conectar seu servidor RomM, o app fala diretamente com ele. O endereço e o acesso ficam guardados com criptografia só no seu dispositivo e nunca passam pelos nossos servidores.",
+    "privacy.gamenative": "A pasta do GameNative só é lida no seu dispositivo.",
     "collection.count": "{n} jogos",
     "collection.games": "Jogos incluídos",
     "collection.games.d": "Um só app com {n} jogos: instala uma vez e cada jogo pede os seus arquivos.",
@@ -799,6 +808,8 @@ const STRINGS = {
   },
   // de: the developers' page (sdk/); the rest of the site falls back to English.
   de: {
+    "privacy.romm": "Wenn du deinen RomM-Server verbindest, spricht die App direkt mit ihm. Adresse und Zugang werden verschlüsselt nur auf deinem Gerät gespeichert und laufen nie über unsere Server.",
+    "privacy.gamenative": "Der GameNative-Ordner wird nur auf deinem Gerät gelesen.",
     "collection.count": "{n} Spiele",
     "collection.games": "Enthaltene Spiele",
     "collection.games.d": "Eine App mit {n} Spielen: einmal installieren, jedes Spiel fragt nach seinen Dateien.",
