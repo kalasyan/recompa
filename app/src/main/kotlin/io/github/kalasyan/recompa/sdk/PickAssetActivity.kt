@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +75,7 @@ class PickAssetActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this) { fail(SdkRules.Error.CANCELLED) }
         val caller = callingPackage
         val assetId = intent.getStringExtra(SdkRules.EXTRA_ASSET_ID)
         val app = application as RecompaApplication
@@ -168,11 +170,6 @@ class PickAssetActivity : ComponentActivity() {
             Text(stringResource(R.string.sdk_pick_versions, pick.versions.joinToString()),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        fail(SdkRules.Error.CANCELLED)
     }
 
     private fun succeed(kept: SdkFiles.Kept) {
