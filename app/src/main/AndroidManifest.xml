@@ -16,9 +16,6 @@
          need QUERY_ALL_PACKAGES, which makes Play Protect flag it as harmful. Android also lets
          Recompa see every app it installed itself. -->
     <queries>
-        <!-- GameNative, a source of the player's own PC games (Settings > Game sources). -->
-        <package android:name="app.gamenative" />
-        <package android:name="app.gamenative.gold" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

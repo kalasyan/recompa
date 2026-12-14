@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
-    <string name="sources_title">Fuentes de juegos</string>
-    <string name="sources_help">Dónde busca Recompa tus propias copias de juegos de PC: GameNative (más adelante, un servidor RomM).</string>
-    <string name="sources_gn_not_installed">GameNative no está instalado. Descarga los juegos de PC que tienes en Steam, GOG o Epic, y Recompa puede sacar de ahí los archivos que pide un port.</string>
-    <string name="sources_gn_get">Descargar GameNative</string>
-    <string name="sources_gn_no_folder">Activa en GameNative Ajustes &gt; Interfaz &gt; Usar almacenamiento externo y luego elige aquí la carpeta GameNative.</string>
+    <string name="sources_title">Cuentas y fuentes</string>
+    <string name="sources_help">De dónde saca Recompa tus propias copias de los juegos: RomM, una carpeta local y, pronto, Steam y GOG.</string>
+    <string name="sources_gn_no_folder">Elige una carpeta con tus juegos de PC, una carpeta por juego (por ejemplo, la carpeta de GameNative si usas microSD).</string>
     <string name="sources_gn_pick">Elegir carpeta</string>
-    <string name="sources_gn_open">Abrir GameNative</string>
     <string name="sources_gn_scanning">Buscando juegos…</string>
     <string name="sources_gn_rescan">Volver a buscar</string>
     <string name="sources_gn_remove">Quitar</string>
-    <string name="sources_gn_lost">Recompa ya no puede leer la carpeta de GameNative. Vuelve a elegirla.</string>
-    <string name="sources_gn_wrong">Esa carpeta no es la de GameNative. Elige la carpeta GameNative, la que tiene dentro Steam, GOG o Epic.</string>
+    <string name="sources_gn_lost">Recompa ya no puede leer esa carpeta. Vuelve a elegirla.</string>
+    <string name="sources_gn_wrong">Recompa no puede leer esa carpeta. Elige otra.</string>
     <string name="sources_gn_sync">Carpeta de frontend sync (opcional)</string>
     <string name="sources_gn_sync_help">Si usas el frontend sync de GameNative, elige también su carpeta: le dice a Recompa la tienda de cada juego.</string>
     <string name="sources_romm">Servidor RomM</string>
@@ -22,14 +19,14 @@
         <item quantity="many">%d juegos encontrados</item>
         <item quantity="other">%d juegos encontrados</item>
     </plurals>
-    <string name="gn_take">Coger de GameNative</string>
+    <string name="gn_take">Coger de la carpeta local</string>
     <string name="gn_searching">Buscando en GameNative…</string>
     <string name="gn_linux">Este port necesita la versión de Linux del juego, y GameNative descarga la de Windows.</string>
-    <string name="gn_read_failed">Recompa no ha podido leer esa carpeta. Vuelve a elegirla en Ajustes &gt; Fuentes de juegos.</string>
-    <string name="gn_not_found">No está en tu carpeta de GameNative.</string>
+    <string name="gn_read_failed">Recompa no ha podido leer esa carpeta. Vuelve a elegirla en Ajustes &gt; Cuentas y fuentes.</string>
+    <string name="gn_not_found">No está en tu carpeta local.</string>
     <string name="gn_pick_by_hand">Elegir la carpeta del juego a mano</string>
     <string name="gn_confirm">Estos se parecen a este juego. ¿Cuál es el tuyo?</string>
-    <string name="gn_found">Encontrado en GameNative: %1$s (%2$s)</string>
+    <string name="gn_found">Encontrado en tu carpeta: %1$s (%2$s)</string>
     <string name="gn_reading">Leyendo la carpeta del juego…</string>
     <string name="gn_missing">Falta en esa carpeta: %s. Puede que el port no funcione; puedes seguir igualmente.</string>
     <string name="gn_speed">%1$s/s · faltan %2$s</string>
@@ -46,5 +43,13 @@
     <string name="copy_channel">Copia de archivos de juegos</string>
     <string name="copy_progress">Archivos: %1$d/%2$d · %3$s de %4$s</string>
     <string name="filter_ready">Puedo jugar ya</string>
-    <string name="gn_have_chip">Lo tienes en GameNative</string>
+    <string name="gn_have_chip">Lo tienes en tu carpeta</string>
+    <string name="src_soon">Próximamente: inicia sesión para traer los juegos que tienes.</string>
+    <string name="local_title">Carpeta local</string>
+    <string name="games_folder_title">Carpeta de juegos</string>
+    <string name="games_folder_help">Donde Recompa deja los archivos de juego que trae de Steam, GOG o RomM: una carpeta por juego. Memoria interna o tarjeta SD.</string>
+    <string name="games_folder_none">Aún sin elegir. Una carpeta Juegos en la memoria interna va bien.</string>
+    <string name="games_folder_free">%1$s · %2$s libres</string>
+    <string name="games_folder_pick">Elegir carpeta</string>
+    <string name="games_folder_change">Cambiar</string>
 </resources>

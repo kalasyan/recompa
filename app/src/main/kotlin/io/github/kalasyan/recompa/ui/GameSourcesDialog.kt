@@ -1,6 +1,5 @@
 package io.github.kalasyan.recompa.ui
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +31,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
-import io.github.kalasyan.recompa.sources.GameNativeSource
+import io.github.kalasyan.recompa.sources.LocalFolderSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -40,28 +39,29 @@ import kotlinx.coroutines.launch
 @Composable
 fun gameSourcesSummary(): String {
     val context = LocalContext.current
-    val source = remember(context) { (context.applicationContext as RecompaApplication).gameNative }
+    val source = remember(context) { (context.applicationContext as RecompaApplication).localFolder }
     val state by source.state.collectAsStateWithLifecycle()
     val status = when (val s = state) {
-        is GameNativeSource.State.Connected ->
+        is LocalFolderSource.State.Connected ->
             "GameNative: " + pluralStringResource(R.plurals.sources_gn_found, s.games.size, s.games.size)
-        GameNativeSource.State.Scanning -> "GameNative: " + stringResource(R.string.sources_gn_scanning)
+        LocalFolderSource.State.Scanning -> "GameNative: " + stringResource(R.string.sources_gn_scanning)
         else -> "GameNative: " + stringResource(R.string.sources_off)
     }
     return stringResource(R.string.sources_help) + " " + status
 }
 
 /**
- * Settings > Game sources: where Recompa looks for the player's own copies of games. GameNative
- * now; a RomM server later, in the same dialog. Every control is a button, so a gamepad reaches all.
+ * Settings > Accounts and sources: where Recompa gets the player's own copies of games. Steam and
+ * GOG (soon), the player's RomM server, a local folder of PC games, and the games folder where
+ * what Recompa brings is written. Every control is a button, so a gamepad reaches all.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameSourcesDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val source = remember(context) { (context.applicationContext as RecompaApplication).gameNative }
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val source = app.localFolder
     val state by source.state.collectAsStateWithLifecycle()
-    val installed = remember(state) { source.isInstalled() }
     val scope = rememberCoroutineScope()
     var wrongFolder by remember { mutableStateOf(false) }
     val first = remember { FocusRequester() }
@@ -85,45 +85,39 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.sources_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("GameNative", style = MaterialTheme.typography.titleMedium)
-                val connected = state as? GameNativeSource.State.Connected
+                // Steam and GOG: their sign-in comes in the next versions.
+                for (store in listOf("Steam", "GOG")) {
+                    Text(store, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.src_soon), style = MaterialTheme.typography.bodySmall)
+                }
+                HorizontalDivider()
+                RommSection()
+                HorizontalDivider()
+
+                Text(stringResource(R.string.local_title), style = MaterialTheme.typography.titleMedium)
+                val connected = state as? LocalFolderSource.State.Connected
                 val message = when {
                     connected != null ->
                         pluralStringResource(R.plurals.sources_gn_found, connected.games.size, connected.games.size)
-                    state == GameNativeSource.State.Scanning -> stringResource(R.string.sources_gn_scanning)
-                    state == GameNativeSource.State.FolderLost -> stringResource(R.string.sources_gn_lost)
-                    !installed -> stringResource(R.string.sources_gn_not_installed)
+                    state == LocalFolderSource.State.Scanning -> stringResource(R.string.sources_gn_scanning)
+                    state == LocalFolderSource.State.FolderLost -> stringResource(R.string.sources_gn_lost)
                     else -> stringResource(R.string.sources_gn_no_folder)
                 }
-                Text(message)
+                Text(message, style = MaterialTheme.typography.bodySmall)
                 if (wrongFolder) Text(stringResource(R.string.sources_gn_wrong), color = MaterialTheme.colorScheme.error)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    var focusSet = false
-                    fun Modifier.firstFocus(): Modifier =
-                        if (!focusSet) { focusSet = true; focusRequester(first) } else this
                     if (connected != null) {
-                        TextButton(onClick = { source.rescan(force = true) }, modifier = Modifier.firstFocus().focusRing()) {
+                        TextButton(onClick = { source.rescan(force = true) }, modifier = Modifier.focusRequester(first).focusRing()) {
                             Text(stringResource(R.string.sources_gn_rescan))
                         }
                         TextButton(onClick = { source.forget(); wrongFolder = false }, modifier = Modifier.focusRing()) {
                             Text(stringResource(R.string.sources_gn_remove))
                         }
-                    } else if (!installed && state != GameNativeSource.State.FolderLost) {
-                        TextButton(
-                            onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, GameNativeSource.WEBSITE.toUri())) },
-                            modifier = Modifier.firstFocus().focusRing(),
-                        ) { Text(stringResource(R.string.sources_gn_get)) }
-                    }
-                    if (connected == null && (installed || state == GameNativeSource.State.FolderLost)) {
+                    } else {
                         TextButton(
                             onClick = { wrongFolder = false; pickFolder.launch(source.pickFolderIntent()) },
-                            modifier = Modifier.firstFocus().focusRing(),
+                            modifier = Modifier.focusRequester(first).focusRing(),
                         ) { Text(stringResource(R.string.sources_gn_pick)) }
-                    }
-                    source.launchIntent()?.let { launch ->
-                        TextButton(onClick = { context.startSafely(launch) }, modifier = Modifier.focusRing()) {
-                            Text(stringResource(R.string.sources_gn_open))
-                        }
                     }
                 }
                 if (connected != null) {
@@ -133,11 +127,73 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
                     }
                 }
                 HorizontalDivider()
-                RommSection()
+                GamesFolderSection()
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gallery_close)) }
         },
     )
+}
+
+/**
+ * The games folder: where game files brought from Steam, GOG or RomM are written, one subfolder per
+ * game, in internal storage or on an SD card. Chosen with the system's folder picker (it opens at
+ * `Juegos`); its free space is shown.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GamesFolderSection() {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val folder by app.prefs.gamesFolder.collectAsStateWithLifecycle()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        app.prefs.gamesFolder.value?.takeIf { it != uri.toString() }?.let { old ->
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(old.toUri(),
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+        }
+        app.prefs.setGamesFolder(uri.toString())
+    }
+    Text(stringResource(R.string.games_folder_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.games_folder_help), style = MaterialTheme.typography.bodySmall)
+    val current = folder?.toUri()
+    if (current == null) {
+        Text(stringResource(R.string.games_folder_none), style = MaterialTheme.typography.bodySmall)
+    } else {
+        val free = remember(current) { io.github.kalasyan.recompa.sources.SafWriter.freeBytesOf(current) }
+        val where = remember(current) { gamesFolderLabel(context, current) }
+        Text(
+            if (free != null) stringResource(R.string.games_folder_free, where, android.text.format.Formatter.formatShortFileSize(context, free))
+            else where,
+        )
+    }
+    TextButton(onClick = { pick.launch(gamesFolderPicker()) }, modifier = Modifier.focusRing()) {
+        Text(stringResource(if (current == null) R.string.games_folder_pick else R.string.games_folder_change))
+    }
+}
+
+/** The folder picker for the games folder, opened at `Juegos` in internal storage. */
+fun gamesFolderPicker(): android.content.Intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+    putExtra(
+        android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+        android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Juegos"),
+    )
+    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+        android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+}
+
+/** "Internal storage > Juegos" (or the SD card's name) for a picked folder. */
+fun gamesFolderLabel(context: android.content.Context, tree: android.net.Uri): String {
+    val id = android.provider.DocumentsContract.getTreeDocumentId(tree)
+    val volume = id.substringBefore(':')
+    val label = if (volume == "primary") context.getString(R.string.gn_internal)
+    else (context.applicationContext as RecompaApplication).storage.sdLabel() ?: volume
+    return (listOf(label) + id.substringAfter(':').split('/').filter { it.isNotEmpty() }).joinToString(" > ")
 }

@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Keeps Recompa running while it brings game files from the player's sources: copies from
- * GameNative ([PcCopier]) and downloads from RomM ([RommDownloads]), with the progress in a
+ * a local folder ([PcCopier]) and downloads from RomM, Steam and GOG ([GameDownloads]), with the progress in a
  * notification of its own (channel "copies", apart from the APK downloads') and a button to
  * cancel a copy or pause a download. It stops when none is running.
  */
@@ -49,7 +49,7 @@ class PcCopyService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = application as RecompaApplication
         val copier = app.pcCopier
-        val downloads = app.rommDownloads
+        val downloads = app.gameDownloads
         when (intent?.action) {
             ACTION_CANCEL -> intent.getStringExtra(EXTRA_KEY)?.let(copier::cancel)
             ACTION_PAUSE -> intent.getStringExtra(EXTRA_KEY)?.let(downloads::pause)
@@ -99,20 +99,20 @@ class PcCopyService : Service() {
     /** One running copy or download, as the notification shows it. */
     private data class Line(val key: String, val title: String, val text: String, val fraction: Float?, val rom: Boolean)
 
-    private fun lines(copies: Map<String, PcCopier.Copy>, roms: Map<String, RommDownloads.Item>): List<Line> =
+    private fun lines(copies: Map<String, PcCopier.Copy>, roms: Map<String, GameDownloads.Item>): List<Line> =
         copies.values.filter { it.status == PcCopier.Status.Running }.map { copy ->
             val p = copy.progress
             Line(copy.key, copy.label, getString(R.string.copy_progress, p.files, p.totalFiles,
                 Formatter.formatShortFileSize(this, p.bytes), Formatter.formatShortFileSize(this, p.totalBytes)), p.fraction, rom = false)
         } + roms.values.mapNotNull { item ->
             when (val st = item.status) {
-                is RommDownloads.Status.Running -> {
+                is GameDownloads.Status.Running -> {
                     val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
                     Line(item.key, getString(R.string.romm_dl_title, item.label),
                         fraction?.let { getString(R.string.romm_dl_percent, (it * 100).toInt()) }
                             ?: Formatter.formatShortFileSize(this, st.bytes), fraction, rom = true)
                 }
-                RommDownloads.Status.Queued -> Line(item.key, getString(R.string.romm_dl_title, item.label),
+                GameDownloads.Status.Queued -> Line(item.key, getString(R.string.romm_dl_title, item.label),
                     getString(R.string.romm_dl_queued), null, rom = true)
                 else -> null
             }

@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
-    <string name="sources_title">Sources de jeux</string>
-    <string name="sources_help">Où Recompa cherche vos propres copies de jeux PC : GameNative (un serveur RomM viendra plus tard).</string>
-    <string name="sources_gn_not_installed">GameNative n\'est pas installé. Il télécharge les jeux PC que vous possédez sur Steam, GOG ou Epic, et Recompa peut y prendre les fichiers qu\'un port demande.</string>
-    <string name="sources_gn_get">Obtenir GameNative</string>
-    <string name="sources_gn_no_folder">Dans GameNative, activez Paramètres &gt; Interface &gt; Utiliser le stockage externe, puis choisissez ici le dossier GameNative.</string>
+    <string name="sources_title">Comptes et sources</string>
+    <string name="sources_help">Où Recompa prend vos propres copies de jeux : RomM, un dossier local et bientôt Steam et GOG.</string>
+    <string name="sources_gn_no_folder">Choisissez un dossier avec vos jeux PC, un dossier par jeu (par exemple celui de GameNative si vous utilisez une microSD).</string>
     <string name="sources_gn_pick">Choisir le dossier</string>
-    <string name="sources_gn_open">Ouvrir GameNative</string>
     <string name="sources_gn_scanning">Recherche des jeux…</string>
     <string name="sources_gn_rescan">Chercher à nouveau</string>
     <string name="sources_gn_remove">Retirer</string>
-    <string name="sources_gn_lost">Recompa ne peut plus lire le dossier de GameNative. Choisissez-le à nouveau.</string>
-    <string name="sources_gn_wrong">Ce dossier n\'est pas celui de GameNative. Choisissez le dossier GameNative, celui qui contient Steam, GOG ou Epic.</string>
+    <string name="sources_gn_lost">Recompa ne peut plus lire ce dossier. Choisissez-le à nouveau.</string>
+    <string name="sources_gn_wrong">Recompa ne peut pas lire ce dossier. Choisissez-en un autre.</string>
     <string name="sources_gn_sync">Dossier frontend sync (facultatif)</string>
     <string name="sources_gn_sync_help">Si vous utilisez le frontend sync de GameNative, choisissez aussi son dossier : il indique à Recompa la boutique de chaque jeu.</string>
     <string name="sources_romm">Serveur RomM</string>
@@ -22,14 +19,14 @@
         <item quantity="many">%d jeux trouvés</item>
         <item quantity="other">%d jeux trouvés</item>
     </plurals>
-    <string name="gn_take">Prendre dans GameNative</string>
+    <string name="gn_take">Prendre dans le dossier local</string>
     <string name="gn_searching">Recherche dans GameNative…</string>
     <string name="gn_linux">Ce port a besoin de la version Linux du jeu, et GameNative télécharge celle pour Windows.</string>
-    <string name="gn_read_failed">Recompa n\'a pas pu lire ce dossier. Choisissez-le à nouveau dans Paramètres &gt; Sources de jeux.</string>
-    <string name="gn_not_found">Il n\'est pas dans votre dossier GameNative.</string>
+    <string name="gn_read_failed">Recompa n\'a pas pu lire ce dossier. Choisissez-le à nouveau dans Paramètres &gt; Comptes et sources.</string>
+    <string name="gn_not_found">Il n\'est pas dans votre dossier local.</string>
     <string name="gn_pick_by_hand">Choisir le dossier du jeu à la main</string>
     <string name="gn_confirm">Ceux-ci ressemblent à ce jeu. Lequel est le vôtre ?</string>
-    <string name="gn_found">Trouvé dans GameNative : %1$s (%2$s)</string>
+    <string name="gn_found">Trouvé dans votre dossier : %1$s (%2$s)</string>
     <string name="gn_reading">Lecture du dossier du jeu…</string>
     <string name="gn_missing">Il manque dans ce dossier : %s. Le port risque de ne pas marcher ; vous pouvez continuer quand même.</string>
     <string name="gn_speed">%1$s/s · encore %2$s</string>
@@ -46,5 +43,13 @@
     <string name="copy_channel">Copie de fichiers de jeux</string>
     <string name="copy_progress">Fichiers : %1$d/%2$d · %3$s sur %4$s</string>
     <string name="filter_ready">Prêt à jouer</string>
-    <string name="gn_have_chip">Vous l\'avez dans GameNative</string>
+    <string name="gn_have_chip">Vous l\'avez dans votre dossier</string>
+    <string name="src_soon">Bientôt : connectez-vous pour récupérer les jeux que vous possédez.</string>
+    <string name="local_title">Dossier local</string>
+    <string name="games_folder_title">Dossier des jeux</string>
+    <string name="games_folder_help">Où Recompa met les fichiers de jeu qu\'il récupère de Steam, GOG ou RomM : un dossier par jeu. Stockage interne ou carte SD.</string>
+    <string name="games_folder_none">Pas encore choisi. Un dossier Juegos dans le stockage interne convient.</string>
+    <string name="games_folder_free">%1$s · %2$s libres</string>
+    <string name="games_folder_pick">Choisir le dossier</string>
+    <string name="games_folder_change">Changer</string>
 </resources>

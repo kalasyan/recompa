@@ -217,7 +217,7 @@ private fun Library(
     val signatureChanges = remember(signatureBreaks) { signatureBreaks.map { it.port.id }.toSet() }
     val newIds = remember(state.items) { NewPorts.latestBatch(state.items.map { it.port }) }
     val app = LocalContext.current.applicationContext as RecompaApplication
-    val gameNativeState by app.gameNative.state.collectAsStateWithLifecycle()
+    val gameNativeState by app.localFolder.state.collectAsStateWithLifecycle()
     val gameNativeFolder by app.prefs.gameNativeTree.collectAsStateWithLifecycle()
     LaunchedEffect(state.items, gameNativeState) { app.sourceMatches.updateGameNative(state.items.map { it.port }, gameNativeState) }
     val readyIds by app.sourceMatches.ready.collectAsStateWithLifecycle()

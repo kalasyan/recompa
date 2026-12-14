@@ -14,7 +14,6 @@ import io.github.kalasyan.recompa.core.sources.PcEntry
 import io.github.kalasyan.recompa.core.sources.PcStore
 import io.github.kalasyan.recompa.core.sources.SourceMatch
 import io.github.kalasyan.recompa.data.UserPrefs
-import io.github.kalasyan.recompa.install.packageInfoOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,17 +26,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The PC games GameNative downloaded with the player's own store accounts, as a source of files for
- * PC ports.
- *
- * GameNative keeps them in its private storage unless its "use external storage" setting is on;
- * then they are in `<volume>/GameNative` (see [GameNativeLayout]), and the player gives Recompa that
- * folder once with the system's folder picker. Recompa only reads it, and only the first levels:
- * the games' own folders are opened when a port needs their files.
+ * A folder of the player's own PC games on the device ("Local folder"), as a source of files for
+ * PC ports: one folder per game, or a store layout like GameNative's on a microSD card
+ * (`Steam/steamapps/common/<installdir>`..., see [GameNativeLayout]). The player picks it once with
+ * the system's folder picker. Recompa only reads it, and only the first levels: the games' own
+ * folders are opened when a port needs their files.
  *
  * Nothing found here (folder names, the player's games) is logged or sent anywhere.
  */
-class GameNativeSource(
+class LocalFolderSource(
     private val context: Context,
     private val prefs: UserPrefs,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
@@ -45,9 +42,6 @@ class GameNativeSource(
     override val id: String = ID
 
     sealed interface State {
-        /** GameNative is not installed (and no folder was picked). */
-        data object NotInstalled : State
-
         /** Installed, but Recompa has no folder of its yet. */
         data object NoFolder : State
 
@@ -64,12 +58,6 @@ class GameNativeSource(
 
     private val mutex = Mutex()
     private var lastScan = 0L
-
-    /** Whether GameNative (or its Gold build) is installed. */
-    fun isInstalled(): Boolean = PACKAGES.any { context.packageManager.packageInfoOrNull(it) != null }
-
-    /** GameNative's launch intent, to open it from Recompa; null when it is not installed. */
-    fun launchIntent(): Intent? = PACKAGES.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
 
     /** The system folder picker, opened at `Internal storage/GameNative`. */
     fun pickFolderIntent(): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
@@ -120,7 +108,7 @@ class GameNativeSource(
         prefs.setGameNativeTree(null)
         prefs.setGameNativeSync(null)
         lastScan = 0
-        _state.value = if (isInstalled()) State.NoFolder else State.NotInstalled
+        _state.value = State.NoFolder
     }
 
     /** Looks at the folders again; at most every [MIN_RESCAN_MS] unless [force]. */
@@ -146,7 +134,7 @@ class GameNativeSource(
 
     private fun scan(): State {
         val tree = prefs.gameNativeTree.value?.toUri()
-            ?: return if (isInstalled()) State.NoFolder else State.NotInstalled
+            ?: return State.NoFolder
         if (_state.value !is State.Connected) _state.value = State.Scanning
         val games = runCatching { scanTree(tree) }.getOrNull() ?: return State.FolderLost
         val synced = prefs.gameNativeSync.value?.let { sync -> runCatching { scanSync(sync.toUri()) }.getOrNull() }.orEmpty()
@@ -158,7 +146,8 @@ class GameNativeSource(
         val docId = DocumentsContract.getTreeDocumentId(tree)
         val path = docId.substringAfter(':', "").split('/').filter { it.isNotEmpty() }
         val children = list(tree, docId).filter { it.isDir }.map { it.name }
-        return GameNativeLayout.storePaths(path, children)
+        // Not GameNative's layout: a plain folder with one folder per game.
+        return GameNativeLayout.storePaths(path, children).ifEmpty { mapOf(PcStore.OTHER to emptyList()) }
     }
 
     private fun scanTree(tree: Uri): List<InstalledPcGame> {
@@ -250,12 +239,6 @@ class GameNativeSource(
 
     companion object {
         const val ID = "gamenative"
-
-        /** GameNative and its Gold build. */
-        val PACKAGES = listOf("app.gamenative", "app.gamenative.gold")
-
-        /** GameNative's own website. */
-        const val WEBSITE = "https://gamenative.app"
 
         const val MIN_RESCAN_MS = 30_000L
         private const val MAX_SYNC_FILE = 1024L

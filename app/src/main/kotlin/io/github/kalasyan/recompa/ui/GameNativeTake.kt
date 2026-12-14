@@ -40,7 +40,7 @@ import io.github.kalasyan.recompa.core.sources.PcFilesPlan
 import io.github.kalasyan.recompa.core.sources.PcSourceRules
 import io.github.kalasyan.recompa.core.sources.PcStore
 import io.github.kalasyan.recompa.core.sources.SourceMatch
-import io.github.kalasyan.recompa.sources.GameNativeSource
+import io.github.kalasyan.recompa.sources.LocalFolderSource
 import io.github.kalasyan.recompa.sources.PcCopier
 import io.github.kalasyan.recompa.sources.SourceChoices
 import kotlinx.coroutines.CancellationException
@@ -72,9 +72,9 @@ fun inGameNative(port: Port): Boolean {
 @Composable
 fun gameNativeOffered(port: Port, asset: Asset): Boolean {
     val context = LocalContext.current
-    val source = remember(context) { (context.applicationContext as RecompaApplication).gameNative }
+    val source = remember(context) { (context.applicationContext as RecompaApplication).localFolder }
     val state by source.state.collectAsStateWithLifecycle()
-    return state is GameNativeSource.State.Connected && PcSourceRules.canTakeFromInstall(port, asset)
+    return state is LocalFolderSource.State.Connected && PcSourceRules.canTakeFromInstall(port, asset)
 }
 
 /**
@@ -87,7 +87,7 @@ fun gameNativeOffered(port: Port, asset: Asset): Boolean {
 fun GameNativeTake(port: Port, asset: Asset, onZipReady: (File, String) -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
-    val source = app.gameNative
+    val source = app.localFolder
     val choices = app.sourceChoices
     val copier = app.pcCopier
     val manager = rememberInstallManager()

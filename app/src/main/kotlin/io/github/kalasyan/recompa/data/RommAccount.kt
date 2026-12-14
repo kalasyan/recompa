@@ -1,8 +1,6 @@
 package io.github.kalasyan.recompa.data
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import io.github.kalasyan.recompa.core.romm.RommResult
 import io.github.kalasyan.recompa.core.romm.TokenCipher
 import kotlinx.coroutines.Dispatchers
@@ -12,10 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
-import java.security.KeyStore
 import java.util.UUID
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 
 /** Recompa's connection to the player's RomM server (one server). */
 data class RommConnection(
@@ -29,42 +24,14 @@ data class RommConnection(
 )
 
 /**
- * Keeps the RomM connection in the app's no-backup folder, so it never leaves the device in a
- * backup. The token is sealed with an AES key from Android's Keystore (alias [KEY_ALIAS]); when it
- * can't be opened (the key is gone after a restore, say), the connection is dropped. Recompa never
- * keeps the RomM password. Nothing here is logged.
+ * Keeps the RomM connection in [SecureStore] (source "romm"): address, token and the rest, sealed
+ * together in the app's no-backup folder. When it can't be opened (the key is gone after a
+ * restore, say), the connection is dropped. Recompa never keeps the RomM password. Nothing here is
+ * logged.
  */
 class RommAccount(private val context: Context) {
-    private data class Stored(
-        val url: String,
-        val sealedToken: String,
-        val tokenId: Long? = null,
-        val deviceId: String? = null,
-        val clientDeviceIdentifier: String,
-        val username: String? = null,
-        val version: String,
-        val connectedAt: Long,
-    ) {
-        fun toJson(): JSONObject = JSONObject()
-            .put("url", url).put("sealedToken", sealedToken).put("tokenId", tokenId ?: JSONObject.NULL)
-            .put("deviceId", deviceId ?: JSONObject.NULL).put("clientDeviceIdentifier", clientDeviceIdentifier)
-            .put("username", username ?: JSONObject.NULL).put("version", version).put("connectedAt", connectedAt)
-
-        companion object {
-            fun fromJson(o: JSONObject) = Stored(
-                url = o.getString("url"),
-                sealedToken = o.getString("sealedToken"),
-                tokenId = if (o.isNull("tokenId")) null else o.getLong("tokenId"),
-                deviceId = if (o.isNull("deviceId")) null else o.getString("deviceId"),
-                clientDeviceIdentifier = o.getString("clientDeviceIdentifier"),
-                username = if (o.isNull("username")) null else o.getString("username"),
-                version = o.getString("version"),
-                connectedAt = o.getLong("connectedAt"),
-            )
-        }
-    }
-
-    private val file get() = File(context.applicationContext.noBackupFilesDir, "romm_account.json")
+    private val store = SecureStore.file(context, SOURCE)
+    private val legacyFile get() = File(context.applicationContext.noBackupFilesDir, "romm_account.json")
     private val idFile get() = File(context.applicationContext.noBackupFilesDir, "romm_device_id")
     private val _connection = MutableStateFlow(load())
 
@@ -81,17 +48,7 @@ class RommAccount(private val context: Context) {
     }
 
     fun save(connection: RommConnection) = synchronized(this) {
-        val stored = Stored(
-            url = connection.url,
-            sealedToken = TokenCipher.seal(key(), connection.token),
-            tokenId = connection.tokenId,
-            deviceId = connection.deviceId,
-            clientDeviceIdentifier = clientDeviceIdentifier(),
-            username = connection.username,
-            version = connection.version,
-            connectedAt = connection.connectedAt,
-        )
-        file.writeText(stored.toJson().toString())
+        store.write(RommSecrets.toMap(connection, clientDeviceIdentifier()))
         _connection.value = connection
     }
 
@@ -111,39 +68,70 @@ class RommAccount(private val context: Context) {
 
     /** Forgets the connection and its key, without asking RomM. */
     fun forget() = synchronized(this) {
-        file.delete()
-        runCatching { keyStore().deleteEntry(KEY_ALIAS) }
+        SecureStore.forget(context, SOURCE)
+        legacyFile.delete()
         _connection.value = null
     }
 
     private fun load(): RommConnection? {
-        val stored = runCatching { Stored.fromJson(JSONObject(file.readText())) }.getOrNull() ?: return null
-        val token = runCatching { TokenCipher.open(key(), stored.sealedToken) }.getOrNull()
-        if (token == null) {
+        store.read()?.let { return RommSecrets.fromMap(it) }
+        if (store.exists) {
             // Sealed with a key this device no longer has: start again.
-            file.delete()
+            store.delete()
             return null
         }
-        return RommConnection(stored.url, token, stored.tokenId, stored.deviceId, stored.username, stored.version, stored.connectedAt)
+        return migrateLegacy()
     }
 
-    private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-
-    private fun key(): SecretKey {
-        (keyStore().getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build(),
-        )
-        return generator.generateKey()
+    /** Recompa before the common secret store kept RomM in romm_account.json, its token sealed alone. */
+    private fun migrateLegacy(): RommConnection? {
+        if (!legacyFile.exists()) return null
+        val connection = runCatching {
+            val o = JSONObject(legacyFile.readText())
+            val token = TokenCipher.open(SecureStore.key(SecureStore.alias(SOURCE)), o.getString("sealedToken")) ?: return@runCatching null
+            RommConnection(
+                url = o.getString("url"),
+                token = token,
+                tokenId = if (o.isNull("tokenId")) null else o.getLong("tokenId"),
+                deviceId = if (o.isNull("deviceId")) null else o.getString("deviceId"),
+                username = if (o.isNull("username")) null else o.getString("username"),
+                version = o.getString("version"),
+                connectedAt = o.getLong("connectedAt"),
+            )
+        }.getOrNull()
+        if (connection != null) store.write(RommSecrets.toMap(connection, clientDeviceIdentifier()))
+        legacyFile.delete()
+        return connection
     }
 
     private companion object {
-        const val KEYSTORE = "AndroidKeyStore"
-        const val KEY_ALIAS = "recompa_romm"
+        /** Same Keystore alias as before (recompa_romm), so the migration opens the old token. */
+        const val SOURCE = "romm"
+    }
+}
+
+/** A RomM connection as the secret store keeps it: every field, all sealed together. */
+object RommSecrets {
+    fun toMap(c: RommConnection, clientDeviceIdentifier: String): Map<String, String> = buildMap {
+        put("url", c.url)
+        put("token", c.token)
+        c.tokenId?.let { put("tokenId", it.toString()) }
+        c.deviceId?.let { put("deviceId", it) }
+        c.username?.let { put("username", it) }
+        put("version", c.version)
+        put("connectedAt", c.connectedAt.toString())
+        put("clientDeviceIdentifier", clientDeviceIdentifier)
+    }
+
+    fun fromMap(m: Map<String, String>): RommConnection? {
+        return RommConnection(
+            url = m["url"] ?: return null,
+            token = m["token"] ?: return null,
+            tokenId = m["tokenId"]?.toLongOrNull(),
+            deviceId = m["deviceId"],
+            username = m["username"],
+            version = m["version"] ?: return null,
+            connectedAt = m["connectedAt"]?.toLongOrNull() ?: 0,
+        )
     }
 }

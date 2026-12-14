@@ -36,13 +36,13 @@ class SourceMatchStore(context: Context) {
     fun clearRomm() = set(RommSource.ID, emptySet())
 
     /** Ports of [ports] found in GameNative's [state], when it was looked at. */
-    fun updateGameNative(ports: List<Port>, state: GameNativeSource.State) {
+    fun updateGameNative(ports: List<Port>, state: LocalFolderSource.State) {
         val ids = when (state) {
-            is GameNativeSource.State.Connected -> SourceMatches.exactPortIds(ports, state.games)
-            GameNativeSource.State.Scanning -> return
+            is LocalFolderSource.State.Connected -> SourceMatches.exactPortIds(ports, state.games)
+            LocalFolderSource.State.Scanning -> return
             else -> emptySet()
         }
-        set(GameNativeSource.ID, ids)
+        set(LocalFolderSource.ID, ids)
     }
 
     private fun set(source: String, ids: Set<String>) {
@@ -53,6 +53,6 @@ class SourceMatchStore(context: Context) {
     }
 
     private companion object {
-        val SOURCES = listOf(GameNativeSource.ID, RommSource.ID)
+        val SOURCES = listOf(LocalFolderSource.ID, RommSource.ID)
     }
 }

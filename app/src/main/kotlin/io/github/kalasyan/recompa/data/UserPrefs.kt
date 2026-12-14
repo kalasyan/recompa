@@ -3,6 +3,7 @@ package io.github.kalasyan.recompa.data
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.core.content.edit
 import io.github.kalasyan.recompa.core.catalog.PortSort
 import io.github.kalasyan.recompa.core.net.Servers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -204,6 +205,16 @@ class UserPrefs(private val context: Context) {
         _gameNativeSync.value = uri
     }
 
+    private val _gamesFolder = MutableStateFlow(prefs.getString(GAMES_FOLDER, null))
+
+    /** Where game files from Steam, GOG or RomM go (a SAF tree URI), one subfolder per game; null until chosen. */
+    val gamesFolder: StateFlow<String?> = _gamesFolder.asStateFlow()
+
+    fun setGamesFolder(uri: String?) {
+        prefs.edit { if (uri == null) remove(GAMES_FOLDER) else putString(GAMES_FOLDER, uri) }
+        _gamesFolder.value = uri
+    }
+
     /** Whether Recompa already asked for the notification permission, so it asks only once. */
     var askedNotificationPermission: Boolean
         get() = prefs.getBoolean(ASKED_NOTIFY, false)
@@ -228,5 +239,6 @@ class UserPrefs(private val context: Context) {
         const val VERSION_PING_ATTEMPT = "version_ping_attempt"
         const val GAMENATIVE_TREE = "source_gamenative_tree"
         const val GAMENATIVE_SYNC = "source_gamenative_sync"
+        const val GAMES_FOLDER = "games_folder_tree"
     }
 }

@@ -13,13 +13,14 @@ import io.github.kalasyan.recompa.data.VoteStore
 import io.github.kalasyan.recompa.display.SecondScreen
 import io.github.kalasyan.recompa.install.InstallManager
 import io.github.kalasyan.recompa.install.UpdateCheckWorker
-import io.github.kalasyan.recompa.sources.GameNativeSource
+import io.github.kalasyan.recompa.sources.LocalFolderSource
 import io.github.kalasyan.recompa.sources.PcCopier
 import io.github.kalasyan.recompa.sources.SourceChoices
 import io.github.kalasyan.recompa.sources.SourceMatchStore
 import io.github.kalasyan.recompa.sources.RommConnect
 import io.github.kalasyan.recompa.sources.RommChoices
 import io.github.kalasyan.recompa.sources.RommDownloads
+import io.github.kalasyan.recompa.sources.GameDownloads
 import io.github.kalasyan.recompa.sources.RommSource
 import io.github.kalasyan.recompa.sources.RommSuggester
 import io.github.kalasyan.recompa.data.RommAccount
@@ -37,14 +38,24 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val votes: VoteStore by lazy { VoteStore(this) }
     val secondScreen: SecondScreen by lazy { SecondScreen(this, prefs) }
     val drivers: DriverManager by lazy { DriverManager(this) }
-    val gameNative: GameNativeSource by lazy { GameNativeSource(this, prefs) }
+    val localFolder: LocalFolderSource by lazy { LocalFolderSource(this, prefs) }
     val pcCopier: PcCopier by lazy { PcCopier(this) }
     val sourceChoices: SourceChoices by lazy { SourceChoices(this) }
     val sourceMatches: SourceMatchStore by lazy { SourceMatchStore(this) }
     val romm: RommAccount by lazy { RommAccount(this) }
     val rommSource: RommSource by lazy { RommSource(romm, RommHttp.api) }
     val rommChoices: RommChoices by lazy { RommChoices(this) }
-    val rommDownloads: RommDownloads by lazy { RommDownloads(this, romm, storage::freeBytes) }
+    val gameDownloads: GameDownloads by lazy {
+        GameDownloads(this) { source ->
+            when (source) {
+                RommSource.ID -> romm.connection.value?.let { c ->
+                    io.github.kalasyan.recompa.core.download.HttpByteSource(RommHttp.downloadClient, mapOf("Authorization" to "Bearer ${c.token}"))
+                }
+                else -> null
+            }
+        }
+    }
+    val rommDownloads: RommDownloads by lazy { RommDownloads(romm, gameDownloads) }
     val rommSuggester: RommSuggester by lazy { RommSuggester(this, romm, rommSource, rommChoices, sourceMatches) }
     val rommConnect: RommConnect by lazy { RommConnect(romm, RommHttp.api, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
 

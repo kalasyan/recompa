@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
-    <string name="sources_title">Game sources</string>
-    <string name="sources_help">Where Recompa looks for your own copies of PC games: GameNative (a RomM server will come later).</string>
-    <string name="sources_gn_not_installed">GameNative isn\'t installed. It downloads the PC games you own on Steam, GOG or Epic, and Recompa can take the files a port needs from there.</string>
-    <string name="sources_gn_get">Get GameNative</string>
-    <string name="sources_gn_no_folder">In GameNative, turn on Settings &gt; Interface &gt; Use external storage, then choose the GameNative folder here.</string>
+    <string name="sources_title">Accounts and sources</string>
+    <string name="sources_help">Where Recompa gets your own copies of games: RomM, a local folder and, soon, Steam and GOG.</string>
+    <string name="sources_gn_no_folder">Choose a folder with your PC games, one folder per game (for example, GameNative\'s folder if you use a microSD card).</string>
     <string name="sources_gn_pick">Choose folder</string>
-    <string name="sources_gn_open">Open GameNative</string>
     <string name="sources_gn_scanning">Looking for games…</string>
     <string name="sources_gn_rescan">Search again</string>
     <string name="sources_gn_remove">Remove</string>
-    <string name="sources_gn_lost">Recompa can\'t read the GameNative folder any more. Choose it again.</string>
-    <string name="sources_gn_wrong">That folder isn\'t GameNative\'s. Choose the GameNative folder, the one with Steam, GOG or Epic inside.</string>
+    <string name="sources_gn_lost">Recompa can\'t read that folder any more. Choose it again.</string>
+    <string name="sources_gn_wrong">Recompa can\'t read that folder. Choose another one.</string>
     <string name="sources_gn_sync">Frontend sync folder (optional)</string>
     <string name="sources_gn_sync_help">If you use GameNative\'s frontend sync, choose its folder too: it tells Recompa each game\'s store.</string>
     <string name="sources_romm">RomM server</string>
@@ -21,14 +18,14 @@
         <item quantity="one">%d game found</item>
         <item quantity="other">%d games found</item>
     </plurals>
-    <string name="gn_take">Take from GameNative</string>
+    <string name="gn_take">Take from the local folder</string>
     <string name="gn_searching">Looking in GameNative…</string>
     <string name="gn_linux">This port needs the Linux build of the game, and GameNative downloads the Windows one.</string>
-    <string name="gn_read_failed">Recompa couldn\'t read that folder. Choose it again in Settings &gt; Game sources.</string>
-    <string name="gn_not_found">It isn\'t in your GameNative folder.</string>
+    <string name="gn_read_failed">Recompa couldn\'t read that folder. Choose it again in Settings &gt; Accounts and sources.</string>
+    <string name="gn_not_found">It isn\'t in your local folder.</string>
     <string name="gn_pick_by_hand">Choose the game\'s folder by hand</string>
     <string name="gn_confirm">These look like this game. Which one is yours?</string>
-    <string name="gn_found">Found in GameNative: %1$s (%2$s)</string>
+    <string name="gn_found">Found in your folder: %1$s (%2$s)</string>
     <string name="gn_reading">Reading the game\'s folder…</string>
     <string name="gn_missing">Missing in that folder: %s. The port may not work; you can go on anyway.</string>
     <string name="gn_speed">%1$s/s · %2$s left</string>
@@ -45,5 +42,13 @@
     <string name="copy_channel">Copying game files</string>
     <string name="copy_progress">Files: %1$d/%2$d · %3$s of %4$s</string>
     <string name="filter_ready">Ready to play</string>
-    <string name="gn_have_chip">You have it in GameNative</string>
+    <string name="gn_have_chip">You have it in your folder</string>
+    <string name="src_soon">Coming soon: sign in to bring the games you own.</string>
+    <string name="local_title">Local folder</string>
+    <string name="games_folder_title">Games folder</string>
+    <string name="games_folder_help">Where Recompa puts the game files it brings from Steam, GOG or RomM: one folder per game. Internal storage or an SD card.</string>
+    <string name="games_folder_none">Not chosen yet. A Juegos folder in internal storage works well.</string>
+    <string name="games_folder_free">%1$s · %2$s free</string>
+    <string name="games_folder_pick">Choose folder</string>
+    <string name="games_folder_change">Change</string>
 </resources>
