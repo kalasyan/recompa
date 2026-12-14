@@ -55,7 +55,7 @@
     <string name="romm_pause">Pause</string>
     <string name="romm_resume">Resume</string>
     <string name="romm_paused">Download paused: %s</string>
-    <string name="romm_dl_queued">Waiting to download…</string>
+    <string name="romm_dl_queued">Waiting for your RomM…</string>
     <string name="romm_dl_title">ROM of %s</string>
     <string name="romm_dl_percent">%d %%</string>
     <string name="romm_no_space">Not enough space: %s are needed.</string>

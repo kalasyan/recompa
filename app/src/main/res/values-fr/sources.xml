@@ -2,19 +2,19 @@
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
     <string name="sources_title">Sources de jeux</string>
-    <string name="sources_help">Où Recompa cherche tes propres copies de jeux PC : GameNative (un serveur RomM viendra plus tard).</string>
-    <string name="sources_gn_not_installed">GameNative n\'est pas installé. Il télécharge les jeux PC que tu possèdes sur Steam, GOG ou Epic, et Recompa peut y prendre les fichiers qu\'un port demande.</string>
+    <string name="sources_help">Où Recompa cherche vos propres copies de jeux PC : GameNative (un serveur RomM viendra plus tard).</string>
+    <string name="sources_gn_not_installed">GameNative n\'est pas installé. Il télécharge les jeux PC que vous possédez sur Steam, GOG ou Epic, et Recompa peut y prendre les fichiers qu\'un port demande.</string>
     <string name="sources_gn_get">Obtenir GameNative</string>
-    <string name="sources_gn_no_folder">Dans GameNative, active Paramètres &gt; Interface &gt; Utiliser le stockage externe, puis choisis ici le dossier GameNative.</string>
+    <string name="sources_gn_no_folder">Dans GameNative, activez Paramètres &gt; Interface &gt; Utiliser le stockage externe, puis choisissez ici le dossier GameNative.</string>
     <string name="sources_gn_pick">Choisir le dossier</string>
     <string name="sources_gn_open">Ouvrir GameNative</string>
     <string name="sources_gn_scanning">Recherche des jeux…</string>
     <string name="sources_gn_rescan">Chercher à nouveau</string>
     <string name="sources_gn_remove">Retirer</string>
-    <string name="sources_gn_lost">Recompa ne peut plus lire le dossier de GameNative. Choisis-le à nouveau.</string>
-    <string name="sources_gn_wrong">Ce dossier n\'est pas celui de GameNative. Choisis le dossier GameNative, celui qui contient Steam, GOG ou Epic.</string>
+    <string name="sources_gn_lost">Recompa ne peut plus lire le dossier de GameNative. Choisissez-le à nouveau.</string>
+    <string name="sources_gn_wrong">Ce dossier n\'est pas celui de GameNative. Choisissez le dossier GameNative, celui qui contient Steam, GOG ou Epic.</string>
     <string name="sources_gn_sync">Dossier frontend sync (facultatif)</string>
-    <string name="sources_gn_sync_help">Si tu utilises le frontend sync de GameNative, choisis aussi son dossier : il indique à Recompa la boutique de chaque jeu.</string>
+    <string name="sources_gn_sync_help">Si vous utilisez le frontend sync de GameNative, choisissez aussi son dossier : il indique à Recompa la boutique de chaque jeu.</string>
     <string name="sources_romm">Serveur RomM</string>
     <string name="sources_off">Désactivé</string>
     <plurals name="sources_gn_found">
@@ -25,13 +25,13 @@
     <string name="gn_take">Prendre dans GameNative</string>
     <string name="gn_searching">Recherche dans GameNative…</string>
     <string name="gn_linux">Ce port a besoin de la version Linux du jeu, et GameNative télécharge celle pour Windows.</string>
-    <string name="gn_read_failed">Recompa n\'a pas pu lire ce dossier. Choisis-le à nouveau dans Paramètres &gt; Sources de jeux.</string>
-    <string name="gn_not_found">Il n\'est pas dans ton dossier GameNative.</string>
+    <string name="gn_read_failed">Recompa n\'a pas pu lire ce dossier. Choisissez-le à nouveau dans Paramètres &gt; Sources de jeux.</string>
+    <string name="gn_not_found">Il n\'est pas dans votre dossier GameNative.</string>
     <string name="gn_pick_by_hand">Choisir le dossier du jeu à la main</string>
-    <string name="gn_confirm">Ceux-ci ressemblent à ce jeu. Lequel est le tien ?</string>
+    <string name="gn_confirm">Ceux-ci ressemblent à ce jeu. Lequel est le vôtre ?</string>
     <string name="gn_found">Trouvé dans GameNative : %1$s (%2$s)</string>
     <string name="gn_reading">Lecture du dossier du jeu…</string>
-    <string name="gn_missing">Il manque dans ce dossier : %s. Le port risque de ne pas marcher ; tu peux continuer quand même.</string>
+    <string name="gn_missing">Il manque dans ce dossier : %s. Le port risque de ne pas marcher ; vous pouvez continuer quand même.</string>
     <string name="gn_speed">%1$s/s · encore %2$s</string>
     <string name="gn_no_space">Pas assez d\'espace libre : il manque %s.</string>
     <string name="gn_copy_failed">La copie a échoué.</string>
@@ -39,12 +39,12 @@
     <string name="gn_copied">Copié : le port trouvera les fichiers dans son dossier.</string>
     <string name="gn_make_zip">Créer le .zip</string>
     <string name="gn_copy_folder">Copier dans le dossier du port</string>
-    <string name="gn_pick_path">Dans le port, choisis ce dossier : %s</string>
+    <string name="gn_pick_path">Dans le port, choisissez ce dossier : %s</string>
     <string name="gn_open_port">Ouvrir le port</string>
     <string name="gn_other">Utiliser un autre dossier</string>
     <string name="gn_internal">Stockage interne</string>
     <string name="copy_channel">Copie de fichiers de jeux</string>
     <string name="copy_progress">Fichiers : %1$d/%2$d · %3$s sur %4$s</string>
     <string name="filter_ready">Prêt à jouer</string>
-    <string name="gn_have_chip">Tu l\'as dans GameNative</string>
+    <string name="gn_have_chip">Vous l\'avez dans GameNative</string>
 </resources>

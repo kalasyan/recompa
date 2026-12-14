@@ -28,7 +28,7 @@
     <string name="dual_screen">Doble pantalla</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Abrir el repositorio en el navegador</string>
-    <string name="files_disclaimer">Recompa no incluye ni descarga juegos. Necesitas tu propia copia legítima.</string>
+    <string name="files_disclaimer">Recompa no incluye ni descarga juegos de internet. Necesitas tu propia copia legítima: elígela en el dispositivo, cógela de GameNative o tráela de tu propio servidor RomM.</string>
     <string name="phase_downloading">Descargando…</string>
     <string name="phase_paused">En pausa</string>
     <string name="action_pause">Pausar</string>

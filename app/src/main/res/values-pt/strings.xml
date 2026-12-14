@@ -28,7 +28,7 @@
     <string name="dual_screen">Tela dupla</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Abrir o repositório no navegador</string>
-    <string name="files_disclaimer">O Recompa não inclui nem baixa jogos. Você precisa da sua própria cópia legítima.</string>
+    <string name="files_disclaimer">O Recompa não inclui nem baixa jogos da internet. Você precisa da sua própria cópia legítima: escolha-a no dispositivo, pegue-a do GameNative ou traga-a do seu próprio servidor RomM.</string>
     <string name="phase_downloading">Baixando…</string>
     <string name="phase_paused">Pausado</string>
     <string name="action_pause">Pausar</string>

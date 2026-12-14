@@ -29,7 +29,7 @@
     <string name="dual_screen">Dual screen</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Open the repository in the browser</string>
-    <string name="files_disclaimer">Recompa does not include or download games. You need your own legitimate copy.</string>
+    <string name="files_disclaimer">Recompa doesn\'t include or download games from the internet. You need your own legitimate copy: pick it on your device, take it from GameNative or bring it from your own RomM server.</string>
     <string name="phase_downloading">Downloading…</string>
     <string name="phase_paused">Paused</string>
     <string name="action_pause">Pause</string>
