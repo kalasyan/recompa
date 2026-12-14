@@ -82,14 +82,23 @@ class GameDownloads(
      */
     fun start(plan: DownloadPlan, target: Target, spaceFactor: Int = 1, zip: File? = null) {
         synchronized(jobs) {
-            if (jobs[plan.key]?.isActive == true) return
-            stopping.remove(plan.key)
+            // Resume while a pause is still settling: the new run waits for the old one to stop.
+            val previous = jobs[plan.key]?.takeIf { it.isActive }
+            if (previous != null && plan.key !in stopping) return
+            if (previous == null) stopping.remove(plan.key)
             // Another plan under the same key (a new build): what was done of the old one doesn't count.
             if (_items.value[plan.key]?.plan?.let { it != plan } == true) File(dir(plan.key), "state.json").delete()
             val item = Item(plan, target, Status.Queued, spaceFactor, zip?.path)
             _items.update { it + (plan.key to item) }
             persist(item)
-            jobs[plan.key] = scope.launch { slots.withPermit { run(plan.key) } }
+            jobs[plan.key] = scope.launch {
+                if (previous != null) {
+                    previous.join()
+                    synchronized(jobs) { stopping.remove(plan.key) }
+                    set(plan.key, Status.Queued)
+                }
+                slots.withPermit { run(plan.key) }
+            }
         }
         PcCopyService.start(context)
     }
