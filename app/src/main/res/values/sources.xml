@@ -43,7 +43,6 @@
     <string name="copy_progress">Files: %1$d/%2$d · %3$s of %4$s</string>
     <string name="filter_ready">Ready to play</string>
     <string name="gn_have_chip">You have it in your folder</string>
-    <string name="src_soon">Coming soon: sign in to bring the games you own.</string>
     <string name="local_title">Local folder</string>
     <string name="games_folder_title">Games folder</string>
     <string name="games_folder_help">Where Recompa puts the game files it brings from Steam, GOG or RomM: one folder per game. Internal storage or an SD card.</string>

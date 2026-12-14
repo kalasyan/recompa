@@ -22,6 +22,8 @@ import io.github.kalasyan.recompa.sources.RommChoices
 import io.github.kalasyan.recompa.sources.RommDownloads
 import io.github.kalasyan.recompa.sources.GameDownloads
 import io.github.kalasyan.recompa.steam.SteamAccount
+import io.github.kalasyan.recompa.gog.GogAccount
+import io.github.kalasyan.recompa.gog.GogDownloads
 import io.github.kalasyan.recompa.steam.SteamConnect
 import io.github.kalasyan.recompa.steam.SteamDownloads
 import io.github.kalasyan.recompa.sources.RommSource
@@ -51,9 +53,13 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val steam: SteamAccount by lazy { SteamAccount(this) }
     val steamDownloads: SteamDownloads by lazy { SteamDownloads(steam) }
     val steamConnect: SteamConnect by lazy { SteamConnect(steam, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
+    val gog: GogAccount by lazy { GogAccount(this) }
+    val gogDownloads: GogDownloads by lazy { GogDownloads(gog) }
     val gameDownloads: GameDownloads by lazy {
         GameDownloads(this) { source ->
             when (source) {
+                io.github.kalasyan.recompa.core.gog.GogContent.SOURCE ->
+                    gog.login.value?.takeIf { !it.expired }?.let { gogDownloads.byteSource }
                 io.github.kalasyan.recompa.core.steam.SteamPlanner.SOURCE ->
                     steam.login.value?.takeIf { !it.expired }?.let { steamDownloads.byteSource }
                 RommSource.ID -> romm.connection.value?.let { c ->

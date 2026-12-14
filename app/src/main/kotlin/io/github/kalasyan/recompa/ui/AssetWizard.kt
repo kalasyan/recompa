@@ -60,6 +60,7 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
         if (inGameNative(port)) Pill(stringResource(R.string.gn_have_chip), color = OkGreen, textColor = Color.White)
         if (inRomm(port)) Pill(stringResource(R.string.romm_have_chip), color = OkGreen, textColor = Color.White)
         if (inSteam(port)) Pill(stringResource(R.string.steam_have_chip), color = OkGreen, textColor = Color.White)
+        if (inGog(port)) Pill(stringResource(R.string.gog_have_chip), color = OkGreen, textColor = Color.White)
         assets.forEach { AssetCard(port, it, files) }
         Text(
             stringResource(R.string.files_disclaimer),
@@ -122,6 +123,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
                 // A PC game's files can come from the player's Steam, or their local folder.
                 SteamTake(port, asset)
+                GogTake(port, asset)
                 if (gameNativeOffered(port, asset)) {
                     GameNativeTake(port, asset) { file, name -> step = AssetStep.Ready(file, name, verified = false, sha1 = null) }
                 }
@@ -181,7 +183,11 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 if (ready == null) Button(onClick = onPick, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
                 else OutlinedButton(onClick = onPick, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
             }
-            if (step !is AssetStep.Ready && step !is AssetStep.Delivered) SteamTake(port, asset)
+            if (step !is AssetStep.Ready && step !is AssetStep.Delivered) {
+                // Steam first when the player has the game in both.
+                SteamTake(port, asset)
+                GogTake(port, asset)
+            }
             if (gameNativeOffered(port, asset) && step !is AssetStep.Ready && step !is AssetStep.Delivered) {
                 GameNativeTake(port, asset) { file, name -> step = AssetStep.Ready(file, name, verified = false, sha1 = null) }
             }

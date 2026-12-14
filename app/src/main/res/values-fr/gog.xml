@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > GOG, and Download from GOG on a file's card. -->
+<resources>
+    <string name="gog_help">Connectez-vous sur la page de GOG pour télécharger les fichiers des jeux que vous possédez sur GOG.</string>
+    <string name="gog_sign_in">Se connecter à GOG</string>
+    <string name="gog_typing_hint">Pour écrire, utilisez l\'écran tactile ou un clavier.</string>
+    <string name="gog_connected">Connecté en tant que %1$s · Jeux : %2$d</string>
+    <string name="gog_signed_out">Déconnecté de GOG sur cet appareil.</string>
+    <string name="gog_expired">GOG n\'accepte plus cette connexion. Reconnectez-vous à GOG.</string>
+    <string name="gog_err_unreachable">Impossible de joindre GOG pour le moment. Vérifiez la connexion et réessayez.</string>
+    <string name="gog_err_failed">Un problème est survenu avec GOG. Réessayez.</string>
+    <string name="gog_err_not_owned">Ce compte GOG n\'a pas le jeu.</string>
+    <string name="gog_err_old_build">Ce jeu GOG ne peut pas encore être téléchargé depuis Recompa.</string>
+    <string name="gog_err_no_build">GOG n\'a pas de version de ce jeu pour ce que prend le port.</string>
+    <string name="gog_err_download">Le téléchargement depuis GOG s\'est arrêté. Réessayez.</string>
+    <string name="gog_planning">Recherche du jeu sur GOG…</string>
+    <string name="gog_download">Télécharger depuis GOG · %s</string>
+    <string name="gog_downloading">Téléchargement depuis GOG…</string>
+    <string name="gog_paused">Téléchargement GOG en pause.</string>
+    <string name="gog_done">Téléchargé depuis GOG.</string>
+    <string name="gog_have_chip">Vous l\'avez sur GOG</string>
+</resources>

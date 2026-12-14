@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > GOG, and Download from GOG on a file's card. -->
+<resources>
+    <string name="gog_help">Melde dich auf der Seite von GOG an, um die Dateien deiner GOG-Spiele zu laden.</string>
+    <string name="gog_sign_in">Bei GOG anmelden</string>
+    <string name="gog_typing_hint">Zum Tippen nutze den Touchscreen oder eine Tastatur.</string>
+    <string name="gog_connected">Verbunden als %1$s · Spiele: %2$d</string>
+    <string name="gog_signed_out">Auf diesem Gerät von GOG abgemeldet.</string>
+    <string name="gog_expired">GOG nimmt diese Anmeldung nicht mehr an. Melde dich erneut an.</string>
+    <string name="gog_err_unreachable">GOG ist gerade nicht erreichbar. Prüfe die Verbindung und versuch es erneut.</string>
+    <string name="gog_err_failed">Bei GOG ist etwas schiefgegangen. Versuch es noch einmal.</string>
+    <string name="gog_err_not_owned">Dieses GOG-Konto hat das Spiel nicht.</string>
+    <string name="gog_err_old_build">Dieses GOG-Spiel kann noch nicht über Recompa geladen werden.</string>
+    <string name="gog_err_no_build">GOG hat keine Version dieses Spiels für das, was der Port braucht.</string>
+    <string name="gog_err_download">Der Download von GOG wurde abgebrochen. Versuch es noch einmal.</string>
+    <string name="gog_planning">Spiel auf GOG wird geprüft…</string>
+    <string name="gog_download">Von GOG laden · %s</string>
+    <string name="gog_downloading">Wird von GOG geladen…</string>
+    <string name="gog_paused">GOG-Download pausiert.</string>
+    <string name="gog_done">Von GOG geladen.</string>
+    <string name="gog_have_chip">Du hast es auf GOG</string>
+</resources>

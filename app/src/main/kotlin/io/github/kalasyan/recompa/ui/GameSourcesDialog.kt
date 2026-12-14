@@ -87,9 +87,7 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SteamSection()
                 HorizontalDivider()
-                // GOG: its sign-in comes next.
-                Text("GOG", style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.src_soon), style = MaterialTheme.typography.bodySmall)
+                GogSection()
                 HorizontalDivider()
                 RommSection()
                 HorizontalDivider()

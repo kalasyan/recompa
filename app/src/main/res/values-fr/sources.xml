@@ -44,7 +44,6 @@
     <string name="copy_progress">Fichiers : %1$d/%2$d · %3$s sur %4$s</string>
     <string name="filter_ready">Prêt à jouer</string>
     <string name="gn_have_chip">Vous l\'avez dans votre dossier</string>
-    <string name="src_soon">Bientôt : connectez-vous pour récupérer les jeux que vous possédez.</string>
     <string name="local_title">Dossier local</string>
     <string name="games_folder_title">Dossier des jeux</string>
     <string name="games_folder_help">Où Recompa met les fichiers de jeu qu\'il récupère de Steam, GOG ou RomM : un dossier par jeu. Stockage interne ou carte SD.</string>
