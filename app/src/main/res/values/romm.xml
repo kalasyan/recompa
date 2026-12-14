@@ -37,7 +37,7 @@
     <string name="romm_revoke_too">Disconnected. Revoke the token in RomM too (Settings → Client tokens).</string>
     <string name="romm_back">Back</string>
     <string name="romm_have_it">Have a RomM server? Connect it in Settings to bring your ROMs from it.</string>
-    <string name="romm_have_chip">On your RomM</string>
+    <string name="romm_have_chip">You have it on RomM</string>
     <string name="romm_bring_from">Bring from RomM</string>
     <string name="romm_searching">Looking in your RomM…</string>
     <string name="romm_found">Found in your RomM: %1$s (%2$s)</string>

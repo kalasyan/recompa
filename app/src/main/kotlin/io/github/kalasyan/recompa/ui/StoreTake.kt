@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -292,17 +293,19 @@ fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
     val ownFolder = asset.delivery.mode == DeliveryMode.SHARED_FOLDER
     val where = gamesFolderLabel(context, target.uri.toUri()) + (if (target.base.isNotBlank()) " > " + target.base else "")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.files_ready_in, where), color = ReadyGreen)
-        if (!ownFolder) {
-            // One file (Starbound's packed.pak): the port asks for that file, not a folder.
-            val single = item.plan.files.singleOrNull()
-            if (single != null) Text(stringResource(R.string.files_pick_file, where + " > " + single.path.replace("/", " > ")),
-                style = MaterialTheme.typography.bodySmall)
-            else Text(stringResource(R.string.gn_pick_path, where), style = MaterialTheme.typography.bodySmall)
+        ReadyBox {
+            Text(stringResource(R.string.files_ready_in, where), color = ReadyGreen, style = MaterialTheme.typography.titleSmall)
+            if (!ownFolder) {
+                // One file (Starbound's packed.pak): the port asks for that file, not a folder.
+                val single = item.plan.files.singleOrNull()
+                if (single != null) Text(stringResource(R.string.files_pick_file, where + " > " + single.path.replace("/", " > ")),
+                    style = MaterialTheme.typography.bodySmall)
+                else Text(stringResource(R.string.gn_pick_path, where), style = MaterialTheme.typography.bodySmall)
+            }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!ownFolder) {
-                OutlinedButton(onClick = {
+                Button(onClick = {
                     manager.packageName(port)?.let { pkg -> context.packageManager.getLaunchIntentForPackage(pkg)?.let(context::startSafely) }
                 }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_open_port)) }
             }
@@ -373,41 +376,5 @@ fun UpdateNotice(port: Port, asset: Asset) {
             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.update_now)) }
             TextButton(onClick = { app.updateFlags.dismiss(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_not_now)) }
         }
-    }
-}
-
-/**
- * After installing a PC port: "You have it on Steam: Download · 9 GB" [Not now], when the game is
- * in the player's Steam or GOG and none of its files is there yet.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun StoreOfferBanner(port: Port) {
-    val context = LocalContext.current
-    val app = remember(context) { context.applicationContext as RecompaApplication }
-    val pending by app.storeOffers.pending.collectAsStateWithLifecycle()
-    val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
-    val ready by app.filesReady.ids.collectAsStateWithLifecycle()
-    val states by app.storePlans.states.collectAsStateWithLifecycle()
-    val have = sourcesWith(port) intersect connectedSources()
-    val hasFiles = port.id in ready || downloads.keys.any { it.startsWith("${port.id}/") }
-    val source = StoreOffer.choose(port, have, hasFiles, dismissed = port.id !in pending) ?: return
-    val asset = port.assets.firstOrNull { PcSourceRules.canTakeFromInstall(port, it) } ?: return
-    val starter = rememberStoreStarter(port, asset)
-    LaunchedEffect(source, asset.id) { app.storePlans.request(source, port, asset) }
-    val planned = (states[app.storePlans.key(source, port, asset)] as? StorePlans.State.Ready)?.planned
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.store_offer, storeName(source)), color = ReadyGreen)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (planned != null) {
-                OutlinedButton(onClick = { starter.start(planned) }, modifier = Modifier.focusRing()) {
-                    Text(stringResource(R.string.store_offer_download, Formatter.formatShortFileSize(context, planned.plan.totalBytes ?: 0)))
-                }
-            } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-            TextButton(onClick = { app.storeOffers.dismiss(port.id) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_not_now)) }
-        }
-        if (starter.missing == StorePlans.Where.NeedGamesFolder) Text(stringResource(R.string.steam_need_folder), style = MaterialTheme.typography.bodySmall)
     }
 }

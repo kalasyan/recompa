@@ -8,8 +8,6 @@
     <string name="store_retry">Réessayer</string>
     <string name="store_zipping">Création du .zip que prend le port…</string>
     <string name="store_err_download">Le téléchargement s\'est arrêté. Réessayez.</string>
-    <string name="store_offer">Vous l\'avez sur %s.</string>
-    <string name="store_offer_download">Télécharger · %s</string>
     <string name="files_ready_in">Prêt dans %s</string>
     <string name="files_delete">Supprimer les fichiers</string>
     <string name="files_delete_title">Supprimer les fichiers du jeu ?</string>
@@ -38,4 +36,5 @@
     <string name="sources_not_connected">Non connecté</string>
     <string name="sources_expired">Reconnectez-vous</string>
     <string name="sources_connected_as">Connecté en tant que %s</string>
+    <string name="asset_instructions">Instructions du port</string>
 </resources>

@@ -37,7 +37,7 @@
     <string name="romm_revoke_too">Déconnecté. Révoquez aussi le jeton dans RomM (Paramètres → Jetons client).</string>
     <string name="romm_back">Retour</string>
     <string name="romm_have_it">Vous avez RomM ? Connectez-le dans les Paramètres pour y prendre vos ROM.</string>
-    <string name="romm_have_chip">Dans votre RomM</string>
+    <string name="romm_have_chip">Vous l\'avez sur RomM</string>
     <string name="romm_bring_from">Prendre dans RomM</string>
     <string name="romm_searching">Recherche dans votre RomM…</string>
     <string name="romm_found">Trouvé dans votre RomM : %1$s (%2$s)</string>

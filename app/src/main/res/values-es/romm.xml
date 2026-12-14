@@ -37,7 +37,7 @@
     <string name="romm_revoke_too">Desconectado. Revoca también el token en RomM (Ajustes → Tokens de cliente).</string>
     <string name="romm_back">Atrás</string>
     <string name="romm_have_it">¿Tienes RomM? Conéctalo en Ajustes para traer tus ROMs.</string>
-    <string name="romm_have_chip">En tu RomM</string>
+    <string name="romm_have_chip">Lo tienes en RomM</string>
     <string name="romm_bring_from">Traer desde RomM</string>
     <string name="romm_searching">Buscando en tu RomM…</string>
     <string name="romm_found">Encontrado en tu RomM: %1$s (%2$s)</string>

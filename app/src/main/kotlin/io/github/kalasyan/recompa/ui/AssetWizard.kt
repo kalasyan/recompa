@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -77,7 +80,6 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
                 if (inGameNative(port)) Pill(stringResource(R.string.gn_have_chip), color = OkGreen, textColor = Color.White)
             }
         }
-        StoreOfferBanner(port)
         assets.forEach { AssetCard(port, it, files) }
         Text(
             stringResource(R.string.files_disclaimer),
@@ -92,7 +94,8 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
     val context = LocalContext.current
     val manager = rememberInstallManager()
     val scope = rememberCoroutineScope()
-    var step by remember(port.id, asset.id) { mutableStateOf<AssetStep>(AssetStep.Idle) }
+    // A file prepared or handed over before is still there: the card starts from it.
+    var step by remember(port.id, asset.id) { mutableStateOf(ReadyStore.load(files.workDir(port), asset) ?: AssetStep.Idle) }
 
     fun launchStep(block: suspend () -> AssetStep) {
         val previous = step
@@ -139,6 +142,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
     // A file prepared or handed over counts for "Ready to play".
     LaunchedEffect(step) {
         if (step is AssetStep.Ready || step is AssetStep.Delivered) app.filesReady.mark(port.id, true)
+        ReadyStore.save(files.workDir(port), asset, step)
     }
 
     Card(Modifier.fillMaxWidth()) {
@@ -148,8 +152,6 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 // Extras (a DLC): the game plays without them.
                 if (asset.optional) Pill(stringResource(R.string.asset_optional))
             }
-            // Nothing to pick: the player follows the steps by hand (or a source brings the files).
-            if (asset.manual) asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
 
             UpdateNotice(port, asset)
             // Downloaded from Steam or GOG into a folder: ready, and nothing else to choose.
@@ -160,19 +162,16 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
             }
 
             if (!asset.manual) when (val current = step) {
-                AssetStep.Idle -> {
-                    Text(stringResource(R.string.asset_pick_help), style = MaterialTheme.typography.bodySmall)
-                    asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
-                }
+                AssetStep.Idle -> Unit
                 AssetStep.Working -> {
                     Text(stringResource(R.string.asset_working))
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                is AssetStep.Ready -> {
+                is AssetStep.Ready -> ReadyBox {
                     if (current.verified) {
-                        Text(stringResource(R.string.asset_verified, current.fileName), color = OkGreen)
+                        Text(stringResource(R.string.asset_verified, current.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
                     } else {
-                        Text(stringResource(R.string.asset_unverifiable, current.fileName))
+                        Text(stringResource(R.string.asset_unverifiable, current.fileName), style = MaterialTheme.typography.titleSmall)
                         current.sha1?.let { Sha1(it) }
                     }
                     deliveryHint(asset)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -186,9 +185,8 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                     color = MaterialTheme.colorScheme.error,
                 )
                 AssetStep.Failed -> Text(stringResource(R.string.asset_failed), color = MaterialTheme.colorScheme.error)
-                is AssetStep.Delivered -> {
-                    Text(stringResource(R.string.asset_delivered, current.ready.fileName), color = OkGreen)
-                    asset.instructionsMd?.let { Text(it.trim(), style = MaterialTheme.typography.bodySmall) }
+                is AssetStep.Delivered -> ReadyBox {
+                    Text(stringResource(R.string.asset_delivered, current.ready.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
                 }
             }
             val ready = (step as? AssetStep.Ready) ?: (step as? AssetStep.Delivered)?.ready
@@ -218,8 +216,8 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
             }
 
             // Where the player has the game: Steam, GOG, RomM, the local folder; only those that have it.
+            val card = FileSources.card(have, connected)
             if (ready == null && !working) {
-                val card = FileSources.card(have, connected)
                 val pc = PcSourceRules.canTakeFromInstall(port, asset)
                 card.shown.forEach { source ->
                     when (source) {
@@ -233,26 +231,44 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 }
                 // A download already started from a store that no longer shows (signed out...): its progress.
                 stored?.let { s -> FileSource.entries.firstOrNull { it.id == s.plan.source }?.takeIf { it !in card.shown }?.let { StoreTake(it, port, asset, onFileReady) } }
-                // Connected but not known to have it: a quieter search.
-                if (FileSource.ROMM in connected && FileSource.ROMM !in card.shown && rommFits(asset)) {
-                    if (searchRomm) RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
-                    else TextButton(onClick = { searchRomm = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_search_in)) }
-                }
-                if (FileSource.LOCAL in connected && FileSource.LOCAL !in card.shown && gameNativeOffered(port, asset)) {
-                    if (searchLocal) GameNativeTake(port, asset, onFileReady)
-                    else TextButton(onClick = { searchLocal = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.local_search_in)) }
-                }
+                if (searchRomm) RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
+                if (searchLocal) GameNativeTake(port, asset, onFileReady)
                 if (card.connectHint) {
                     Text(stringResource(R.string.sources_connect_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
                 }
             }
 
-            // By hand, last.
-            if (!asset.manual) {
-                val pickLabel = stringResource(if (ready == null) R.string.asset_pick else R.string.asset_pick_other)
-                OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
+            // The port's own steps: open when nothing here can do it for the player.
+            val instructions = instructionsText(asset)
+            val sourceCanDoIt = card.shown.isNotEmpty() || stored != null
+            var instructionsOpen by remember(key, ready == null && !sourceCanDoIt) { mutableStateOf(ready == null && !sourceCanDoIt) }
+            // The quieter ways, in one row: search a source that isn't known to have it, pick by hand, the steps.
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (ready == null && !working) {
+                    if (FileSource.ROMM in connected && FileSource.ROMM !in card.shown && rommFits(asset) && !searchRomm) {
+                        TextButton(onClick = { searchRomm = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_search_in)) }
+                    }
+                    if (FileSource.LOCAL in connected && FileSource.LOCAL !in card.shown && gameNativeOffered(port, asset) && !searchLocal) {
+                        TextButton(onClick = { searchLocal = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.local_search_in)) }
+                    }
+                    if (card.connectHint) {
+                        TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
+                    }
+                }
+                if (!asset.manual) {
+                    val pickLabel = stringResource(if (ready == null) R.string.asset_pick else R.string.asset_pick_other)
+                    TextButton(onClick = { pickFile.launch(arrayOf("*/*")) }, enabled = !working, modifier = Modifier.focusRing()) { Text(pickLabel) }
+                }
+                if (instructions.isNotEmpty()) {
+                    TextButton(onClick = { instructionsOpen = !instructionsOpen }, modifier = Modifier.focusRing()) {
+                        Text((if (instructionsOpen) "▾ " else "▸ ") + stringResource(R.string.asset_instructions))
+                    }
+                }
+            }
+            if (instructionsOpen && instructions.isNotEmpty()) {
+                Text(markdownLite(instructions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -260,6 +276,67 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
 }
 
 private val OkGreen = Color(0xFF2E7D32)
+
+/** A file that is ready, in a soft green box. */
+@Composable
+internal fun ReadyBox(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(OkGreen.copy(alpha = 0.14f)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        content = content,
+    )
+}
+
+/** The port's steps for the file, and Recompa's own note on picking it. */
+@Composable
+private fun instructionsText(asset: Asset): String = listOfNotNull(
+    if (!asset.manual) stringResource(R.string.asset_pick_help) else null,
+    asset.instructionsMd?.trim()?.takeIf { it.isNotEmpty() },
+).joinToString("\n\n")
+
+/** **bold** and `code` of the catalog's instructions, without the marks. */
+internal fun markdownLite(text: String): androidx.compose.ui.text.AnnotatedString = androidx.compose.ui.text.buildAnnotatedString {
+    val pattern = Regex("""\*\*(.+?)\*\*|`([^`]+)`""")
+    var at = 0
+    for (m in pattern.findAll(text)) {
+        append(text.substring(at, m.range.first))
+        val bold = m.groups[1]?.value
+        if (bold != null) {
+            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(bold); pop()
+        } else {
+            pushStyle(androidx.compose.ui.text.SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                background = Color.White.copy(alpha = 0.08f)))
+            append(m.groups[2]!!.value); pop()
+        }
+        at = m.range.last + 1
+    }
+    append(text.substring(at))
+}
+
+/** What a file's card was at, kept next to the prepared file so the card shows it when opened again. */
+private object ReadyStore {
+    private fun file(dir: File, asset: Asset) = File(dir, "${asset.id}.ready.json")
+
+    fun save(dir: File, asset: Asset, step: AssetStep) {
+        val ready = (step as? AssetStep.Ready) ?: (step as? AssetStep.Delivered)?.ready
+        runCatching {
+            when {
+                ready != null -> file(dir, asset).apply { parentFile?.mkdirs() }.writeText(
+                    org.json.JSONObject().put("path", ready.file.path).put("name", ready.fileName).put("verified", ready.verified)
+                        .put("sha1", ready.sha1 ?: "").put("delivered", step is AssetStep.Delivered).toString(),
+                )
+                step == AssetStep.Idle -> file(dir, asset).delete()
+            }
+        }
+    }
+
+    fun load(dir: File, asset: Asset): AssetStep? = runCatching {
+        val o = org.json.JSONObject(file(dir, asset).readText())
+        val prepared = File(o.getString("path")).takeIf { it.exists() } ?: return null
+        val ready = AssetStep.Ready(prepared, o.getString("name"), o.optBoolean("verified"), o.optString("sha1").ifEmpty { null })
+        if (o.optBoolean("delivered")) AssetStep.Delivered(ready) else ready
+    }.getOrNull()
+}
 
 @Composable
 private fun Sha1(sha1: String) {

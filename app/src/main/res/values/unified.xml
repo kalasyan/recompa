@@ -8,8 +8,6 @@
     <string name="store_retry">Try again</string>
     <string name="store_zipping">Making the .zip the port takes…</string>
     <string name="store_err_download">The download stopped. Try again.</string>
-    <string name="store_offer">You have it on %s.</string>
-    <string name="store_offer_download">Download · %s</string>
     <string name="files_ready_in">Ready in %s</string>
     <string name="files_delete">Delete files</string>
     <string name="files_delete_title">Delete the game\'s files?</string>
@@ -38,4 +36,5 @@
     <string name="sources_not_connected">Not connected</string>
     <string name="sources_expired">Sign in again</string>
     <string name="sources_connected_as">Connected as %s</string>
+    <string name="asset_instructions">The port\'s instructions</string>
 </resources>

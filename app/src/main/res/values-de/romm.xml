@@ -37,7 +37,7 @@
     <string name="romm_revoke_too">Getrennt. Widerrufe das Token auch in RomM (Einstellungen → Client-Tokens).</string>
     <string name="romm_back">Zurück</string>
     <string name="romm_have_it">Du hast RomM? Verbinde es in den Einstellungen, um deine ROMs von dort zu holen.</string>
-    <string name="romm_have_chip">In deinem RomM</string>
+    <string name="romm_have_chip">Du hast es auf RomM</string>
     <string name="romm_bring_from">Aus RomM holen</string>
     <string name="romm_searching">Suche in deinem RomM…</string>
     <string name="romm_found">In deinem RomM gefunden: %1$s (%2$s)</string>
