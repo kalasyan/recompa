@@ -568,6 +568,10 @@ data class Asset(
 data class SteamApp(
     val appid: Long,
     val installdir: String? = null,
+    /** The branch the port takes, when not the default one. */
+    val branch: String? = null,
+    /** The depots to download, when not all of the build's. */
+    val depots: List<Long>? = null,
 )
 
 /**
