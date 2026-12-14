@@ -32,6 +32,14 @@ class SourceMatchStore(context: Context) {
         set(RommSource.ID, if (present) now + portId else now - portId)
     }
 
+    /** Ports of [ports] whose Steam game (the port's or a version's) is among [owned]. */
+    fun updateSteam(ports: List<Port>, owned: Set<Int>) {
+        val ids = if (owned.isEmpty()) emptySet() else ports.filter { port ->
+            listOfNotNull(port.steam) .plus(port.forks.mapNotNull { it.steam }).any { it.appid.toInt() in owned }
+        }.mapTo(LinkedHashSet()) { it.id }
+        set(STEAM, ids)
+    }
+
     /** Disconnected from RomM: none of its matches count any more. */
     fun clearRomm() = set(RommSource.ID, emptySet())
 
@@ -53,6 +61,7 @@ class SourceMatchStore(context: Context) {
     }
 
     private companion object {
-        val SOURCES = listOf(LocalFolderSource.ID, RommSource.ID)
+        const val STEAM = "steam"
+        val SOURCES = listOf(LocalFolderSource.ID, RommSource.ID, STEAM)
     }
 }

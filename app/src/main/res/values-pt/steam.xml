@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > Steam, and Download from Steam on a file's card. -->
+<resources>
+    <string name="steam_help">Entre para baixar os arquivos dos jogos que você tem na Steam, direto para a sua pasta de jogos.</string>
+    <string name="steam_sign_in_qr">Entrar com QR</string>
+    <string name="steam_sign_in_password">Usar usuário e senha</string>
+    <string name="steam_qr_help">Escaneie com o app da Steam no celular (ícone do escudo/QR).</string>
+    <string name="steam_account_name">Nome da conta Steam</string>
+    <string name="steam_password">Senha</string>
+    <string name="steam_password_note">O Recompa nunca guarda sua senha: só o acesso que a Steam dá.</string>
+    <string name="steam_sign_in">Entrar</string>
+    <string name="steam_code_app">Digite o código do Steam Guard do app da Steam.</string>
+    <string name="steam_code_email">Digite o código do Steam Guard enviado para %s.</string>
+    <string name="steam_code_wrong">Esse código não estava certo. Tente de novo.</string>
+    <string name="steam_code">Código</string>
+    <string name="steam_approve">Aprove o login no app da Steam do celular.</string>
+    <string name="steam_connected">Conectado como %1$s · Jogos: %2$d</string>
+    <string name="steam_refresh">Atualizar biblioteca</string>
+    <string name="steam_library_updated">Biblioteca atualizada.</string>
+    <string name="steam_sign_out">Sair</string>
+    <string name="steam_signed_out">Sessão encerrada neste dispositivo. Você também pode removê-lo em Steam &gt; Detalhes da conta &gt; Segurança.</string>
+    <string name="steam_expired">A Steam não aceita mais esse login. Conecte a Steam de novo.</string>
+    <string name="steam_reconnect">Conectar de novo</string>
+    <string name="steam_err_unreachable">Não foi possível chegar à Steam agora. Verifique a conexão e tente de novo.</string>
+    <string name="steam_err_denied">O login foi recusado no app da Steam.</string>
+    <string name="steam_err_expired">O código expirou. Tente de novo.</string>
+    <string name="steam_err_password">O nome, a senha ou o código não estão certos.</string>
+    <string name="steam_err_limit">A Steam está limitando as tentativas. Espere alguns minutos.</string>
+    <string name="steam_err_failed">Algo deu errado com a Steam. Tente de novo.</string>
+    <string name="steam_err_not_owned">Essa conta Steam não tem o jogo.</string>
+    <string name="steam_err_branch">O port precisa de uma beta da Steam com senha: não é suportado.</string>
+    <string name="steam_err_depots">A Steam não tem arquivos deste jogo para a versão que o port usa.</string>
+    <string name="steam_err_hash">Um arquivo chegou danificado e foi apagado. Tente de novo.</string>
+    <string name="steam_err_download">O download da Steam parou. Tente de novo.</string>
+    <string name="steam_planning">Vendo o jogo na Steam…</string>
+    <string name="steam_need_folder">Escolha antes uma pasta de jogos em Configurações &gt; Contas e fontes.</string>
+    <string name="steam_download">Baixar da Steam · %s</string>
+    <string name="steam_downloading">Baixando da Steam…</string>
+    <string name="steam_paused">Download da Steam pausado.</string>
+    <string name="steam_done">Baixado da Steam.</string>
+    <string name="steam_have_chip">Você tem na Steam</string>
+</resources>

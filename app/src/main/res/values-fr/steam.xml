@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > Steam, and Download from Steam on a file's card. -->
+<resources>
+    <string name="steam_help">Connectez-vous pour télécharger les fichiers des jeux que vous possédez sur Steam, directement dans votre dossier des jeux.</string>
+    <string name="steam_sign_in_qr">Se connecter avec un QR code</string>
+    <string name="steam_sign_in_password">Utiliser nom et mot de passe</string>
+    <string name="steam_qr_help">Scannez-le avec l\'app Steam de votre téléphone (icône du bouclier / QR).</string>
+    <string name="steam_account_name">Nom du compte Steam</string>
+    <string name="steam_password">Mot de passe</string>
+    <string name="steam_password_note">Recompa ne garde jamais votre mot de passe : seulement l\'accès que Steam lui donne.</string>
+    <string name="steam_sign_in">Se connecter</string>
+    <string name="steam_code_app">Saisissez le code Steam Guard de l\'app Steam.</string>
+    <string name="steam_code_email">Saisissez le code Steam Guard envoyé à %s.</string>
+    <string name="steam_code_wrong">Ce code n\'était pas bon. Réessayez.</string>
+    <string name="steam_code">Code</string>
+    <string name="steam_approve">Approuvez la connexion dans l\'app Steam de votre téléphone.</string>
+    <string name="steam_connected">Connecté en tant que %1$s · Jeux : %2$d</string>
+    <string name="steam_refresh">Actualiser la bibliothèque</string>
+    <string name="steam_library_updated">Bibliothèque actualisée.</string>
+    <string name="steam_sign_out">Se déconnecter</string>
+    <string name="steam_signed_out">Déconnecté sur cet appareil. Vous pouvez aussi le retirer dans Steam &gt; Détails du compte &gt; Sécurité.</string>
+    <string name="steam_expired">Steam n\'accepte plus cette connexion. Reconnectez Steam.</string>
+    <string name="steam_reconnect">Reconnecter</string>
+    <string name="steam_err_unreachable">Impossible de joindre Steam pour le moment. Vérifiez la connexion et réessayez.</string>
+    <string name="steam_err_denied">La connexion a été refusée dans l\'app Steam.</string>
+    <string name="steam_err_expired">Le code a expiré. Réessayez.</string>
+    <string name="steam_err_password">Le nom, le mot de passe ou le code n\'est pas bon.</string>
+    <string name="steam_err_limit">Steam limite les essais. Attendez quelques minutes.</string>
+    <string name="steam_err_failed">Un problème est survenu avec Steam. Réessayez.</string>
+    <string name="steam_err_not_owned">Ce compte Steam n\'a pas le jeu.</string>
+    <string name="steam_err_branch">Le port a besoin d\'une bêta Steam avec mot de passe : non pris en charge.</string>
+    <string name="steam_err_depots">Steam n\'a pas de fichiers de ce jeu pour la version que prend le port.</string>
+    <string name="steam_err_hash">Un fichier est arrivé endommagé et a été supprimé. Réessayez.</string>
+    <string name="steam_err_download">Le téléchargement depuis Steam s\'est arrêté. Réessayez.</string>
+    <string name="steam_planning">Recherche du jeu sur Steam…</string>
+    <string name="steam_need_folder">Choisissez d\'abord un dossier des jeux dans Paramètres &gt; Comptes et sources.</string>
+    <string name="steam_download">Télécharger depuis Steam · %s</string>
+    <string name="steam_downloading">Téléchargement depuis Steam…</string>
+    <string name="steam_paused">Téléchargement Steam en pause.</string>
+    <string name="steam_done">Téléchargé depuis Steam.</string>
+    <string name="steam_have_chip">Vous l\'avez sur Steam</string>
+</resources>

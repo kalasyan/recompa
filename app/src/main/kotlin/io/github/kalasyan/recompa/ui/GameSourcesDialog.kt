@@ -85,11 +85,11 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.sources_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Steam and GOG: their sign-in comes in the next versions.
-                for (store in listOf("Steam", "GOG")) {
-                    Text(store, style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.src_soon), style = MaterialTheme.typography.bodySmall)
-                }
+                SteamSection()
+                HorizontalDivider()
+                // GOG: its sign-in comes next.
+                Text("GOG", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.src_soon), style = MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 RommSection()
                 HorizontalDivider()

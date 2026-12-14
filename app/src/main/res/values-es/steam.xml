@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > Steam, and Download from Steam on a file's card. -->
+<resources>
+    <string name="steam_help">Inicia sesión para descargar los archivos de los juegos que tienes en Steam, directamente a tu carpeta de juegos.</string>
+    <string name="steam_sign_in_qr">Iniciar sesión con QR</string>
+    <string name="steam_sign_in_password">Usar usuario y contraseña</string>
+    <string name="steam_qr_help">Escanéalo con la app de Steam del móvil (icono del escudo/QR).</string>
+    <string name="steam_account_name">Nombre de cuenta de Steam</string>
+    <string name="steam_password">Contraseña</string>
+    <string name="steam_password_note">Recompa nunca guarda tu contraseña: solo el acceso que le da Steam.</string>
+    <string name="steam_sign_in">Iniciar sesión</string>
+    <string name="steam_code_app">Escribe el código de Steam Guard de la app de Steam.</string>
+    <string name="steam_code_email">Escribe el código de Steam Guard enviado a %s.</string>
+    <string name="steam_code_wrong">Ese código no era correcto. Vuelve a intentarlo.</string>
+    <string name="steam_code">Código</string>
+    <string name="steam_approve">Aprueba el inicio de sesión en la app de Steam del móvil.</string>
+    <string name="steam_connected">Conectado como %1$s · Juegos: %2$d</string>
+    <string name="steam_refresh">Actualizar biblioteca</string>
+    <string name="steam_library_updated">Biblioteca actualizada.</string>
+    <string name="steam_sign_out">Cerrar sesión</string>
+    <string name="steam_signed_out">Sesión cerrada en este dispositivo. También puedes quitarlo en Steam &gt; Detalles de la cuenta &gt; Seguridad.</string>
+    <string name="steam_expired">Steam ya no acepta este inicio de sesión. Vuelve a conectar Steam.</string>
+    <string name="steam_reconnect">Volver a conectar</string>
+    <string name="steam_err_unreachable">No se puede llegar a Steam ahora. Revisa la conexión y vuelve a intentarlo.</string>
+    <string name="steam_err_denied">Se ha rechazado el inicio de sesión en la app de Steam.</string>
+    <string name="steam_err_expired">El código ha caducado. Vuelve a intentarlo.</string>
+    <string name="steam_err_password">El nombre, la contraseña o el código no son correctos.</string>
+    <string name="steam_err_limit">Steam está limitando los intentos. Espera unos minutos.</string>
+    <string name="steam_err_failed">Algo ha fallado con Steam. Vuelve a intentarlo.</string>
+    <string name="steam_err_not_owned">Esta cuenta de Steam no tiene el juego.</string>
+    <string name="steam_err_branch">El port necesita una beta de Steam con contraseña: no está soportado.</string>
+    <string name="steam_err_depots">Steam no tiene archivos de este juego para la versión que usa el port.</string>
+    <string name="steam_err_hash">Un archivo llegó dañado y se ha borrado. Vuelve a intentarlo.</string>
+    <string name="steam_err_download">La descarga de Steam se ha parado. Vuelve a intentarlo.</string>
+    <string name="steam_planning">Mirando el juego en Steam…</string>
+    <string name="steam_need_folder">Elige antes una carpeta de juegos en Ajustes &gt; Cuentas y fuentes.</string>
+    <string name="steam_download">Descargar de Steam · %s</string>
+    <string name="steam_downloading">Descargando de Steam…</string>
+    <string name="steam_paused">Descarga de Steam en pausa.</string>
+    <string name="steam_done">Descargado de Steam.</string>
+    <string name="steam_have_chip">Lo tienes en Steam</string>
+</resources>

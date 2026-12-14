@@ -69,6 +69,14 @@ android {
         compose = true
         buildConfig = true
     }
+
+    packaging {
+        resources {
+            // JavaSteam's libraries (OkHttp 5, Ktor, protobuf) bring duplicate JVM-only metadata.
+            excludes += listOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/INDEX.LIST", "META-INF/DEPENDENCIES",
+                "META-INF/io.netty.versions.properties", "META-INF/*.kotlin_module.bak")
+        }
+    }
 }
 
 // The release notes in docs/release-notes ride along in the APK, so the app can show what
@@ -125,6 +133,8 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     // QR codes for pairing with RomM, drawn on the device (MIT, see licenses/qrcodegen).
     implementation(libs.qrcodegen)
+    // Steam sign-in, library and downloads with the player's own account (MIT, see licenses/javasteam).
+    implementation(libs.javasteam)
 
     debugImplementation(libs.compose.ui.tooling)
 

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > Steam, and Download from Steam on a file's card. -->
+<resources>
+    <string name="steam_help">Melde dich an, um die Dateien deiner Steam-Spiele direkt in deinen Spieleordner zu laden.</string>
+    <string name="steam_sign_in_qr">Mit QR-Code anmelden</string>
+    <string name="steam_sign_in_password">Name und Passwort verwenden</string>
+    <string name="steam_qr_help">Scanne ihn mit der Steam-App auf dem Handy (Schild-/QR-Symbol).</string>
+    <string name="steam_account_name">Steam-Kontoname</string>
+    <string name="steam_password">Passwort</string>
+    <string name="steam_password_note">Recompa speichert nie dein Passwort, nur den Zugang, den Steam gibt.</string>
+    <string name="steam_sign_in">Anmelden</string>
+    <string name="steam_code_app">Gib den Steam-Guard-Code aus der Steam-App ein.</string>
+    <string name="steam_code_email">Gib den Steam-Guard-Code ein, der an %s geschickt wurde.</string>
+    <string name="steam_code_wrong">Der Code war falsch. Versuch es noch einmal.</string>
+    <string name="steam_code">Code</string>
+    <string name="steam_approve">Bestätige die Anmeldung in der Steam-App auf dem Handy.</string>
+    <string name="steam_connected">Verbunden als %1$s · Spiele: %2$d</string>
+    <string name="steam_refresh">Bibliothek aktualisieren</string>
+    <string name="steam_library_updated">Bibliothek aktualisiert.</string>
+    <string name="steam_sign_out">Abmelden</string>
+    <string name="steam_signed_out">Auf diesem Gerät abgemeldet. Du kannst es auch in Steam &gt; Kontodetails &gt; Sicherheit entfernen.</string>
+    <string name="steam_expired">Steam nimmt diese Anmeldung nicht mehr an. Verbinde Steam erneut.</string>
+    <string name="steam_reconnect">Erneut verbinden</string>
+    <string name="steam_err_unreachable">Steam ist gerade nicht erreichbar. Prüfe die Verbindung und versuch es erneut.</string>
+    <string name="steam_err_denied">Die Anmeldung wurde in der Steam-App abgelehnt.</string>
+    <string name="steam_err_expired">Der Code ist abgelaufen. Versuch es noch einmal.</string>
+    <string name="steam_err_password">Name, Passwort oder Code stimmen nicht.</string>
+    <string name="steam_err_limit">Steam begrenzt die Versuche. Warte ein paar Minuten.</string>
+    <string name="steam_err_failed">Bei Steam ist etwas schiefgegangen. Versuch es noch einmal.</string>
+    <string name="steam_err_not_owned">Dieses Steam-Konto hat das Spiel nicht.</string>
+    <string name="steam_err_branch">Der Port braucht eine Steam-Beta mit Passwort: nicht unterstützt.</string>
+    <string name="steam_err_depots">Steam hat keine Dateien dieses Spiels für die Version, die der Port braucht.</string>
+    <string name="steam_err_hash">Eine Datei kam beschädigt an und wurde gelöscht. Versuch es noch einmal.</string>
+    <string name="steam_err_download">Der Download von Steam wurde abgebrochen. Versuch es noch einmal.</string>
+    <string name="steam_planning">Spiel auf Steam wird geprüft…</string>
+    <string name="steam_need_folder">Wähle zuerst einen Spieleordner in Einstellungen &gt; Konten und Quellen.</string>
+    <string name="steam_download">Von Steam laden · %s</string>
+    <string name="steam_downloading">Wird von Steam geladen…</string>
+    <string name="steam_paused">Steam-Download pausiert.</string>
+    <string name="steam_done">Von Steam geladen.</string>
+    <string name="steam_have_chip">Du hast es auf Steam</string>
+</resources>

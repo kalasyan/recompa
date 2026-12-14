@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > Steam, and Download from Steam on a file's card. -->
+<resources>
+    <string name="steam_help">Sign in to download the files of the games you own on Steam, straight to your games folder.</string>
+    <string name="steam_sign_in_qr">Sign in with a QR code</string>
+    <string name="steam_sign_in_password">Use name and password</string>
+    <string name="steam_qr_help">Scan it with the Steam app on your phone (the shield / QR icon).</string>
+    <string name="steam_account_name">Steam account name</string>
+    <string name="steam_password">Password</string>
+    <string name="steam_password_note">Recompa never keeps your password: only the access Steam gives it.</string>
+    <string name="steam_sign_in">Sign in</string>
+    <string name="steam_code_app">Type the Steam Guard code from the Steam app.</string>
+    <string name="steam_code_email">Type the Steam Guard code sent to %s.</string>
+    <string name="steam_code_wrong">That code wasn\'t right. Try again.</string>
+    <string name="steam_code">Code</string>
+    <string name="steam_approve">Approve the sign-in from the Steam app on your phone.</string>
+    <string name="steam_connected">Connected as %1$s · Games: %2$d</string>
+    <string name="steam_refresh">Refresh library</string>
+    <string name="steam_library_updated">Library updated.</string>
+    <string name="steam_sign_out">Sign out</string>
+    <string name="steam_signed_out">Signed out on this device. You can also remove it in Steam &gt; Account details &gt; Security.</string>
+    <string name="steam_expired">Steam no longer accepts this sign-in. Connect Steam again.</string>
+    <string name="steam_reconnect">Connect again</string>
+    <string name="steam_err_unreachable">Can\'t reach Steam right now. Check your connection and try again.</string>
+    <string name="steam_err_denied">The sign-in was turned down in the Steam app.</string>
+    <string name="steam_err_expired">The code ran out. Try again.</string>
+    <string name="steam_err_password">The name, password or code isn\'t right.</string>
+    <string name="steam_err_limit">Steam is limiting tries. Wait a few minutes.</string>
+    <string name="steam_err_failed">Something went wrong with Steam. Try again.</string>
+    <string name="steam_err_not_owned">This Steam account doesn\'t have the game.</string>
+    <string name="steam_err_branch">The port needs a Steam beta with a password: not supported.</string>
+    <string name="steam_err_depots">Steam has no files of this game for the build the port takes.</string>
+    <string name="steam_err_hash">A file came out damaged and was deleted. Try again.</string>
+    <string name="steam_err_download">The download from Steam stopped. Try again.</string>
+    <string name="steam_planning">Looking at the game on Steam…</string>
+    <string name="steam_need_folder">Choose a games folder first, in Settings &gt; Accounts and sources.</string>
+    <string name="steam_download">Download from Steam · %s</string>
+    <string name="steam_downloading">Downloading from Steam…</string>
+    <string name="steam_paused">Steam download paused.</string>
+    <string name="steam_done">Downloaded from Steam.</string>
+    <string name="steam_have_chip">You have it on Steam</string>
+</resources>

@@ -21,6 +21,9 @@ import io.github.kalasyan.recompa.sources.RommConnect
 import io.github.kalasyan.recompa.sources.RommChoices
 import io.github.kalasyan.recompa.sources.RommDownloads
 import io.github.kalasyan.recompa.sources.GameDownloads
+import io.github.kalasyan.recompa.steam.SteamAccount
+import io.github.kalasyan.recompa.steam.SteamConnect
+import io.github.kalasyan.recompa.steam.SteamDownloads
 import io.github.kalasyan.recompa.sources.RommSource
 import io.github.kalasyan.recompa.sources.RommSuggester
 import io.github.kalasyan.recompa.data.RommAccount
@@ -45,9 +48,14 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val romm: RommAccount by lazy { RommAccount(this) }
     val rommSource: RommSource by lazy { RommSource(romm, RommHttp.api) }
     val rommChoices: RommChoices by lazy { RommChoices(this) }
+    val steam: SteamAccount by lazy { SteamAccount(this) }
+    val steamDownloads: SteamDownloads by lazy { SteamDownloads(steam) }
+    val steamConnect: SteamConnect by lazy { SteamConnect(steam, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     val gameDownloads: GameDownloads by lazy {
         GameDownloads(this) { source ->
             when (source) {
+                io.github.kalasyan.recompa.core.steam.SteamPlanner.SOURCE ->
+                    steam.login.value?.takeIf { !it.expired }?.let { steamDownloads.byteSource }
                 RommSource.ID -> romm.connection.value?.let { c ->
                     io.github.kalasyan.recompa.core.download.HttpByteSource(RommHttp.downloadClient, mapOf("Authorization" to "Bearer ${c.token}"))
                 }

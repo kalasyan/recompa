@@ -220,6 +220,9 @@ private fun Library(
     val gameNativeState by app.localFolder.state.collectAsStateWithLifecycle()
     val gameNativeFolder by app.prefs.gameNativeTree.collectAsStateWithLifecycle()
     LaunchedEffect(state.items, gameNativeState) { app.sourceMatches.updateGameNative(state.items.map { it.port }, gameNativeState) }
+    val steamGames by app.steam.library.collectAsStateWithLifecycle()
+    val steamLogin by app.steam.login.collectAsStateWithLifecycle()
+    LaunchedEffect(state.items, steamGames) { app.sourceMatches.updateSteam(state.items.map { it.port }, steamGames) }
     val readyIds by app.sourceMatches.ready.collectAsStateWithLifecycle()
 
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
@@ -293,7 +296,7 @@ private fun Library(
         }
     }
     val hasDual = remember(state.items) { state.items.any { it.port.dualScreen } }
-    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasSources = gameNativeFolder != null)
+    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasSources = gameNativeFolder != null || steamLogin != null || readyIds.isNotEmpty())
 
     val ui = LibraryUi(
         items = visible,
