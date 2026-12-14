@@ -113,6 +113,11 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
     // One source's controls: the same ones as before, now on their own page.
     val detail: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // How the sign-in works, where the player signs in.
+            if (pane == SourcePane.STEAM || pane == SourcePane.GOG) {
+                Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             when (pane) {
                 SourcePane.STEAM -> SteamSection()
                 SourcePane.GOG -> GogSection()

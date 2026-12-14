@@ -37,4 +37,5 @@
     <string name="sources_expired">Entre de novo</string>
     <string name="sources_connected_as">Conectado como %s</string>
     <string name="asset_instructions">Instruções do port</string>
+    <string name="sources_privacy">O Recompa não coleta nenhum dado dos seus logins: você entra diretamente na Steam e na GOG, e o que você digita vai direto para elas. O Recompa só guarda neste dispositivo, com criptografia, o token que mantém sua conta vinculada para baixar seus arquivos.</string>
 </resources>

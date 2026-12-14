@@ -37,4 +37,5 @@
     <string name="sources_expired">Sign in again</string>
     <string name="sources_connected_as">Connected as %s</string>
     <string name="asset_instructions">The port\'s instructions</string>
+    <string name="sources_privacy">Recompa doesn\'t collect anything about your sign-ins: you sign in with Steam and GOG themselves, and what you type goes straight to them. Recompa only keeps on this device, encrypted, the token that keeps your account linked so it can download your files.</string>
 </resources>

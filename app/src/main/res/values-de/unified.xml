@@ -37,4 +37,5 @@
     <string name="sources_expired">Erneut anmelden</string>
     <string name="sources_connected_as">Verbunden als %s</string>
     <string name="asset_instructions">Anleitung des Ports</string>
+    <string name="sources_privacy">Recompa sammelt nichts über deine Anmeldungen: Du meldest dich direkt bei Steam und GOG an, und was du eingibst, geht direkt an sie. Recompa speichert nur auf diesem Gerät, verschlüsselt, das Token, das dein Konto verbunden hält, um deine Dateien zu laden.</string>
 </resources>
