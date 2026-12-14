@@ -446,14 +446,13 @@ private fun SectionedSettings(
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         // Ko-fi stays in sight over every section.
                         KofiBanner(skin)
-                        Column(
-                            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            sections.getOrNull(current)?.let { (section, lines) ->
-                                Text(skin.text(section.title), style = skin.title.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.padding(bottom = 4.dp))
-                                sectionRows(lines)
-                            }
+                        sections.getOrNull(current)?.let { (section, lines) ->
+                            // The section's title stays put under the banner; only its options scroll.
+                            Text(skin.text(section.title), style = skin.title.copy(fontSize = 22.sp, color = Color.White))
+                            Column(
+                                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) { sectionRows(lines) }
                         }
                         if (skin.inline) {
                             Text(focusedHelp ?: " ", style = skin.help, maxLines = 3, minLines = 2)
