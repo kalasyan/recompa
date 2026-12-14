@@ -239,11 +239,14 @@ class SteamSession : Closeable {
 
     override fun close() {
         running = false
-        runCatching { user.logOff() }
-        runCatching { client.disconnect() }
-        runCatching { cdn?.close() }
         depotKeys.values.forEach { it.fill(0) }
         depotKeys.clear()
+        // Logging off writes to the socket: never on the main thread (Cancel in the sign-in).
+        Thread({
+            runCatching { user.logOff() }
+            runCatching { client.disconnect() }
+            runCatching { cdn?.close() }
+        }, "steam-close").apply { isDaemon = true }.start()
     }
 
     private companion object {

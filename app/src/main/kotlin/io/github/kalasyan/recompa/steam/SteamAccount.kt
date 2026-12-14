@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** The Steam account Recompa signed in to: its name, and whether Steam still takes its token. */
 data class SteamLogin(val accountName: String, val expired: Boolean = false)
@@ -66,10 +67,11 @@ class SteamAccount(val context: Context) {
      * Runs [block] on a signed-in session, opening one when there is none. It closes a minute after
      * the last use. A token Steam no longer takes marks the account [SteamLogin.expired].
      */
-    suspend fun <T> withSession(block: suspend (SteamSession) -> T): T {
+    suspend fun <T> withSession(block: suspend (SteamSession) -> T): T = withContext(Dispatchers.IO) {
+        // Off the main thread: over TCP every call to Steam writes to the socket right away.
         val s = acquire()
         try {
-            return block(s)
+            block(s)
         } catch (e: SteamException) {
             if (e.reason == SteamException.Reason.SIGNED_OUT) markExpired()
             if (e.reason == SteamException.Reason.UNREACHABLE) dropSession(s)
@@ -143,7 +145,7 @@ class SteamAccount(val context: Context) {
     }
 
     /** Signs out here: forgets the token and the library. (The device can also be removed in Steam > Security.) */
-    suspend fun signOut() {
+    suspend fun signOut() = withContext(Dispatchers.IO) {
         mutex.withLock {
             session?.close()
             session = null
