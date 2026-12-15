@@ -14,6 +14,7 @@
     <string name="steam_code_wrong">Der Code war falsch. Versuch es noch einmal.</string>
     <string name="steam_code">Code</string>
     <string name="steam_approve">Bestätige die Anmeldung in der Steam-App auf dem Handy.</string>
+    <string name="steam_use_code">Stattdessen Code eingeben</string>
     <string name="steam_connected">Verbunden als %1$s · Spiele: %2$d</string>
     <string name="steam_refresh">Bibliothek aktualisieren</string>
     <string name="steam_library_updated">Bibliothek aktualisiert.</string>

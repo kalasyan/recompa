@@ -135,6 +135,8 @@ dependencies {
     implementation(libs.qrcodegen)
     // Steam sign-in, library and downloads with the player's own account (MIT, see licenses/javasteam).
     implementation(libs.javasteam)
+    // Steam Guard types are protobuf enums; JavaSteam already brings this version at runtime.
+    compileOnly(libs.protobuf.java)
     // JavaSteam's crypto (TCP to Steam's servers, depot chunks) needs a BouncyCastle provider (MIT, see licenses/javasteam).
     implementation(libs.bouncycastle)
     // Steam's depot chunks come LZMA- or Zstandard-compressed; JavaSteam leaves both libraries to the app

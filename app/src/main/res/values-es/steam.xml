@@ -14,6 +14,7 @@
     <string name="steam_code_wrong">Ese código no era correcto. Vuelve a intentarlo.</string>
     <string name="steam_code">Código</string>
     <string name="steam_approve">Aprueba el inicio de sesión en la app de Steam del móvil.</string>
+    <string name="steam_use_code">Escribir un código</string>
     <string name="steam_connected">Conectado como %1$s · Juegos: %2$d</string>
     <string name="steam_refresh">Actualizar biblioteca</string>
     <string name="steam_library_updated">Biblioteca actualizada.</string>

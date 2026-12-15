@@ -1,7 +1,10 @@
 package io.github.kalasyan.recompa.steam
 
 import `in`.dragonbra.javasteam.enums.EResult
+import `in`.dragonbra.javasteam.protobufs.steamclient.SteammessagesAuthSteamclient.EAuthSessionGuardType
 import `in`.dragonbra.javasteam.steam.authentication.AuthPollResult
+import `in`.dragonbra.javasteam.steam.authentication.AuthSession
+import `in`.dragonbra.javasteam.steam.authentication.CredentialsAuthSession
 import `in`.dragonbra.javasteam.steam.authentication.IChallengeUrlChanged
 import `in`.dragonbra.javasteam.steam.authentication.AuthenticationException
 import `in`.dragonbra.javasteam.steam.authentication.IAuthenticator
@@ -9,12 +12,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.future.future
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -34,8 +39,8 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         /** Steam Guard asks for a code: from the Steam app, or sent to [email]. */
         data class Code(val email: String?, val wrongBefore: Boolean) : Step
 
-        /** Approve the sign-in in the Steam app on the phone. */
-        data object ApproveInApp : Step
+        /** Approve the sign-in in the Steam app on the phone (or, when [codeAllowed], type its code instead). */
+        data class ApproveInApp(val codeAllowed: Boolean) : Step
         data object Finishing : Step
         data class Done(val games: Int) : Step
     }
@@ -56,7 +61,7 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         val qr = s.beginQr(account.deviceName)
         _step.value = Step.Qr(qr.challengeUrl)
         qr.challengeUrlChanged = IChallengeUrlChanged { changed -> changed?.challengeUrl?.let { _step.value = Step.Qr(it) } }
-        finish(s, qr.pollingWaitForResult().await())
+        finish(s, waitForApproval(qr))
     }
 
     fun showCredentials() {
@@ -70,7 +75,16 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         s.connect()
         val auth = s.beginCredentials(name.trim(), password, account.guardData(), account.deviceName, authenticator)
         _step.value = Step.Finishing
-        finish(s, auth.pollingWaitForResult().await())
+        val types = auth.allowedConfirmations.map { it.confirmationType }
+        // Approving in the app is polled here: JavaSteam 1.8.0 waits the interval in milliseconds
+        // instead of seconds and asks Steam hundreds of times a minute, and the approval never got
+        // through. Codes (and no Steam Guard) still go through JavaSteam, which asks [authenticator].
+        val result = if (types.firstOrNull() == EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation) {
+            approveInApp(auth, codeAllowed = EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode in types)
+        } else {
+            auth.pollingWaitForResult().await()
+        }
+        finish(s, result)
     }
 
     /** The code the player typed for Steam Guard. */
@@ -79,11 +93,17 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         _step.value = Step.Finishing
     }
 
+    /** While waiting for the approval in the app: type the Steam Guard code from the app instead. */
+    fun useCodeInstead() {
+        if ((_step.value as? Step.ApproveInApp)?.codeAllowed == true) _step.value = Step.Code(null, false)
+    }
+
     fun cancel() {
         job?.cancel()
         session?.close()
         session = null
         pendingCode?.cancel()
+        pendingCode = null
         _step.value = Step.Idle
     }
 
@@ -91,10 +111,8 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         override fun getDeviceCode(previousCodeWasIncorrect: Boolean): CompletableFuture<String> = askCode(null, previousCodeWasIncorrect)
         override fun getEmailCode(email: String?, previousCodeWasIncorrect: Boolean): CompletableFuture<String> =
             askCode(email ?: "", previousCodeWasIncorrect)
-        override fun acceptDeviceConfirmation(): CompletableFuture<Boolean> {
-            _step.value = Step.ApproveInApp
-            return CompletableFuture.completedFuture(true)
-        }
+        // Approving in the app is handled by [approveInApp]; here only as a fallback to a code.
+        override fun acceptDeviceConfirmation(): CompletableFuture<Boolean> = CompletableFuture.completedFuture(false)
     }
 
     private fun askCode(email: String?, wrong: Boolean): CompletableFuture<String> {
@@ -131,6 +149,40 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         }
     }
 
+    /**
+     * Waits for the approval in the Steam app while the player can also type the app's code. Steam
+     * is asked every [AuthSession.pollingInterval] seconds, for at most [APPROVAL_MS].
+     */
+    private suspend fun approveInApp(auth: CredentialsAuthSession, codeAllowed: Boolean): AuthPollResult {
+        _step.value = Step.ApproveInApp(codeAllowed)
+        pendingCode = CompletableDeferred()
+        return waitForApproval(auth) {
+            val typed = pendingCode?.takeIf { it.isCompleted } ?: return@waitForApproval
+            val code = typed.await()
+            pendingCode = CompletableDeferred()
+            try {
+                auth.sendSteamGuardCode(code, EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode).await()
+            } catch (e: AuthenticationException) {
+                if (e.result != EResult.TwoFactorCodeMismatch) throw e
+                _step.value = Step.Code(null, true)
+            }
+        }
+    }
+
+    /** Polls [auth] until Steam hands over the tokens; [between] runs after each unanswered poll. */
+    private suspend fun waitForApproval(auth: AuthSession, between: suspend () -> Unit = {}): AuthPollResult {
+        val everyMs = (auth.pollingInterval * 1000).toLong().coerceIn(1_000L, 10_000L)
+        val until = System.currentTimeMillis() + APPROVAL_MS
+        while (true) {
+            auth.pollAuthSessionStatus().await()?.let { return it }
+            if (System.currentTimeMillis() > until) throw AuthenticationException("No approval", EResult.Expired)
+            // Wake early when a code is typed, so it's sent right away.
+            val code = pendingCode
+            if (code == null) delay(everyMs) else withTimeoutOrNull(everyMs) { code.await() }
+            between()
+        }
+    }
+
     private fun authProblem(result: EResult?): Problem = when (result) {
         EResult.InvalidPassword, EResult.InvalidLoginAuthCode, EResult.TwoFactorCodeMismatch -> Problem.WRONG_PASSWORD
         EResult.Expired, EResult.FileNotFound -> Problem.EXPIRED
@@ -154,5 +206,10 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         val games = runCatching { account.refreshLibrary() }.getOrDefault(0)
         SteamLibraryWorker.schedule(account.context)
         _step.value = Step.Done(games)
+    }
+
+    private companion object {
+        /** How long a sign-in waits for the approval in the Steam app. */
+        const val APPROVAL_MS = 5 * 60_000L
     }
 }

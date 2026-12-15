@@ -14,6 +14,7 @@
     <string name="steam_code_wrong">Ce code n\'était pas bon. Réessayez.</string>
     <string name="steam_code">Code</string>
     <string name="steam_approve">Approuvez la connexion dans l\'app Steam de votre téléphone.</string>
+    <string name="steam_use_code">Saisir un code</string>
     <string name="steam_connected">Connecté en tant que %1$s · Jeux : %2$d</string>
     <string name="steam_refresh">Actualiser la bibliothèque</string>
     <string name="steam_library_updated">Bibliothèque actualisée.</string>

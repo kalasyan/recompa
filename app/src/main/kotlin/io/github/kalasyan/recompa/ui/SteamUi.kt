@@ -141,9 +141,15 @@ fun SteamSection() {
                 Text(stringResource(R.string.steam_sign_in))
             }
         }
-        SteamConnect.Step.ApproveInApp -> {
+        is SteamConnect.Step.ApproveInApp -> {
             Text(stringResource(R.string.steam_approve), style = MaterialTheme.typography.bodySmall)
             LinearProgressIndicator(Modifier.fillMaxWidth())
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (s.codeAllowed) {
+                    TextButton(onClick = { connect.useCodeInstead() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_use_code)) }
+                }
+                TextButton(onClick = { connect.cancel() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+            }
         }
     }
 }
