@@ -184,12 +184,23 @@ For the README, linking to the port's page once it is in the catalog
 
 (`badge.svg` is the Spanish version.)
 
-## The `recompa-sdk` library (coming soon)
+## The `recompa-sdk` library
 
-A small Android library (Apache-2.0, no dependencies) will let a port receive
-the game file the player already checked in Recompa, with no file picker. It is
-**not released yet**: do not implement its protocol by hand. Until then, use
-`delivery.mode` as described above. Check https://recompa.app/sdk/ for news.
+A small Android library (Apache-2.0, no dependencies, minSdk 24) lets a port
+receive the game file the player already checked in Recompa, with no file
+picker: when Recompa opens the port, or with a "Pick with Recompa" button.
+It is optional: `recompa.json` and `delivery.mode` work without it. Add it only
+if the developer wants it, and follow its README
+(https://github.com/kalasyan/recompa-sdk#readme) instead of implementing the
+protocol by hand.
+
+```kotlin
+// settings.gradle.kts, in dependencyResolutionManagement.repositories
+maven("https://jitpack.io")
+
+// app/build.gradle.kts
+implementation("com.github.kalasyan:recompa-sdk:0.1.0")
+```
 
 ## Your task
 

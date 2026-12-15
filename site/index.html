@@ -460,9 +460,15 @@
         </div>
 
         <h2 id="libreria" data-i18n="sdk.lib.t">Librería recompa-sdk</h2>
-        <div class="sdk-card soon">
+        <div class="sdk-card">
           <p data-i18n="sdk.lib.d">Una librería de Android pequeña (Apache 2.0, sin dependencias) para que tu port reciba la ROM que el jugador ya comprobó en Recompa, sin selector de archivos: al abrirlo desde Recompa, o con un botón «Elegir con Recompa». Recompa solo envía archivos a apps del catálogo firmadas con la clave que conoce.</p>
-          <p class="tag-soon" data-i18n="sdk.lib.soon">Próximamente. Mientras tanto, recompa.json ya funciona sin la librería.</p>
+          <p data-i18n="sdk.lib.how">Añádela desde JitPack (minSdk 24):</p>
+          <pre class="code">// settings.gradle.kts → dependencyResolutionManagement { repositories { … } }
+maven("https://jitpack.io")
+
+// app/build.gradle.kts
+implementation("com.github.kalasyan:recompa-sdk:0.1.0")</pre>
+          <p><a href="https://github.com/kalasyan/recompa-sdk#readme" target="_blank" rel="noopener" data-i18n="sdk.lib.docs">Guía y ejemplo en GitHub</a> · <span data-i18n="sdk.lib.optional">recompa.json sigue funcionando sin la librería.</span></p>
         </div>
       </article>
     </div>
