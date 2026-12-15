@@ -35,6 +35,10 @@ enum class BugCategory(val key: String) {
     FILES("files"),
     INSTALL("install"),
     LISTING("listing"),
+    LANGUAGE("language"),
+    SCREEN("screen"),
+    RECOMPA("recompa"),
+    SAVES("saves"),
     OTHER("other"),
 }
 

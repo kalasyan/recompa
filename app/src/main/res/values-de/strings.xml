@@ -330,6 +330,10 @@
     <string name="bug_cat_files">Spieldateien</string>
     <string name="bug_cat_install">Download oder Installation über Recompa</string>
     <string name="bug_cat_listing">Falsche Infos (Bild, Beschreibung…)</string>
+    <string name="bug_cat_language">Sprache oder Übersetzung</string>
+    <string name="bug_cat_screen">Bildschirm: Ausrichtung, Größe, Leisten</string>
+    <string name="bug_cat_recompa">Recompa-Fehler, nicht des Ports</string>
+    <string name="bug_cat_saves">Spielstände</string>
     <string name="bug_cat_other">Sonstiges</string>
     <string name="bug_install_hint">Das ist ein Recompa-Fehler, nicht des Ports: danke fürs Melden.</string>
     <string name="bug_listing_hint">Sag uns, was auf der Seite des Ports falsch ist: Cover, Screenshots, Beschreibung, Name, Plattform … und wie es richtig wäre.</string>

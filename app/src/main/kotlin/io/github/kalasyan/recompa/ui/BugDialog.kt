@@ -61,6 +61,10 @@ private val categories = listOf(
     BugCategory.FILES to R.string.bug_cat_files,
     BugCategory.INSTALL to R.string.bug_cat_install,
     BugCategory.LISTING to R.string.bug_cat_listing,
+    BugCategory.LANGUAGE to R.string.bug_cat_language,
+    BugCategory.SCREEN to R.string.bug_cat_screen,
+    BugCategory.RECOMPA to R.string.bug_cat_recompa,
+    BugCategory.SAVES to R.string.bug_cat_saves,
     BugCategory.OTHER to R.string.bug_cat_other,
 )
 
@@ -215,7 +219,7 @@ fun BugDialog(
                         }
                     }
                     val hint = when (category) {
-                        BugCategory.INSTALL.key -> R.string.bug_install_hint
+                        BugCategory.INSTALL.key, BugCategory.RECOMPA.key -> R.string.bug_install_hint
                         BugCategory.LISTING.key -> R.string.bug_listing_hint
                         else -> null
                     }

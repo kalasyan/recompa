@@ -331,6 +331,10 @@
     <string name="bug_cat_files">Game files</string>
     <string name="bug_cat_install">Download or install from Recompa</string>
     <string name="bug_cat_listing">Wrong page info (picture, description…)</string>
+    <string name="bug_cat_language">Language or translation</string>
+    <string name="bug_cat_screen">Screen: orientation, size, bars</string>
+    <string name="bug_cat_recompa">Recompa problem, not the port</string>
+    <string name="bug_cat_saves">Saved games</string>
     <string name="bug_cat_other">Other</string>
     <string name="bug_install_hint">This is a Recompa problem, not the port’s: thanks for telling us.</string>
     <string name="bug_listing_hint">Tell us what is wrong on this port’s page: cover, screenshots, description, name, platform… and what it should be.</string>

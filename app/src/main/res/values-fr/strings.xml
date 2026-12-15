@@ -330,6 +330,10 @@
     <string name="bug_cat_files">Fichiers du jeu</string>
     <string name="bug_cat_install">Téléchargement ou installation depuis Recompa</string>
     <string name="bug_cat_listing">Fiche erronée (image, description…)</string>
+    <string name="bug_cat_language">Langue ou traduction</string>
+    <string name="bug_cat_screen">Écran : orientation, taille, barres</string>
+    <string name="bug_cat_recompa">Problème de Recompa, pas du port</string>
+    <string name="bug_cat_saves">Sauvegardes</string>
     <string name="bug_cat_other">Autre</string>
     <string name="bug_install_hint">C’est un problème de Recompa, pas du port : merci de nous l’avoir signalé.</string>
     <string name="bug_listing_hint">Dis-nous ce qui ne va pas sur la fiche du port : jaquette, captures, description, nom, plateforme… et ce qu’il faudrait mettre.</string>
