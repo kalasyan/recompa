@@ -88,7 +88,7 @@ private fun goodAndBroken(rows: List<DeviceReport>): Pair<Int, Int> =
     rows.sumOf { it.great + it.playable } to rows.sumOf { it.broken }
 
 /** The files of [game] for the files wizard, with ids that don't clash with another game's. */
-internal fun gameAssets(game: Game) = game.assets.map { it.copy(id = "${game.id}-${it.id}") }
+internal fun gameAssets(game: Game) = game.collectionAssets
 
 /**
  * «Games included»: a card per game of the collection with its cover, name, platform (when

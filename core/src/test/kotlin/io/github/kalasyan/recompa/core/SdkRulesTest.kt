@@ -91,4 +91,32 @@ class SdkRulesTest {
         assertNull(SdkRules.declaredVersion("x"))
         assertNull(SdkRules.declaredVersion(null))
     }
+
+    @Test
+    fun aCollectionHandsOverEachGamesFilesWithTheirCollectionIds() {
+        val collection = CatalogParser.parse(
+            """
+            {
+              "schema_version": 1, "generated_at": "2026-12-15T00:00:00Z",
+              "ports": [{
+                "id": "pack", "name": "Pack", "game": "Pack", "original_platform": "n64", "type": "recomp",
+                "kind": "collection",
+                "forks": [{"repo": "a/pack", "asset_pattern": "apk", "package": "com.pack", "signer_sha256": "$signer",
+                  "release": {"tag": "v1", "name": "v1", "sdk": 1, "asset": {"name": "p.apk", "url": "https://e/p.apk"}}}],
+                "requirements": {"abi": ["arm64-v8a"], "min_sdk": 24},
+                "assets": [{"id": "bios", "label": "BIOS", "accepted": [{"sha1": "${"b".repeat(40)}"}], "delivery": {"mode": "in_app_picker"}}],
+                "games": [
+                  {"id": "one", "name": "One", "assets": [{"id": "rom", "label": "ROM 1", "accepted": [{"sha1": "${"c".repeat(40)}"}], "delivery": {"mode": "in_app_picker"}}]},
+                  {"id": "two", "name": "Two", "assets": [{"id": "rom", "label": "ROM 2", "accepted": [{"sha1": "${"d".repeat(40)}"}], "delivery": {"mode": "in_app_picker"}}]}
+                ]
+              }]
+            }
+            """.trimIndent(),
+        )
+        val pack = collection.ports.single()
+        assertEquals(listOf("bios", "one-rom", "two-rom"), SdkRules.assetsFor(pack, pack.forks[0]).map { it.id })
+        val allowed = assertIs<SdkRules.Refusal.Allowed>(SdkRules.refusal(collection, "com.pack", listOf(signer), "two-rom"))
+        assertEquals("ROM 2", allowed.asset.label)
+        assertEquals(listOf("one-rom"), SdkRules.launchAssets(pack, pack.forks[0], mapOf("one-rom" to "c".repeat(40), "two-rom" to "0".repeat(40))).map { it.id })
+    }
 }

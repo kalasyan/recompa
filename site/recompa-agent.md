@@ -192,7 +192,8 @@ picker: when Recompa opens the port, or with a "Pick with Recompa" button.
 It is optional: `recompa.json` and `delivery.mode` work without it. Add it only
 if the developer wants it, and follow its README
 (https://github.com/kalasyan/recompa-sdk#readme) instead of implementing the
-protocol by hand.
+protocol by hand. The asset id it asks for is the `id` of the entry in `assets`;
+in a collection, a game's file is `<game id>-<asset id>` (for example `mm-rom`).
 
 ```kotlin
 // settings.gradle.kts, in dependencyResolutionManagement.repositories

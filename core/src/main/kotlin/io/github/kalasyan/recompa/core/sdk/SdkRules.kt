@@ -37,8 +37,13 @@ object SdkRules {
         CANCELLED("cancelled"),
     }
 
-    /** The files a version asks for: its own when it has them, else the port's. Manual ones have no file. */
-    fun assetsFor(port: Port, fork: Fork): List<Asset> = fork.assets.ifEmpty { port.assets }.filterNot { it.manual }
+    /**
+     * The files a version asks for: its own when it has them, else the port's, plus, in a
+     * collection, each game's files with their collection ids ([Game.collectionAssets]).
+     * Manual ones have no file.
+     */
+    fun assetsFor(port: Port, fork: Fork): List<Asset> =
+        (fork.assets.ifEmpty { port.assets } + port.games.flatMap { it.collectionAssets }).filterNot { it.manual }
 
     /** The port and version whose package is [packageName], or null when the catalog has none. */
     fun findByPackage(index: CatalogIndex, packageName: String): Pair<Port, Fork>? {

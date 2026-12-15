@@ -241,6 +241,12 @@ data class Game(
     /** The files that must be there for the game to play ([Asset.optional] ones aside). */
     val requiredAssets: List<Asset> get() = assets.filterNot { it.optional }
 
+    /**
+     * [assets] with the ids the collection uses for them (`<game id>-<asset id>`), so two games'
+     * files never clash: the files wizard keeps them under these, and recompa-sdk asks for them so.
+     */
+    val collectionAssets: List<Asset> get() = assets.map { it.copy(id = "$id-${it.id}") }
+
     companion object {
         /** Where a game's known issues are among the translated ones (keyed by fork repository). */
         fun issuesKey(gameId: String) = "games/$gameId"
