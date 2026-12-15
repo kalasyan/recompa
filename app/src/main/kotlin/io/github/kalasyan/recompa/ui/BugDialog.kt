@@ -60,6 +60,7 @@ private val categories = listOf(
     BugCategory.SECOND_SCREEN to R.string.bug_cat_second_screen,
     BugCategory.FILES to R.string.bug_cat_files,
     BugCategory.INSTALL to R.string.bug_cat_install,
+    BugCategory.LISTING to R.string.bug_cat_listing,
     BugCategory.OTHER to R.string.bug_cat_other,
 )
 
@@ -213,9 +214,14 @@ fun BugDialog(
                             )
                         }
                     }
-                    if (category == BugCategory.INSTALL.key) {
+                    val hint = when (category) {
+                        BugCategory.INSTALL.key -> R.string.bug_install_hint
+                        BugCategory.LISTING.key -> R.string.bug_listing_hint
+                        else -> null
+                    }
+                    if (hint != null) {
                         Text(
-                            stringResource(R.string.bug_install_hint),
+                            stringResource(hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -329,8 +329,10 @@
     <string name="bug_cat_second_screen">Zweiter Bildschirm</string>
     <string name="bug_cat_files">Spieldateien</string>
     <string name="bug_cat_install">Download oder Installation über Recompa</string>
+    <string name="bug_cat_listing">Falsche Infos (Bild, Beschreibung…)</string>
     <string name="bug_cat_other">Sonstiges</string>
     <string name="bug_install_hint">Das ist ein Recompa-Fehler, nicht des Ports: danke fürs Melden.</string>
+    <string name="bug_listing_hint">Sag uns, was auf der Seite des Ports falsch ist: Cover, Screenshots, Beschreibung, Name, Plattform … und wie es richtig wäre.</string>
     <string name="bug_description">Was ist passiert?</string>
     <string name="bug_description_hint">Was passiert und wann? Zum Beispiel: Es schließt sich beim Betreten von Level 2</string>
     <string name="bug_include_device">Gerätedaten mitsenden</string>

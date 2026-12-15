@@ -34,6 +34,7 @@ enum class BugCategory(val key: String) {
     SECOND_SCREEN("second_screen"),
     FILES("files"),
     INSTALL("install"),
+    LISTING("listing"),
     OTHER("other"),
 }
 

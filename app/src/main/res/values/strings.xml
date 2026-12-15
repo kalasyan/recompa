@@ -330,8 +330,10 @@
     <string name="bug_cat_second_screen">Second screen</string>
     <string name="bug_cat_files">Game files</string>
     <string name="bug_cat_install">Download or install from Recompa</string>
+    <string name="bug_cat_listing">Wrong page info (picture, description…)</string>
     <string name="bug_cat_other">Other</string>
     <string name="bug_install_hint">This is a Recompa problem, not the port’s: thanks for telling us.</string>
+    <string name="bug_listing_hint">Tell us what is wrong on this port’s page: cover, screenshots, description, name, platform… and what it should be.</string>
     <string name="bug_description">What happened?</string>
     <string name="bug_description_hint">What happens and when? For example: it closes when entering level 2</string>
     <string name="bug_include_device">Include device data</string>

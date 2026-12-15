@@ -330,8 +330,10 @@
     <string name="bug_cat_second_screen">Segunda pantalla</string>
     <string name="bug_cat_files">Archivos del juego</string>
     <string name="bug_cat_install">Descarga o instalación desde Recompa</string>
+    <string name="bug_cat_listing">Ficha errónea (imagen, descripción…)</string>
     <string name="bug_cat_other">Otro</string>
     <string name="bug_install_hint">Esto es un fallo de Recompa, no del port: gracias por avisarnos.</string>
+    <string name="bug_listing_hint">Dinos qué está mal en la ficha del port: portada, capturas, descripción, nombre, plataforma… y cómo debería ser.</string>
     <string name="bug_description">¿Qué ha pasado?</string>
     <string name="bug_description_hint">¿Qué pasa y cuándo? Por ejemplo: se cierra al entrar en el nivel 2</string>
     <string name="bug_include_device">Incluir datos del dispositivo</string>
