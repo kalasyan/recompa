@@ -379,7 +379,12 @@ data class Saves(
  */
 @Serializable
 data class Fork(
+    /** `owner/name` on GitHub; `host/path` on another forge (`codeberg.org/owner/name`, `gitlab.com/group/project`). */
     val repo: String,
+    /** The repository's page when it is not on GitHub; null for GitHub and in older catalogs. */
+    @SerialName("repo_url") val repoUrl: String? = null,
+    /** The forge [repoUrl] is on: `forgejo` (also Gitea, Codeberg) or `gitlab`; null on GitHub. */
+    val forge: String? = null,
     /** This version's own name, when it is not the port's. */
     val name: String? = null,
     /** This version's type (recomp, decomp...), when it is not the port's. */
@@ -429,8 +434,28 @@ data class Fork(
 ) {
     fun blockedReason(tag: String?): BlockedRelease? = blocked.firstOrNull { it.tag == tag }
 
-    /** The repository's name without its owner, to tell versions apart when they have no name. */
-    val repoName: String get() = repo.substringAfter('/')
+    /** The repository's name without its owner (or host and group), to tell versions apart when they have no name. */
+    val repoName: String get() = repo.substringAfterLast('/')
+
+    /** The repository's page: [repoUrl], or GitHub's for `owner/name`. */
+    val webUrl: String get() = repoUrl?.takeIf { it.startsWith("https://") } ?: "https://github.com/$repo"
+
+    /** True when the repository is on GitHub. */
+    val onGitHub: Boolean get() = repoUrl == null && repo.count { it == '/' } == 1
+
+    /**
+     * The page to open a new issue on the repository with [title] and [body] filled in, or null
+     * when the forge is not one Recompa knows how to fill in.
+     */
+    fun newIssueUrl(title: String, body: String): String? {
+        fun enc(value: String) = java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+        val base = webUrl.trimEnd('/')
+        return when {
+            onGitHub || forge == "forgejo" -> "$base/issues/new?title=${enc(title)}&body=${enc(body)}"
+            forge == "gitlab" -> "$base/-/issues/new?issue%5Btitle%5D=${enc(title)}&issue%5Bdescription%5D=${enc(body)}"
+            else -> null
+        }
+    }
 
     /** The release page on GitHub for [tag]. */
     fun notesUrl(tag: String): String =

@@ -179,13 +179,13 @@
         <item quantity="other">%1$d ports ont une mise à jour</item>
     </plurals>
     <string name="suggest_title">Suggérer un port</string>
-    <string name="suggest_help">Il manque un port ? Collez le lien de son dépôt GitHub. Nous l\'examinerons et, s\'il convient, nous l\'ajouterons au catalogue pour tout le monde.</string>
-    <string name="suggest_url">Dépôt GitHub</string>
+    <string name="suggest_help">Il manque un port ? Collez le lien de son dépôt (GitHub, GitLab, Codeberg ou un autre Forgejo/Gitea). Nous l\'examinerons et, s\'il convient, nous l\'ajouterons au catalogue pour tout le monde.</string>
+    <string name="suggest_url">Lien du dépôt</string>
     <string name="suggest_game">Jeu (facultatif)</string>
     <string name="suggest_notes">Notes (facultatif)</string>
     <string name="suggest_web_note">La page de suggestions de Recompa s\'ouvrira dans le navigateur avec les détails déjà remplis.</string>
     <string name="suggest_send">Continuer sur GitHub</string>
-    <string name="suggest_bad_url">Cela ne ressemble pas à un dépôt GitHub. Utilisez un lien comme https://github.com/auteur/depot.</string>
+    <string name="suggest_bad_url">Cela ne ressemble pas à un dépôt. Utilisez un lien comme https://github.com/auteur/depot ou https://gitlab.com/auteur/depot.</string>
     <string name="suggest_already">Déjà dans le catalogue : %1$s.</string>
     <string name="suggest_missing">Vous ne le trouvez pas ? Suggérez-le</string>
     <string name="reports_help_direct">Pas besoin de compte GitHub. Les rapports apparaissent ici dès leur envoi.</string>
@@ -201,7 +201,7 @@
     <string name="report_notes_hint">Performances, bugs, réglages que vous avez dû changer…</string>
     <string name="report_sent">Merci ! Votre rapport est déjà pris en compte.</string>
     <string name="suggest_sent">Merci ! Nous examinerons votre suggestion bientôt.</string>
-    <string name="suggest_repo_not_found">GitHub ne connaît pas ce dépôt. Vérifiez le lien et qu\'il est public.</string>
+    <string name="suggest_repo_not_found">Nous n\'avons pas trouvé ce dépôt. Vérifiez le lien et qu\'il est public.</string>
     <string name="feedback_send">Envoyer</string>
     <string name="feedback_sending">Envoi…</string>
     <string name="feedback_failed">Impossible d\'envoyer. Vérifiez votre connexion et réessayez.</string>

@@ -791,10 +791,10 @@ function forkCard(p, f) {
   }
   if (f.downloads) facts.push(t("port.downloads", { n: formatNumber(f.downloads) }));
   return el("article", { class: "fork" },
-    el("img", { class: "avatar", src: `https://github.com/${owner}.png?size=80`, alt: "", loading: "lazy", width: 40, height: 40, onerror: (e) => e.target.remove() }),
+    f.repo_url ? null : el("img", { class: "avatar", src: `https://github.com/${owner}.png?size=80`, alt: "", loading: "lazy", width: 40, height: 40, onerror: (e) => e.target.remove() }),
     el("div", { class: "fork-body" },
       el("div", { class: "fork-title" }, el("strong", { text: f.name || p.name }), ...badges),
-      el("a", { class: "repo", href: `https://github.com/${f.repo}`, rel: "noopener" }, svg(ICON.github), f.repo),
+      el("a", { class: "repo", href: forkWeb(f), rel: "noopener" }, svg(f.repo_url ? ICON.link : ICON.github), f.repo),
       el("p", { class: "facts", text: facts.join(" · ") }),
       rel?.notes_url ? el("a", { class: "fork-notes", href: rel.notes_url, rel: "noopener", text: t("port.signature.notes", { since: rel.tag }) }) : null,
       forkWarning(f),
@@ -992,7 +992,7 @@ function renderPortPage() {
     el("h2", { text: t("port.files") }),
     p.assets?.length ? el("div", { class: "assets" }, p.assets.map((a) => assetCard(p, a)))
       : Array.isArray(p.assets) ? el("p", { class: "muted", text: t("port.files.nothing") })
-      : el("p", { class: "muted" }, t("port.files.none"), " ", el("a", { href: `https://github.com/${(p.forks.find((f) => f.release) || p.forks[0]).repo}#readme`, rel: "noopener", text: (p.forks.find((f) => f.release) || p.forks[0]).repo })));
+      : el("p", { class: "muted" }, t("port.files.none"), " ", el("a", { href: `${forkWeb(p.forks.find((f) => f.release) || p.forks[0])}#readme`, rel: "noopener", text: (p.forks.find((f) => f.release) || p.forks[0]).repo })));
 
   const req = p.requirements || {};
   const reqs = el("section", { class: "block side" },
@@ -1275,10 +1275,26 @@ async function checkFile(file) {
 
 const REPO_RE = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?(?:[/?#].*)?$/i;
 const SHORT_RE = /^([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)$/;
+// Another forge: https://host/owner/name (Codeberg, Forgejo, Gitea) or https://gitlab.com/group/sub/project.
+const FORGE_RE = /^(?:https?:\/\/)?((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,})\/([\w.-]+(?:\/[\w.-]+)+)$/i;
+const GITLAB_HOSTS = new Set(["gitlab.com"]);
+// The catalog's name for a repository link: owner/name on GitHub, host/path anywhere else.
 function repoOf(text) {
   const m = REPO_RE.exec(text.trim()) || SHORT_RE.exec(text.trim());
-  return m ? `${m[1]}/${m[2]}` : null;
+  if (m) return `${m[1]}/${m[2]}`;
+  const clean = text.trim().replace(/[?#].*$/, "").replace(/\/-\/.*$/, "").replace(/\/+$/, "").replace(/\.git$/i, "");
+  const f = FORGE_RE.exec(clean);
+  if (!f) return null;
+  const host = f[1].toLowerCase();
+  const parts = f[2].split("/");
+  if (host === "github.com" || host === "www.github.com") return null;
+  if (!GITLAB_HOSTS.has(host) && parts.length > 2) return null;
+  return `${host}/${parts.join("/")}`;
 }
+// A repository's page: GitHub for owner/name, the forge for host/path (the catalog gives it as repo_url).
+const onGitHub = (repo) => repo.split("/").length === 2;
+const repoWeb = (repo) => (onGitHub(repo) ? `https://github.com/${repo}` : `https://${repo}`);
+const forkWeb = (f) => f.repo_url || repoWeb(f.repo);
 function catalogPortFor(repo) {
   const r = repo.toLowerCase();
   return ports.find((p) => p.forks.some((f) => f.repo.toLowerCase() === r));
@@ -1303,6 +1319,8 @@ function renderSuggest() {
 async function fetchRepoInfo(repo) {
   if (repoInfo.has(repo)) return repoInfo.get(repo);
   const info = { repo };
+  // Only GitHub is asked from the browser: other forges don't all allow it (CORS).
+  if (!onGitHub(repo)) { repoInfo.set(repo, info); return info; }
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}`);
     if (res.status === 404) info.missing = true;
@@ -1353,7 +1371,7 @@ async function updatePreview() {
     : info.release === "noapk" ? t("suggest.preview.noapk")
       : info.release === "none" ? t("suggest.preview.norelease") : t("suggest.preview.unknown");
   box.replaceChildren(card(cover, game || info.name || repo, info.name || repo,
-    [el("a", { class: "repo", href: `https://github.com/${repo}`, rel: "noopener" }, svg(ICON.github), info.name || repo),
+    [el("a", { class: "repo", href: repoWeb(repo), rel: "noopener" }, svg(onGitHub(repo) ? ICON.github : ICON.link), info.name || repo),
       info.description ? el("p", { text: info.description }) : null,
       info.stars != null ? el("p", { class: "muted", text: t("suggest.preview.stars", { n: formatNumber(info.stars) }) }) : null,
       el("p", { class: info.release === "apk" ? "ok" : "warn", text: releaseText })]));
@@ -1379,7 +1397,7 @@ async function sendSuggestion(e) {
     const res = await fetch(`${(index && index.feedback_url) || FEEDBACK_URL}/suggestion`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ repo: `https://github.com/${repo}`, game, notes, app: "web" }),
+      body: JSON.stringify({ repo: repoWeb(repo), game, notes, app: "web" }),
       signal: AbortSignal.timeout(15000),
     });
     const data = await res.json().catch(() => ({}));

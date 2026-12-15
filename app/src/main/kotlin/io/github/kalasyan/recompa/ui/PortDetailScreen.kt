@@ -437,7 +437,7 @@ internal fun ForkRow(fork: Fork, recommended: Boolean) {
             .focusRing(shape)
             .clip(shape)
             .clickable(onClickLabel = stringResource(R.string.fork_open_repo)) {
-                context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${fork.repo}")))
+                context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(fork.webUrl)))
             }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

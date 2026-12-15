@@ -180,13 +180,13 @@
         <item quantity="other">%1$d ports tienen actualización</item>
     </plurals>
     <string name="suggest_title">Sugerir un port</string>
-    <string name="suggest_help">¿Falta algún port? Pega el enlace de su repositorio de GitHub. Lo revisaremos y, si encaja, lo añadiremos al catálogo para todo el mundo.</string>
-    <string name="suggest_url">Repositorio en GitHub</string>
+    <string name="suggest_help">¿Falta algún port? Pega el enlace de su repositorio (GitHub, GitLab, Codeberg u otro Forgejo/Gitea). Lo revisaremos y, si encaja, lo añadiremos al catálogo para todo el mundo.</string>
+    <string name="suggest_url">Enlace del repositorio</string>
     <string name="suggest_game">Juego (opcional)</string>
     <string name="suggest_notes">Notas (opcional)</string>
     <string name="suggest_web_note">Se abrirá la página de sugerencias de Recompa en el navegador con los datos ya rellenados.</string>
     <string name="suggest_send">Continuar en GitHub</string>
-    <string name="suggest_bad_url">Eso no parece un repositorio de GitHub. Usa un enlace como https://github.com/autor/repositorio.</string>
+    <string name="suggest_bad_url">Eso no parece un repositorio. Usa un enlace como https://github.com/autor/repositorio o https://gitlab.com/autor/repositorio.</string>
     <string name="suggest_already">Ya está en el catálogo: %1$s.</string>
     <string name="suggest_missing">¿No lo encuentras? Sugiérelo</string>
     <string name="reports_help_direct">No hace falta cuenta de GitHub. Los informes aparecen aquí nada más enviarlos.</string>
@@ -202,7 +202,7 @@
     <string name="report_notes_hint">Rendimiento, fallos, ajustes que has tenido que cambiar…</string>
     <string name="report_sent">¡Gracias! Tu informe ya cuenta.</string>
     <string name="suggest_sent">¡Gracias! Revisaremos tu sugerencia pronto.</string>
-    <string name="suggest_repo_not_found">GitHub no conoce ese repositorio. Revisa el enlace y que sea público.</string>
+    <string name="suggest_repo_not_found">No encontramos ese repositorio. Revisa el enlace y que sea público.</string>
     <string name="feedback_send">Enviar</string>
     <string name="feedback_sending">Enviando…</string>
     <string name="feedback_failed">No se ha podido enviar. Revisa la conexión e inténtalo de nuevo.</string>

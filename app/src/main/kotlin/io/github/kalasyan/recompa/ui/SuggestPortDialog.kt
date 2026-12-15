@@ -34,7 +34,7 @@ import io.github.kalasyan.recompa.data.FeedbackResult
 import kotlinx.coroutines.launch
 
 /**
- * Lets players suggest a port for the catalog: they paste its GitHub repository and Recompa
+ * Lets players suggest a port for the catalog: they paste its repository (GitHub, GitLab, Codeberg...) and Recompa
  * sends it through the catalog's feedback endpoint, no GitHub account needed. If no endpoint
  * answers, it opens the suggestion form on the website instead. Either
  * way the catalog maintainer approves it from the private admin panel.

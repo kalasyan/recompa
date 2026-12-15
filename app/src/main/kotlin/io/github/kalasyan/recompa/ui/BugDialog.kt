@@ -172,7 +172,7 @@ fun BugDialog(
         }
     }
 
-    fun issueUrl(): String {
+    fun issueUrl(): String? {
         val label = categories.firstOrNull { it.first.key == category }?.second?.let { context.getString(it) }
             ?: context.getString(R.string.bug_cat_other)
         val body = buildString {
@@ -180,17 +180,7 @@ fun BugDialog(
             if (includeDevice) append("\n\n").append(deviceLine)
             append("\n\n").append(context.getString(R.string.bug_issue_extra))
         }
-        return Uri.Builder()
-            .scheme("https")
-            .authority("github.com")
-            .appendPath(fork.repo.substringBefore('/'))
-            .appendPath(fork.repo.substringAfter('/'))
-            .appendPath("issues")
-            .appendPath("new")
-            .appendQueryParameter("title", label)
-            .appendQueryParameter("body", body)
-            .build()
-            .toString()
+        return fork.newIssueUrl(label, body)
     }
 
     AlertDialog(
@@ -200,10 +190,12 @@ fun BugDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (sent) {
                     Text(stringResource(R.string.bug_sent))
-                    TextButton(
-                        onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(issueUrl()))) },
-                        modifier = Modifier.focusRing(),
-                    ) { Text(stringResource(R.string.bug_open_issue)) }
+                    issueUrl()?.let { url ->
+                        TextButton(
+                            onClick = { context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                            modifier = Modifier.focusRing(),
+                        ) { Text(stringResource(R.string.bug_open_issue)) }
+                    }
                 } else {
                     Text(stringResource(R.string.bug_description), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

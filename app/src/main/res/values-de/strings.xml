@@ -179,13 +179,13 @@
         <item quantity="other">%1$d Ports haben ein Update</item>
     </plurals>
     <string name="suggest_title">Port vorschlagen</string>
-    <string name="suggest_help">Fehlt ein Port? Füge den Link zu seinem GitHub-Repository ein. Wir sehen ihn uns an und nehmen ihn, wenn er passt, für alle in den Katalog auf.</string>
-    <string name="suggest_url">GitHub-Repository</string>
+    <string name="suggest_help">Fehlt ein Port? Füge den Link zu seinem Repository ein (GitHub, GitLab, Codeberg oder ein anderes Forgejo/Gitea). Wir sehen ihn uns an und nehmen ihn, wenn er passt, für alle in den Katalog auf.</string>
+    <string name="suggest_url">Link zum Repository</string>
     <string name="suggest_game">Spiel (optional)</string>
     <string name="suggest_notes">Anmerkungen (optional)</string>
     <string name="suggest_web_note">Recompas Vorschlagsseite öffnet sich mit den Angaben im Browser.</string>
     <string name="suggest_send">Weiter auf GitHub</string>
-    <string name="suggest_bad_url">Das sieht nicht nach einem GitHub-Repository aus. Nutze einen Link wie https://github.com/autor/repository.</string>
+    <string name="suggest_bad_url">Das sieht nicht nach einem Repository aus. Nutze einen Link wie https://github.com/autor/repository oder https://gitlab.com/autor/repository.</string>
     <string name="suggest_already">Schon im Katalog: %1$s.</string>
     <string name="suggest_missing">Nicht gefunden? Schlag ihn vor</string>
     <string name="reports_help_direct">Kein GitHub-Konto nötig. Berichte erscheinen hier direkt nach dem Senden.</string>
@@ -201,7 +201,7 @@
     <string name="report_notes_hint">Leistung, Fehler, Einstellungen, die du ändern musstest…</string>
     <string name="report_sent">Danke! Dein Bericht wird schon mitgezählt.</string>
     <string name="suggest_sent">Danke! Wir sehen uns deinen Vorschlag bald an.</string>
-    <string name="suggest_repo_not_found">GitHub kennt dieses Repository nicht. Prüfe den Link und ob es öffentlich ist.</string>
+    <string name="suggest_repo_not_found">Wir haben dieses Repository nicht gefunden. Prüfe den Link und ob es öffentlich ist.</string>
     <string name="feedback_send">Senden</string>
     <string name="feedback_sending">Wird gesendet…</string>
     <string name="feedback_failed">Senden fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.</string>

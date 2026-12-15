@@ -180,13 +180,13 @@
         <item quantity="other">%1$d ports have an update</item>
     </plurals>
     <string name="suggest_title">Suggest a port</string>
-    <string name="suggest_help">Missing a port? Paste the link to its GitHub repository. We\'ll review it and, if it fits, add it to the catalog for everyone.</string>
-    <string name="suggest_url">GitHub repository</string>
+    <string name="suggest_help">Missing a port? Paste the link to its repository (GitHub, GitLab, Codeberg or another Forgejo/Gitea). We\'ll review it and, if it fits, add it to the catalog for everyone.</string>
+    <string name="suggest_url">Repository link</string>
     <string name="suggest_game">Game (optional)</string>
     <string name="suggest_notes">Notes (optional)</string>
     <string name="suggest_web_note">Recompa\'s suggestion page will open in your browser with the details filled in.</string>
     <string name="suggest_send">Continue on GitHub</string>
-    <string name="suggest_bad_url">That doesn\'t look like a GitHub repository. Use a link like https://github.com/owner/repository.</string>
+    <string name="suggest_bad_url">That doesn\'t look like a repository. Use a link like https://github.com/owner/repository or https://gitlab.com/owner/repository.</string>
     <string name="suggest_already">Already in the catalog: %1$s.</string>
     <string name="suggest_missing">Can\'t find it? Suggest it</string>
     <string name="reports_help_direct">No GitHub account needed. Reports show up here right after they\'re sent.</string>
@@ -202,7 +202,7 @@
     <string name="report_notes_hint">Performance, glitches, settings you had to change…</string>
     <string name="report_sent">Thanks! Your report is already counted.</string>
     <string name="suggest_sent">Thanks! We\'ll review your suggestion soon.</string>
-    <string name="suggest_repo_not_found">GitHub doesn\'t know that repository. Check the link and that it\'s public.</string>
+    <string name="suggest_repo_not_found">We couldn\'t find that repository. Check the link and that it\'s public.</string>
     <string name="feedback_send">Send</string>
     <string name="feedback_sending">Sending…</string>
     <string name="feedback_failed">Couldn\'t send it. Check your connection and try again.</string>
