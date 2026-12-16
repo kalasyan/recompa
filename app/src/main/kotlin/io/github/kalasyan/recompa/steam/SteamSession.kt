@@ -54,17 +54,20 @@ class SteamException(val reason: Reason, message: String? = null) : Exception(me
  */
 class SteamSession : Closeable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    // TCP to Steam's servers (Steam's own encryption): JavaSteam's websockets do their own TLS
-    // check, which Android turns down when the app has a network security config per domain.
-    // Steam's directory lists TCP servers only when asked for them, so Recompa asks itself.
+    // TCP to Steam's servers (port 27017, Steam's own encryption) and, where that port is blocked,
+    // WebSockets over port 443 with OkHttp (see [SteamConnections]). Recompa asks Steam's
+    // directory for both lists itself and alternates them, so a blocked port costs one attempt.
     val client = SteamClient(SteamConfiguration.create {
-        it.withProtocolTypes(ProtocolTypes.TCP).withDirectoryFetch(false).withServerListProvider(TcpServers)
+        it.withProtocolTypes(java.util.EnumSet.of(ProtocolTypes.TCP, ProtocolTypes.WEB_SOCKET))
+            .withConnectionFactory(SteamConnections)
+            .withDirectoryFetch(false)
+            .withServerListProvider(SteamServers)
     })
     private val manager = CallbackManager(client)
     private val user = requireNotNull(client.getHandler<SteamUser>())
     private val apps = requireNotNull(client.getHandler<SteamApps>())
     private val content = requireNotNull(client.getHandler<SteamContent>())
-    private val connected = CompletableDeferred<Boolean>()
+    @Volatile private var connected = CompletableDeferred<Boolean>()
     private var loggedOn = CompletableDeferred<LoggedOnCallback>()
     private var licenses = CompletableDeferred<List<License>>()
     @Volatile private var running = true
@@ -88,11 +91,20 @@ class SteamSession : Closeable {
         Thread({ while (running) runCatching { manager.runWaitCallbacks(500) } }, "steam-callbacks").apply { isDaemon = true }.start()
     }
 
+    /**
+     * Connects to one of Steam's servers. A server that doesn't answer is marked bad by JavaSteam,
+     * so each new attempt goes to the next one (TCP and port 443 alternate).
+     */
     suspend fun connect() {
-        // Off the main thread: the server list is fetched over the network here.
-        kotlinx.coroutines.withContext(Dispatchers.IO) { client.connect() }
-        val ok = runCatching { withTimeout(CONNECT_MS) { connected.await() } }.getOrDefault(false)
-        if (!ok) throw SteamException(SteamException.Reason.UNREACHABLE)
+        repeat(CONNECT_TRIES) {
+            connected = CompletableDeferred()
+            // Off the main thread: the server list is fetched over the network here.
+            kotlinx.coroutines.withContext(Dispatchers.IO) { client.connect() }
+            val ok = runCatching { withTimeout(TRY_MS) { connected.await() } }.getOrDefault(false)
+            if (ok) return
+            kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { client.disconnect() } }
+        }
+        throw SteamException(SteamException.Reason.UNREACHABLE)
     }
 
     /** Signs in with a saved refresh token. */
@@ -251,11 +263,17 @@ class SteamSession : Closeable {
 
     private companion object {
         const val CONNECT_MS = 30_000L
+        const val TRY_MS = 15_000L
+        const val CONNECT_TRIES = 4
     }
 }
 
-/** Steam's TCP servers ("netfilter"), from its directory over OkHttp; kept for an hour. */
-private object TcpServers : IServerListProvider {
+/**
+ * Steam's servers from its directory over OkHttp, kept for an hour: TCP ("netfilter", port 27017)
+ * and WebSockets on port 443, alternated so that a network blocking one kind still connects on
+ * the next attempt. If the directory can't be reached, the last list (or none) is used.
+ */
+private object SteamServers : IServerListProvider {
     private val http = okhttp3.OkHttpClient.Builder().callTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build()
     @Volatile private var servers: List<ServerRecord> = emptyList()
     @Volatile private var fetchedAt: Instant = Instant.EPOCH
@@ -265,17 +283,15 @@ private object TcpServers : IServerListProvider {
     @Synchronized
     override fun fetchServerList(): List<ServerRecord> {
         if (servers.isNotEmpty() && Instant.now().isBefore(fetchedAt.plusSeconds(3600))) return servers
-        val fresh = runCatching {
-            http.newCall(okhttp3.Request.Builder().url(DIRECTORY).build()).execute().use { r ->
-                val list = org.json.JSONObject(r.body.string()).getJSONObject("response").getJSONArray("serverlist")
-                (0 until list.length()).mapNotNull { i ->
-                    val endpoint = list.getJSONObject(i).optString("endpoint")
-                    val host = endpoint.substringBeforeLast(':')
-                    val port = endpoint.substringAfterLast(':').toIntOrNull() ?: return@mapNotNull null
-                    ServerRecord.createServer(host, port, ProtocolTypes.TCP)
-                }
+        val tcp = endpoints("netfilter").mapNotNull { (host, port) -> runCatching { ServerRecord.createServer(host, port, ProtocolTypes.TCP) }.getOrNull() }
+        val ws = endpoints("websockets").filter { it.second == 443 }
+            .mapNotNull { (host, port) -> runCatching { ServerRecord.createServer(host, port, ProtocolTypes.WEB_SOCKET) }.getOrNull() }
+        val fresh = buildList {
+            for (i in 0 until maxOf(tcp.size, ws.size)) {
+                tcp.getOrNull(i)?.let(::add)
+                ws.getOrNull(i)?.let(::add)
             }
-        }.getOrDefault(emptyList())
+        }
         if (fresh.isNotEmpty()) {
             servers = fresh
             fetchedAt = Instant.now()
@@ -283,7 +299,18 @@ private object TcpServers : IServerListProvider {
         return servers
     }
 
+    private fun endpoints(type: String): List<Pair<String, Int>> = runCatching {
+        http.newCall(okhttp3.Request.Builder().url("$DIRECTORY&cmtype=$type").build()).execute().use { r ->
+            val list = org.json.JSONObject(r.body.string()).getJSONObject("response").getJSONArray("serverlist")
+            (0 until list.length()).mapNotNull { i ->
+                val endpoint = list.getJSONObject(i).optString("endpoint")
+                val port = endpoint.substringAfterLast(':').toIntOrNull() ?: return@mapNotNull null
+                endpoint.substringBeforeLast(':') to port
+            }
+        }
+    }.getOrDefault(emptyList())
+
     override fun updateServerList(endpoints: List<ServerRecord>) = Unit
 
-    private const val DIRECTORY = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=netfilter"
+    private const val DIRECTORY = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0"
 }
