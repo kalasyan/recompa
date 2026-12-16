@@ -41,7 +41,10 @@ import kotlinx.coroutines.withTimeout
 import java.io.Closeable
 import java.util.concurrent.ConcurrentHashMap
 
-/** Why talking to Steam failed, in the player's terms. */
+/**
+ * Why talking to Steam failed, in the player's terms. [message], when there is one, is a short
+ * note of what failed (shown to the player to report it).
+ */
 class SteamException(val reason: Reason, message: String? = null) : Exception(message) {
     enum class Reason { UNREACHABLE, SIGNED_OUT, NOT_OWNED, PASSWORD_BRANCH, NO_DEPOTS, RATE_LIMITED, FAILED }
 }
@@ -57,9 +60,11 @@ class SteamSession : Closeable {
     // TCP to Steam's servers (port 27017, Steam's own encryption) and, where that port is blocked,
     // WebSockets over port 443 with OkHttp (see [SteamConnections]). Recompa asks Steam's
     // directory for both lists itself and alternates them, so a blocked port costs one attempt.
+    /** What happened while connecting (kinds of failure only: no addresses, tokens or account). */
+    val trail = SteamTrail()
     val client = SteamClient(SteamConfiguration.create {
         it.withProtocolTypes(java.util.EnumSet.of(ProtocolTypes.TCP, ProtocolTypes.WEB_SOCKET))
-            .withConnectionFactory(SteamConnections)
+            .withConnectionFactory(SteamConnections(trail))
             .withDirectoryFetch(false)
             .withServerListProvider(SteamServers)
     })
@@ -83,8 +88,9 @@ class SteamSession : Closeable {
     init {
         manager.subscribe(ConnectedCallback::class.java) { connected.complete(true) }
         manager.subscribe(DisconnectedCallback::class.java) {
-            if (!connected.isCompleted) connected.complete(false)
-            if (!loggedOn.isCompleted) loggedOn.completeExceptionally(SteamException(SteamException.Reason.UNREACHABLE))
+            // Recompa's own disconnect between attempts must not fail the next attempt.
+            if (!it.isUserInitiated && !connected.isCompleted) connected.complete(false)
+            if (!loggedOn.isCompleted) loggedOn.completeExceptionally(SteamException(SteamException.Reason.UNREACHABLE, trail.note("logon: disconnected")))
         }
         manager.subscribe(LoggedOnCallback::class.java) { loggedOn.complete(it) }
         manager.subscribe(LicenseListCallback::class.java) { if (it.result == EResult.OK) licenses.complete(it.licenseList) }
@@ -96,15 +102,16 @@ class SteamSession : Closeable {
      * so each new attempt goes to the next one (TCP and port 443 alternate).
      */
     suspend fun connect() {
+        SteamTrail.listen()
         repeat(CONNECT_TRIES) {
             connected = CompletableDeferred()
             // Off the main thread: the server list is fetched over the network here.
-            kotlinx.coroutines.withContext(Dispatchers.IO) { client.connect() }
-            val ok = runCatching { withTimeout(TRY_MS) { connected.await() } }.getOrDefault(false)
+            kotlinx.coroutines.withContext(Dispatchers.IO) { SteamTrail.current = trail; client.connect() }
+            val ok = runCatching { withTimeout(TRY_MS) { connected.await() } }.getOrElse { trail.add("timeout"); false }
             if (ok) return
             kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { client.disconnect() } }
         }
-        throw SteamException(SteamException.Reason.UNREACHABLE)
+        throw SteamException(SteamException.Reason.UNREACHABLE, trail.note("connect"))
     }
 
     /** Signs in with a saved refresh token. */
@@ -112,14 +119,17 @@ class SteamSession : Closeable {
         loggedOn = CompletableDeferred()
         licenses = CompletableDeferred()
         user.logOn(LogOnDetails(username = accountName, accessToken = refreshToken, shouldRememberPassword = true))
-        val result = runCatching { withTimeout(CONNECT_MS) { loggedOn.await() } }.getOrElse { throw SteamException(SteamException.Reason.UNREACHABLE) }
+        val result = runCatching { withTimeout(CONNECT_MS) { loggedOn.await() } }.getOrElse {
+            throw it as? SteamException ?: SteamException(SteamException.Reason.UNREACHABLE, trail.note("logon: no answer"))
+        }
         when (result.result) {
             EResult.OK -> accountId = result.clientSteamID?.accountID ?: 0
             EResult.InvalidPassword, EResult.AccessDenied, EResult.Expired, EResult.Revoked, EResult.InvalidSignature ->
                 throw SteamException(SteamException.Reason.SIGNED_OUT)
             EResult.RateLimitExceeded, EResult.AccountLoginDeniedThrottle -> throw SteamException(SteamException.Reason.RATE_LIMITED)
-            EResult.ServiceUnavailable, EResult.TryAnotherCM, EResult.Busy -> throw SteamException(SteamException.Reason.UNREACHABLE)
-            else -> throw SteamException(SteamException.Reason.FAILED)
+            EResult.ServiceUnavailable, EResult.TryAnotherCM, EResult.Busy ->
+                throw SteamException(SteamException.Reason.UNREACHABLE, "logon: ${result.result}")
+            else -> throw SteamException(SteamException.Reason.FAILED, "logon: ${result.result}")
         }
     }
 
@@ -280,8 +290,21 @@ private object SteamServers : IServerListProvider {
 
     override val lastServerListRefresh: Instant get() = fetchedAt
 
+    private var turn = 0
+
+    /**
+     * Each new session starts one TCP and one port 443 server further down the list, so trying
+     * again (or the retry after TryAnotherCM) doesn't land on the same server.
+     */
     @Synchronized
     override fun fetchServerList(): List<ServerRecord> {
+        val list = currentList()
+        if (list.isEmpty()) return list
+        val k = (turn++ * 2) % list.size
+        return list.drop(k) + list.take(k)
+    }
+
+    private fun currentList(): List<ServerRecord> {
         if (servers.isNotEmpty() && Instant.now().isBefore(fetchedAt.plusSeconds(3600))) return servers
         val tcp = endpoints("netfilter").mapNotNull { (host, port) -> runCatching { ServerRecord.createServer(host, port, ProtocolTypes.TCP) }.getOrNull() }
         val ws = endpoints("websockets").filter { it.second == 443 }
@@ -296,7 +319,12 @@ private object SteamServers : IServerListProvider {
             servers = fresh
             fetchedAt = Instant.now()
         }
-        return servers
+        // Steam's directory (api.steampowered.com) unreachable or blocked: a few of its servers
+        // on port 443 by name, so the sign-in can still try.
+        return servers.ifEmpty {
+            SteamTrail.current?.add("no directory")
+            FALLBACK.mapNotNull { runCatching { ServerRecord.createServer(it, 443, ProtocolTypes.WEB_SOCKET) }.getOrNull() }
+        }
     }
 
     private fun endpoints(type: String): List<Pair<String, Int>> = runCatching {
@@ -313,4 +341,52 @@ private object SteamServers : IServerListProvider {
     override fun updateServerList(endpoints: List<ServerRecord>) = Unit
 
     private const val DIRECTORY = "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0"
+    private val FALLBACK = listOf(
+        "cmp1-ord1.steamserver.net", "cmp1-sea1.steamserver.net", "cmp1-dfw2.steamserver.net",
+        "cmp1-lax1.steamserver.net", "cmp2-ord1.steamserver.net", "cmp1-sgp1.steamserver.net",
+    )
+}
+
+/**
+ * A short record of what went wrong while connecting to Steam, to show with the error so a
+ * player's screenshot says why: the kind of each failure (an exception's class, "timeout"...),
+ * never addresses, tokens or the account. JavaSteam reports its TCP failures only to its log
+ * listeners, so one listener writes them to the trail of the session that is connecting.
+ */
+class SteamTrail {
+    private val events = java.util.concurrent.ConcurrentLinkedQueue<String>()
+
+    fun add(event: String) {
+        if (events.size < MAX) events.add(event.take(60))
+    }
+
+    /** "[stage] event, event…" for the error message. */
+    fun note(stage: String): String = (listOf(stage) + events).joinToString(" · ")
+
+    companion object {
+        private const val MAX = 12
+        @Volatile var current: SteamTrail? = null
+        private val listening = java.util.concurrent.atomic.AtomicBoolean(false)
+        private val NETWORK = setOf("TcpConnection", "EnvelopeEncryptedConnection", "CMClient", "SmartCMServerList")
+
+        fun listen() {
+            if (!listening.compareAndSet(false, true)) return
+            `in`.dragonbra.javasteam.util.log.LogManager.addListener(object : `in`.dragonbra.javasteam.util.log.LogListener {
+                override fun onLog(clazz: Class<*>, message: String?, throwable: Throwable?) = record(clazz, message, throwable)
+                override fun onError(clazz: Class<*>, message: String?, throwable: Throwable?) = record(clazz, message, throwable)
+            })
+        }
+
+        private fun record(clazz: Class<*>, message: String?, throwable: Throwable?) {
+            if (clazz.simpleName !in NETWORK) return
+            val trail = current ?: return
+            when {
+                throwable != null -> trail.add("tcp " + throwable.javaClass.simpleName)
+                message == null -> Unit
+                message.startsWith("Timed out while connecting") -> trail.add("tcp timeout")
+                message.startsWith("Encryption") || message.contains("universe") -> trail.add("tcp encryption")
+                message.startsWith("No CM servers") -> trail.add("no servers")
+            }
+        }
+    }
 }

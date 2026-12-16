@@ -23,6 +23,7 @@
     <string name="steam_expired">Steam nimmt diese Anmeldung nicht mehr an. Verbinde Steam erneut.</string>
     <string name="steam_reconnect">Erneut verbinden</string>
     <string name="steam_err_unreachable">Steam ist gerade nicht erreichbar. Prüfe die Verbindung und versuch es erneut.</string>
+    <string name="steam_err_detail">Details: %1$s</string>
     <string name="steam_err_denied">Die Anmeldung wurde in der Steam-App abgelehnt.</string>
     <string name="steam_err_expired">Der Code ist abgelaufen. Versuch es noch einmal.</string>
     <string name="steam_err_password">Name, Passwort oder Code stimmen nicht.</string>

@@ -23,6 +23,7 @@
     <string name="steam_expired">A Steam não aceita mais esse login. Conecte a Steam de novo.</string>
     <string name="steam_reconnect">Conectar de novo</string>
     <string name="steam_err_unreachable">Não foi possível chegar à Steam agora. Verifique a conexão e tente de novo.</string>
+    <string name="steam_err_detail">Detalhe: %1$s</string>
     <string name="steam_err_denied">O login foi recusado no app da Steam.</string>
     <string name="steam_err_expired">O código expirou. Tente de novo.</string>
     <string name="steam_err_password">O nome, a senha ou o código não estão certos.</string>

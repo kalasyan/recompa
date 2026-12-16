@@ -61,6 +61,7 @@ fun SteamSection() {
     val connect = app.steamConnect
     val step by connect.step.collectAsStateWithLifecycle()
     val problem by connect.problem.collectAsStateWithLifecycle()
+    val detail by connect.detail.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
@@ -69,6 +70,8 @@ fun SteamSection() {
 
     Text("Steam", style = MaterialTheme.typography.titleMedium)
     problem?.let { Text(steamProblem(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    // What exactly failed, small, so a screenshot of a report says why.
+    if (problem != null) detail?.let { Text(stringResource(R.string.steam_err_detail, it), style = MaterialTheme.typography.labelSmall) }
     note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
     val current = login
@@ -77,13 +80,27 @@ fun SteamSection() {
         Text(stringResource(R.string.steam_connected, current.accountName, games.size))
         val refreshed = stringResource(R.string.steam_library_updated)
         val failed = stringResource(R.string.steam_err_unreachable)
+        val expired = stringResource(R.string.steam_expired)
+        val limited = stringResource(R.string.steam_err_limit)
+        val other = stringResource(R.string.steam_err_failed)
+        val detailFmt = stringResource(R.string.steam_err_detail, "%s")
         val signedOut = stringResource(R.string.steam_signed_out)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (current.expired) {
                 TextButton(onClick = { note = null; connect.startQr() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_reconnect)) }
             } else {
                 TextButton(onClick = {
-                    scope.launch { note = runCatching { app.steam.refreshLibrary() }.fold({ refreshed }, { failed }) }
+                    scope.launch {
+                        note = runCatching { app.steam.refreshLibrary() }.fold({ refreshed }, {
+                            val reason = (it as? SteamException)?.reason
+                            when (reason) {
+                                SteamException.Reason.UNREACHABLE -> failed
+                                SteamException.Reason.SIGNED_OUT -> expired
+                                SteamException.Reason.RATE_LIMITED -> limited
+                                else -> other
+                            } + ((it as? SteamException)?.message ?: it.javaClass.simpleName).let { d -> "\n" + detailFmt.format(d) }
+                        })
+                    }
                 }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_refresh)) }
             }
             TextButton(onClick = {

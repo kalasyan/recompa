@@ -23,6 +23,7 @@
     <string name="steam_expired">Steam ya no acepta este inicio de sesión. Vuelve a conectar Steam.</string>
     <string name="steam_reconnect">Volver a conectar</string>
     <string name="steam_err_unreachable">No se puede llegar a Steam ahora. Revisa la conexión y vuelve a intentarlo.</string>
+    <string name="steam_err_detail">Detalle: %1$s</string>
     <string name="steam_err_denied">Se ha rechazado el inicio de sesión en la app de Steam.</string>
     <string name="steam_err_expired">El código ha caducado. Vuelve a intentarlo.</string>
     <string name="steam_err_password">El nombre, la contraseña o el código no son correctos.</string>

@@ -22,25 +22,29 @@ import java.util.concurrent.atomic.AtomicBoolean
  * app has a network security config per domain; OkHttp uses Android's. Port 443 gets through
  * networks that block Steam's TCP port 27017 (workplaces, schools, public Wi-Fi, some carriers).
  */
-internal object SteamConnections : IConnectionFactory {
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(0, TimeUnit.MILLISECONDS)
-        .pingInterval(20, TimeUnit.SECONDS)
-        .build()
+internal class SteamConnections(private val trail: SteamTrail) : IConnectionFactory {
 
     override fun createConnection(
         configuration: `in`.dragonbra.javasteam.steam.steamclient.configuration.SteamConfiguration,
         protocol: java.util.EnumSet<ProtocolTypes>,
     ): Connection? =
-        if (protocol.contains(ProtocolTypes.WEB_SOCKET)) OkHttpWebSocketConnection(http) else IConnectionFactory.DEFAULT.createConnection(configuration, protocol)
+        if (protocol.contains(ProtocolTypes.WEB_SOCKET)) OkHttpWebSocketConnection(http, trail) else IConnectionFactory.DEFAULT.createConnection(configuration, protocol)
+
+    private companion object {
+        val http: OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .pingInterval(20, TimeUnit.SECONDS)
+            .build()
+    }
 }
 
 /** One WebSocket to a Steam server (`wss://host:port/cmsocket/`), each message one binary frame. */
-internal class OkHttpWebSocketConnection(private val http: OkHttpClient) : Connection() {
+internal class OkHttpWebSocketConnection(private val http: OkHttpClient, private val trail: SteamTrail) : Connection() {
     @Volatile private var socket: WebSocket? = null
     @Volatile private var endpoint: InetSocketAddress? = null
     private val ended = AtomicBoolean(false)
+    @Volatile private var opened = false
 
     override fun connect(endPoint: InetSocketAddress, timeout: Int) {
         endpoint = endPoint
@@ -48,7 +52,10 @@ internal class OkHttpWebSocketConnection(private val http: OkHttpClient) : Conne
         val client = if (timeout > 0) http.newBuilder().connectTimeout(timeout.toLong(), TimeUnit.MILLISECONDS).build() else http
         val request = Request.Builder().url("wss://${endPoint.hostString}:${endPoint.port}/cmsocket/").build()
         socket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) = onConnected()
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                opened = true
+                onConnected()
+            }
 
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) =
                 onNetMsgReceived(NetMsgEventArgs(bytes.toByteArray(), endPoint))
@@ -60,7 +67,11 @@ internal class OkHttpWebSocketConnection(private val http: OkHttpClient) : Conne
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = end(false)
 
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = end(false)
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                // Before the socket opened: why it couldn't (blocked, TLS, DNS, the device's clock...).
+                if (!opened) trail.add("443 " + (response?.code?.let { "HTTP $it" } ?: t.javaClass.simpleName))
+                end(false)
+            }
         })
     }
 

@@ -8,6 +8,7 @@ import `in`.dragonbra.javasteam.steam.authentication.CredentialsAuthSession
 import `in`.dragonbra.javasteam.steam.authentication.IChallengeUrlChanged
 import `in`.dragonbra.javasteam.steam.authentication.AuthenticationException
 import `in`.dragonbra.javasteam.steam.authentication.IAuthenticator
+import `in`.dragonbra.javasteam.steam.steamclient.AsyncJobFailedException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,14 +52,16 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
     val step: StateFlow<Step> = _step.asStateFlow()
     private val _problem = MutableStateFlow<Problem?>(null)
     val problem: StateFlow<Problem?> = _problem.asStateFlow()
+    private val _detail = MutableStateFlow<String?>(null)
+
+    /** What exactly failed, in a few words for the player to report (no account or addresses). */
+    val detail: StateFlow<String?> = _detail.asStateFlow()
     private var job: Job? = null
     private var session: SteamSession? = null
     private var pendingCode: CompletableDeferred<String>? = null
 
     fun startQr() = run {
-        val s = SteamSession().also { session = it }
-        s.connect()
-        val qr = s.beginQr(account.deviceName)
+        val (s, qr) = begin { it.beginQr(account.deviceName) }
         _step.value = Step.Qr(qr.challengeUrl)
         qr.challengeUrlChanged = IChallengeUrlChanged { changed -> changed?.challengeUrl?.let { _step.value = Step.Qr(it) } }
         finish(s, waitForApproval(qr))
@@ -71,9 +74,7 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
     }
 
     fun startCredentials(name: String, password: String) = run {
-        val s = SteamSession().also { session = it }
-        s.connect()
-        val auth = s.beginCredentials(name.trim(), password, account.guardData(), account.deviceName, authenticator)
+        val (s, auth) = begin { it.beginCredentials(name.trim(), password, account.guardData(), account.deviceName, authenticator) }
         _step.value = Step.Finishing
         val types = auth.allowedConfirmations.map { it.confirmationType }
         // Approving in the app is polled here: JavaSteam 1.8.0 waits the interval in milliseconds
@@ -121,9 +122,30 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         return scope.future { d.await() }
     }
 
+    /**
+     * Connects and starts the sign-in. When Steam's server answers that it can't take it now
+     * (TryAnotherCM, busy...) or doesn't answer, it's tried once more on another server.
+     */
+    private suspend fun <T> begin(start: suspend (SteamSession) -> T): Pair<SteamSession, T> {
+        for (attempt in 1..BEGIN_TRIES) {
+            val s = SteamSession().also { session = it }
+            s.connect()
+            try {
+                return s to start(s)
+            } catch (e: AuthenticationException) {
+                if (attempt == BEGIN_TRIES || e.result !in RETRY) throw e
+            } catch (e: AsyncJobFailedException) {
+                if (attempt == BEGIN_TRIES) throw SteamException(SteamException.Reason.UNREACHABLE, s.trail.note("auth: no answer"))
+            }
+            s.close()
+        }
+        error("not reached")
+    }
+
     private fun run(block: suspend () -> Unit) {
         cancel()
         _problem.value = null
+        _detail.value = null
         _step.value = Step.Starting
         job = scope.launch(Dispatchers.IO) {
             try {
@@ -133,15 +155,18 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
                     SteamException.Reason.UNREACHABLE -> Problem.UNREACHABLE
                     SteamException.Reason.RATE_LIMITED -> Problem.RATE_LIMITED
                     else -> Problem.FAILED
-                })
+                }, e.message)
             } catch (e: AuthenticationException) {
-                fail(authProblem(e.result))
+                fail(authProblem(e.result), "auth: ${e.result}")
             } catch (e: java.util.concurrent.ExecutionException) {
-                fail(authProblem((e.cause as? AuthenticationException)?.result))
+                val cause = e.cause as? AuthenticationException
+                fail(authProblem(cause?.result), "auth: ${cause?.result ?: e.cause?.javaClass?.simpleName}")
+            } catch (e: AsyncJobFailedException) {
+                fail(Problem.UNREACHABLE, "auth: no answer")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                fail(Problem.FAILED)
+                fail(Problem.FAILED, e.javaClass.simpleName)
             } finally {
                 session?.close()
                 session = null
@@ -192,14 +217,25 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         else -> Problem.FAILED
     }
 
-    private fun fail(problem: Problem) {
+    private fun fail(problem: Problem, detail: String?) {
+        _detail.value = detail
         _problem.value = problem
         _step.value = Step.Idle
     }
 
-    private suspend fun finish(s: SteamSession, result: AuthPollResult) {
+    private suspend fun finish(first: SteamSession, result: AuthPollResult) {
         _step.value = Step.Finishing
-        s.logOn(result.accountName, result.refreshToken)
+        var s = first
+        try {
+            s.logOn(result.accountName, result.refreshToken)
+        } catch (e: SteamException) {
+            // The token is good; only the server dropped. Once more on another one.
+            if (e.reason != SteamException.Reason.UNREACHABLE) throw e
+            s.close()
+            s = SteamSession().also { session = it }
+            s.connect()
+            s.logOn(result.accountName, result.refreshToken)
+        }
         account.save(result.accountName, result.refreshToken, s.accountId, result.newGuardData)
         s.close()
         session = null
@@ -211,5 +247,7 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
     private companion object {
         /** How long a sign-in waits for the approval in the Steam app. */
         const val APPROVAL_MS = 5 * 60_000L
+        const val BEGIN_TRIES = 2
+        val RETRY = setOf(EResult.TryAnotherCM, EResult.ServiceUnavailable, EResult.Busy, EResult.Timeout)
     }
 }
