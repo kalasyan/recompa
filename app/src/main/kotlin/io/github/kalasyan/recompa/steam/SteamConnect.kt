@@ -77,13 +77,20 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
         val (s, auth) = begin { it.beginCredentials(name.trim(), password, account.guardData(), account.deviceName, authenticator) }
         _step.value = Step.Finishing
         val types = auth.allowedConfirmations.map { it.confirmationType }
-        // Approving in the app is polled here: JavaSteam 1.8.0 waits the interval in milliseconds
-        // instead of seconds and asks Steam hundreds of times a minute, and the approval never got
-        // through. Codes (and no Steam Guard) still go through JavaSteam, which asks [authenticator].
-        val result = if (types.firstOrNull() == EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation) {
-            approveInApp(auth, codeAllowed = EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode in types)
-        } else {
-            auth.pollingWaitForResult().await()
+        // Steam Guard is handled here, not by JavaSteam 1.8.0: it waits the polling interval in
+        // milliseconds instead of seconds (asking Steam hundreds of times a minute, and the
+        // approval in the app never got through), and after a code it asks Steam only once, right
+        // away, failing when Steam hasn't taken the code yet. Here Steam is asked every interval
+        // until it hands over the tokens. Only "no Steam Guard" still goes through JavaSteam.
+        val result = when (types.firstOrNull()) {
+            EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceConfirmation ->
+                approveInApp(auth, codeAllowed = EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode in types)
+            EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode -> withCode(auth, EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode, null)
+            EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode -> withCode(
+                auth, EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode,
+                auth.allowedConfirmations.first { it.confirmationType == EAuthSessionGuardType.k_EAuthSessionGuardType_EmailCode }.associatedMessage ?: "",
+            )
+            else -> auth.pollingWaitForResult().await()
         }
         finish(s, result)
     }
@@ -181,16 +188,28 @@ class SteamConnect(private val account: SteamAccount, private val scope: Corouti
     private suspend fun approveInApp(auth: CredentialsAuthSession, codeAllowed: Boolean): AuthPollResult {
         _step.value = Step.ApproveInApp(codeAllowed)
         pendingCode = CompletableDeferred()
-        return waitForApproval(auth) {
-            val typed = pendingCode?.takeIf { it.isCompleted } ?: return@waitForApproval
-            val code = typed.await()
-            pendingCode = CompletableDeferred()
-            try {
-                auth.sendSteamGuardCode(code, EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode).await()
-            } catch (e: AuthenticationException) {
-                if (e.result != EResult.TwoFactorCodeMismatch) throw e
-                _step.value = Step.Code(null, true)
-            }
+        return waitForApproval(auth) { sendTypedCode(auth, EAuthSessionGuardType.k_EAuthSessionGuardType_DeviceCode, null) }
+    }
+
+    /**
+     * Steam Guard by code only: from the Steam app ([email] null) or sent to [email]. The code
+     * is sent when typed and Steam is asked every interval until it takes it; a wrong code asks again.
+     */
+    private suspend fun withCode(auth: CredentialsAuthSession, type: EAuthSessionGuardType, email: String?): AuthPollResult {
+        _step.value = Step.Code(email, false)
+        pendingCode = CompletableDeferred()
+        return waitForApproval(auth) { sendTypedCode(auth, type, email) }
+    }
+
+    private suspend fun sendTypedCode(auth: CredentialsAuthSession, type: EAuthSessionGuardType, email: String?) {
+        val typed = pendingCode?.takeIf { it.isCompleted } ?: return
+        val code = typed.await()
+        pendingCode = CompletableDeferred()
+        try {
+            auth.sendSteamGuardCode(code, type).await()
+        } catch (e: AuthenticationException) {
+            if (e.result != EResult.TwoFactorCodeMismatch && e.result != EResult.InvalidLoginAuthCode) throw e
+            _step.value = Step.Code(email, true)
         }
     }
 
