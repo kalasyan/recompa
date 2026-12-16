@@ -46,6 +46,7 @@ import io.github.kalasyan.recompa.sources.GameDownloads
 import io.github.kalasyan.recompa.steam.SteamConnect
 import io.github.kalasyan.recompa.steam.SteamDownloads
 import io.github.kalasyan.recompa.steam.SteamException
+import io.github.kalasyan.recompa.steam.SteamTrail
 import io.nayuki.qrcodegen.QrCode
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -71,7 +72,11 @@ fun SteamSection() {
     Text("Steam", style = MaterialTheme.typography.titleMedium)
     problem?.let { Text(steamProblem(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     // What exactly failed, small, so a screenshot of a report says why.
-    if (problem != null) detail?.let { Text(stringResource(R.string.steam_err_detail, it), style = MaterialTheme.typography.labelSmall) }
+    if (problem != null) detail?.let {
+        // HTTPS turned down because the device's date is wrong: say so, it's the player's fix.
+        if (SteamTrail.CLOCK in it) Text(stringResource(R.string.steam_err_clock), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.steam_err_detail, it), style = MaterialTheme.typography.labelSmall)
+    }
     note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
     val current = login

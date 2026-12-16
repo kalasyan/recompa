@@ -319,11 +319,17 @@ private object SteamServers : IServerListProvider {
             servers = fresh
             fetchedAt = Instant.now()
         }
-        // Steam's directory (api.steampowered.com) unreachable or blocked: a few of its servers
-        // on port 443 by name, so the sign-in can still try.
+        // Steam's directory (api.steampowered.com) unreachable, blocked, or turned down over HTTPS
+        // (a device whose date is wrong): a few of Steam's TCP servers (no HTTPS, so the date
+        // doesn't matter) and port 443 servers by name, alternated, so the sign-in can still try.
         return servers.ifEmpty {
             SteamTrail.current?.add("no directory")
-            FALLBACK.mapNotNull { runCatching { ServerRecord.createServer(it, 443, ProtocolTypes.WEB_SOCKET) }.getOrNull() }
+            buildList {
+                for (i in 0 until maxOf(FALLBACK_TCP.size, FALLBACK.size)) {
+                    FALLBACK_TCP.getOrNull(i)?.let { runCatching { ServerRecord.createServer(it, 27017, ProtocolTypes.TCP) }.getOrNull() }?.let(::add)
+                    FALLBACK.getOrNull(i)?.let { runCatching { ServerRecord.createServer(it, 443, ProtocolTypes.WEB_SOCKET) }.getOrNull() }?.let(::add)
+                }
+            }
         }
     }
 
@@ -336,7 +342,10 @@ private object SteamServers : IServerListProvider {
                 endpoint.substringBeforeLast(':') to port
             }
         }
-    }.getOrDefault(emptyList())
+    }.getOrElse {
+        SteamTrail.current?.add("directory " + SteamTrail.kind(it))
+        emptyList()
+    }
 
     override fun updateServerList(endpoints: List<ServerRecord>) = Unit
 
@@ -344,6 +353,12 @@ private object SteamServers : IServerListProvider {
     private val FALLBACK = listOf(
         "cmp1-ord1.steamserver.net", "cmp1-sea1.steamserver.net", "cmp1-dfw2.steamserver.net",
         "cmp1-lax1.steamserver.net", "cmp2-ord1.steamserver.net", "cmp1-sgp1.steamserver.net",
+    )
+
+    /** Steam's TCP servers ("netfilter") as its directory listed them in December 2026. */
+    private val FALLBACK_TCP = listOf(
+        "162.254.196.67", "155.133.248.38", "162.254.197.39", "162.254.196.83",
+        "185.25.182.52", "162.254.192.90", "155.133.226.75", "162.254.199.181",
     )
 }
 
@@ -357,7 +372,8 @@ class SteamTrail {
     private val events = java.util.concurrent.ConcurrentLinkedQueue<String>()
 
     fun add(event: String) {
-        if (events.size < MAX) events.add(event.take(60))
+        val e = event.take(60)
+        if (events.size < MAX && e !in events) events.add(e)
     }
 
     /** "[stage] event, event…" for the error message. */
@@ -367,6 +383,22 @@ class SteamTrail {
         private const val MAX = 12
         @Volatile var current: SteamTrail? = null
         private val listening = java.util.concurrent.atomic.AtomicBoolean(false)
+        /** Shown in the trail when a server's certificate isn't valid at the device's date. */
+        const val CLOCK = "clock"
+
+        /**
+         * The kind of [t]: [CLOCK] when HTTPS failed because a certificate is expired or not yet
+         * valid at the device's date (the device's clock is wrong), else the exception's class.
+         */
+        fun kind(t: Throwable): String {
+            var c: Throwable? = t
+            while (c != null) {
+                if (c is java.security.cert.CertificateExpiredException || c is java.security.cert.CertificateNotYetValidException) return CLOCK
+                c = c.cause
+            }
+            return t.javaClass.simpleName
+        }
+
         private val NETWORK = setOf("TcpConnection", "EnvelopeEncryptedConnection", "CMClient", "SmartCMServerList")
 
         fun listen() {

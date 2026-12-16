@@ -69,7 +69,7 @@ internal class OkHttpWebSocketConnection(private val http: OkHttpClient, private
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 // Before the socket opened: why it couldn't (blocked, TLS, DNS, the device's clock...).
-                if (!opened) trail.add("443 " + (response?.code?.let { "HTTP $it" } ?: t.javaClass.simpleName))
+                if (!opened) trail.add("443 " + (response?.code?.let { "HTTP $it" } ?: SteamTrail.kind(t)))
                 end(false)
             }
         })

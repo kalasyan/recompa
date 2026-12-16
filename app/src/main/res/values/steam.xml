@@ -24,6 +24,7 @@
     <string name="steam_reconnect">Connect again</string>
     <string name="steam_err_unreachable">Can\'t reach Steam right now. Check your connection and try again.</string>
     <string name="steam_err_detail">Details: %1$s</string>
+    <string name="steam_err_clock">This device\'s date and time look wrong, so Steam\'s secure connections are turned down. Set them automatically in Android\'s settings and try again.</string>
     <string name="steam_err_denied">The sign-in was turned down in the Steam app.</string>
     <string name="steam_err_expired">The code ran out. Try again.</string>
     <string name="steam_err_password">The name, password or code isn\'t right.</string>

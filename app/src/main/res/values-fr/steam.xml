@@ -24,6 +24,7 @@
     <string name="steam_reconnect">Reconnecter</string>
     <string name="steam_err_unreachable">Impossible de joindre Steam pour le moment. Vérifiez la connexion et réessayez.</string>
     <string name="steam_err_detail">Détail : %1$s</string>
+    <string name="steam_err_clock">La date et l\'heure de cet appareil semblent fausses, les connexions sécurisées à Steam sont donc refusées. Réglez-les en automatique dans les paramètres d\'Android et réessayez.</string>
     <string name="steam_err_denied">La connexion a été refusée dans l\'app Steam.</string>
     <string name="steam_err_expired">Le code a expiré. Réessayez.</string>
     <string name="steam_err_password">Le nom, le mot de passe ou le code n\'est pas bon.</string>
