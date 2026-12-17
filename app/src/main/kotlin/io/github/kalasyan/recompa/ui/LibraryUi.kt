@@ -103,6 +103,8 @@ internal class LibraryUi(
     val onDiagnostics: () -> Unit,
     /** Opens the port's page. */
     val onOpen: (PortItem) -> Unit,
+    /** Opens the port's page from a platform's row, so it suggests that platform's version. */
+    val onOpenOn: (PortItem, String?) -> Unit = { item, _ -> onOpen(item) },
     /** The gamepad moved onto this port. */
     val onSelect: (PortItem) -> Unit,
     /** Attach to the selected port's element, so focus comes back to it. */

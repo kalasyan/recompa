@@ -302,7 +302,7 @@ private fun VersionPicker(port: Port, selected: Fork, onPick: (Fork) -> Unit) {
     val manager = rememberInstallManager()
     val revision by manager.revision.collectAsStateWithLifecycle()
     val installed = remember(port, revision) { manager.installedForks(port).map { it.repo }.toSet() }
-    val recommended = port.recommendedFork
+    val recommended = recommendedOnPage(port)
     Column(Modifier.widthIn(max = 520.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.versions_pick_title), style = MaterialTheme.typography.titleSmall)
         Text(
@@ -377,6 +377,24 @@ internal object PickedForks {
     fun repo(port: Port): String? = picked[port.id]
 }
 
+/**
+ * The platform whose filter or shelf each port's page was last opened from, so the page
+ * suggests that platform's version (see [Port.recommendedFork]). None when opened from the
+ * whole library. Kept while the app runs.
+ */
+internal object OpenedPlatform {
+    private val platforms = mutableStateMapOf<String, String>()
+
+    fun set(port: Port, platform: String?) {
+        if (platform == null) platforms.remove(port.id) else platforms[port.id] = platform
+    }
+
+    fun of(port: Port): String? = platforms[port.id]
+}
+
+/** The version to suggest on [port]'s page, for the platform it was opened from. */
+internal fun recommendedOnPage(port: Port): Fork? = port.recommendedFork(OpenedPlatform.of(port))
+
 /** The version of [port] its page is about: picked, else installed, else recommended. */
 @Composable
 internal fun pickedFork(port: Port): Fork {
@@ -384,7 +402,7 @@ internal fun pickedFork(port: Port): Fork {
     val revision by manager.revision.collectAsStateWithLifecycle()
     val installed = remember(port, revision) { manager.installedFork(port) }
     // A page whose game is only in a collection has no version: a placeholder with no release.
-    return port.fork(PickedForks.repo(port)) ?: installed ?: port.recommendedFork ?: port.forks.firstOrNull()
+    return port.fork(PickedForks.repo(port)) ?: installed ?: recommendedOnPage(port) ?: port.forks.firstOrNull()
         ?: Fork(repo = "", assetPattern = "")
 }
 

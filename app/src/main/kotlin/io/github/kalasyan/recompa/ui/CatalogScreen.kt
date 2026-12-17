@@ -350,7 +350,13 @@ private fun Library(
         onDiagnostics = onDiagnostics,
         onOpen = {
             selectedId = it.port.id
+            OpenedPlatform.set(it.port, activePlatform)
             onOpen(it)
+        },
+        onOpenOn = { item, code ->
+            selectedId = item.port.id
+            OpenedPlatform.set(item.port, code ?: activePlatform)
+            onOpen(item)
         },
         onSelect = { selectedId = it.port.id },
         focusTarget = focusTarget,

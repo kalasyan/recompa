@@ -3,8 +3,10 @@ package io.github.kalasyan.recompa.core
 import io.github.kalasyan.recompa.core.catalog.DeviceReport
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.ForkRanking
+import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.catalog.ReleaseAsset
+import io.github.kalasyan.recompa.core.catalog.Requirements
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -32,5 +34,21 @@ class ForkRankingTest {
         val quiet2 = fork("d/two")
         assertEquals(quiet1, ForkRanking.best(listOf(quiet1, quiet2)))
         assertNull(ForkRanking.best(listOf(fork("e/none", released = false))))
+    }
+
+    @Test
+    fun recommendsTheBestVersionOfThePlatformThePlayerCameFrom() {
+        val ps3 = fork("a/ps3", DeviceReport("Thor", great = 5)).copy(originalPlatform = "ps3")
+        val ps4 = fork("b/ps4", DeviceReport("Thor", playable = 1))
+        val ps4b = fork("c/ps4", DeviceReport("Thor", broken = 1))
+        val ps5 = fork("d/ps5", released = false).copy(originalPlatform = "ps5")
+        val port = Port(id = "g", name = "G", game = "G", originalPlatform = "ps4", type = "recomp", forks = listOf(ps3, ps4, ps4b, ps5),
+            requirements = Requirements(listOf("arm64-v8a"), 24))
+        assertEquals(ps3, port.recommendedFork)
+        assertEquals(ps3, port.recommendedFork(null))
+        assertEquals(ps3, port.recommendedFork("ps3"))
+        assertEquals(ps4, port.recommendedFork("ps4"))
+        // No released version on that platform: the overall best.
+        assertEquals(ps3, port.recommendedFork("ps5"))
     }
 }

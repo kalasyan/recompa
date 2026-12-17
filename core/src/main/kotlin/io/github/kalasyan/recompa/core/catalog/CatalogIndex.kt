@@ -153,6 +153,14 @@ data class Port(
     /** The version to suggest: the best rated by players, else the first one (see [ForkRanking]). */
     val recommendedFork: Fork? get() = ForkRanking.best(forks)
 
+    /**
+     * The version to suggest to a player who came from [platform]'s filter or shelf: the best
+     * rated of that platform's versions, so a game with PS3 and PS4 versions suggests the PS4
+     * one under PS4. With no platform, or none of its versions released, [recommendedFork].
+     */
+    fun recommendedFork(platform: String?): Fork? =
+        platform?.let { p -> ForkRanking.best(forks.filter { platformOf(it) == p }) } ?: recommendedFork
+
     /** The files to ask the player for when they use [fork]: its own, else the port's. */
     fun assetsFor(fork: Fork): List<Asset> = fork.assets.ifEmpty { assets }
 

@@ -242,6 +242,7 @@ internal fun ShelvesLibrary(ui: LibraryUi) {
                                         ui,
                                         item,
                                         progress = shelf.key == "installed",
+                                        platform = shelf.key.removePrefix("p:").takeIf { shelf.key.startsWith("p:") },
                                         focus = isHome && item == selected,
                                     )
                                 }
@@ -255,7 +256,14 @@ internal fun ShelvesLibrary(ui: LibraryUi) {
 }
 
 @Composable
-private fun ShelfTile(ui: LibraryUi, item: PortItem, progress: Boolean, focus: Boolean, modifier: Modifier = Modifier.width(168.dp)) {
+private fun ShelfTile(
+    ui: LibraryUi,
+    item: PortItem,
+    progress: Boolean,
+    focus: Boolean,
+    modifier: Modifier = Modifier.width(168.dp),
+    platform: String? = null,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(if (focused) 1.07f else 1f, label = "tile-scale")
@@ -269,7 +277,7 @@ private fun ShelfTile(ui: LibraryUi, item: PortItem, progress: Boolean, focus: B
             .onFocusChanged { if (it.isFocused) ui.onSelect(item) }
             .border(if (focused) 3.dp else 0.dp, if (focused) Color.White else Color.Transparent, shape)
             .clip(shape)
-            .clickable(interactionSource = interaction, indication = null) { ui.onOpen(item) },
+            .clickable(interactionSource = interaction, indication = null) { ui.onOpenOn(item, platform) },
     ) {
         PortHero(item.port, Modifier.matchParentSize().graphicsLayer { alpha = if (unavailable) 0.45f else 1f })
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))

@@ -77,7 +77,7 @@ internal fun portTabs(item: PortItem, galleryHeight: Dp): List<PortTab> {
         }
         if (port.forks.isNotEmpty()) add(
             PortTab(stringResource(R.string.section_forks)) {
-                port.forks.forEach { fork -> ForkRow(fork, recommended = fork == port.recommendedFork) }
+                port.forks.forEach { fork -> ForkRow(fork, recommended = fork == recommendedOnPage(port)) }
             },
         )
     }
