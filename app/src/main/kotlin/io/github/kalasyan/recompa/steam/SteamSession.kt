@@ -99,7 +99,7 @@ class SteamSession : Closeable {
 
     /**
      * Connects to one of Steam's servers. A server that doesn't answer is marked bad by JavaSteam,
-     * so each new attempt goes to the next one (TCP and port 443 alternate).
+     * so each new attempt goes to the next one (port 443 and TCP alternate).
      */
     suspend fun connect() {
         SteamTrail.listen()
@@ -300,8 +300,13 @@ private object SteamServers : IServerListProvider {
     override fun fetchServerList(): List<ServerRecord> {
         val list = currentList()
         if (list.isEmpty()) return list
-        val k = (turn++ * 2) % list.size
-        return list.drop(k) + list.take(k)
+        // Each kind rotated on its own, then alternated again with the first kind of the list first.
+        val t = turn++
+        val (first, second) = list.partition { it.protocolTypes == list.first().protocolTypes }
+        fun List<ServerRecord>.rotated() = if (isEmpty()) this else (t % size).let { drop(it) + take(it) }
+        val a = first.rotated()
+        val b = second.rotated()
+        return buildList { for (i in 0 until maxOf(a.size, b.size)) { a.getOrNull(i)?.let(::add); b.getOrNull(i)?.let(::add) } }
     }
 
     private fun currentList(): List<ServerRecord> {
@@ -310,9 +315,11 @@ private object SteamServers : IServerListProvider {
         val ws = endpoints("websockets").filter { it.second == 443 }
             .mapNotNull { (host, port) -> runCatching { ServerRecord.createServer(host, port, ProtocolTypes.WEB_SOCKET) }.getOrNull() }
         val fresh = buildList {
+            // Port 443 first: most of the TCP servers the directory lists don't answer on 27017
+            // any more (December 2026), and a dead first server was the whole sign-in failing.
             for (i in 0 until maxOf(tcp.size, ws.size)) {
-                tcp.getOrNull(i)?.let(::add)
                 ws.getOrNull(i)?.let(::add)
+                tcp.getOrNull(i)?.let(::add)
             }
         }
         if (fresh.isNotEmpty()) {
@@ -355,11 +362,8 @@ private object SteamServers : IServerListProvider {
         "cmp1-lax1.steamserver.net", "cmp2-ord1.steamserver.net", "cmp1-sgp1.steamserver.net",
     )
 
-    /** Steam's TCP servers ("netfilter") as its directory listed them in December 2026. */
-    private val FALLBACK_TCP = listOf(
-        "162.254.196.67", "155.133.248.38", "162.254.197.39", "162.254.196.83",
-        "185.25.182.52", "162.254.192.90", "155.133.226.75", "162.254.199.181",
-    )
+    /** Steam's TCP servers ("netfilter") that answered on 27017 in December 2026. */
+    private val FALLBACK_TCP = listOf("162.254.196.67", "155.133.248.38", "162.254.197.39", "162.254.192.101", "162.254.193.102")
 }
 
 /**
