@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,13 +110,30 @@ class SecondScreen(private val context: Context, private val prefs: UserPrefs) {
      */
     fun hold(key: Any, on: Boolean) {
         val changed = if (on) holds.add(key) else holds.remove(key)
-        if (changed) update()
+        if (!changed) return
+        comeBack?.cancel()
+        comeBack = null
+        if (holds.isNotEmpty()) {
+            update()
+            return
+        }
+        // Moving from one text field to the next lets go of the first before the second holds. Starting
+        // the second screen in that gap takes the input focus to its display, which shuts the keyboard's
+        // link to the library: the keyboard stays up but nothing it types arrives. So wait a moment.
+        comeBack = scope.launch {
+            delay(COME_BACK_DELAY_MS)
+            comeBack = null
+            update()
+        }
     }
+
+    /** The second screen coming back once no text field has focus, while it waits. */
+    private var comeBack: Job? = null
 
     /** Re-checks where the second screen belongs, as displays come, go or the library moves. */
     fun update() {
         val host = host ?: return
-        val target = if (prefs.secondScreen.value && holds.isEmpty()) otherDisplay(host) else null
+        val target = if (prefs.secondScreen.value && holds.isEmpty() && comeBack == null) otherDisplay(host) else null
         if (companionDisplay == target?.displayId) return
         close()
         if (target != null && start(host, target)) companionDisplay = target.displayId
@@ -179,6 +197,9 @@ class SecondScreen(private val context: Context, private val prefs: UserPrefs) {
         }
     }
 }
+
+/** How long the second screen waits to come back after the last text field lets go. */
+private const val COME_BACK_DELAY_MS = 1_500L
 
 @Suppress("DEPRECATION")
 internal fun Activity.displayIdCompat(): Int =
