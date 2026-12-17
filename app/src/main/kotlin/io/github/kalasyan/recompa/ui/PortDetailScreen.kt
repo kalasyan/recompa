@@ -167,8 +167,11 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                             Pill(if (it.shown) "★ " + starText(it.avg) else "★ –", color = Accent, textColor = Night)
                         }
                         // A game's versions can come from different platforms: the chosen one's.
-                        Pill(if (port.isEmulator) platformLabel(port) else platformName(port.platformOf(pickedFork(port))))
-                        Pill(if (port.isPortBuilder) typeName(port) else typeName(pickedFork(port).type ?: port.type))
+                        // A utility emulates nothing: no platform to show.
+                        if (!(port.isUtility && port.systems.isEmpty())) {
+                            Pill(if (port.isEmulator) platformLabel(port) else platformName(port.platformOf(pickedFork(port))))
+                        }
+                        Pill(if (port.isPortBuilder || port.isUtility) typeName(port) else typeName(pickedFork(port).type ?: port.type))
                         port.genres.forEach { Pill(genreName(it)) }
                         port.downloads?.takeIf { it > 0 }?.let { Pill(stringResource(R.string.downloads_count, countText(it))) }
                         chosen?.size?.let { Pill(sizeText(it)) }

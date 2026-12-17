@@ -91,6 +91,7 @@ import io.github.kalasyan.recompa.core.catalog.Driver
 import io.github.kalasyan.recompa.core.catalog.DriverFit
 import io.github.kalasyan.recompa.core.catalog.DriverVersion
 import io.github.kalasyan.recompa.core.catalog.Gpu
+import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.install.PortStatus
 import io.github.kalasyan.recompa.data.AppStyle
 import io.github.kalasyan.recompa.data.DriverError
@@ -107,9 +108,17 @@ private enum class SectionFilter(val emulatorLabel: Int, val driverLabel: Int, v
     HAVE(R.string.filter_installed, R.string.section_filter_downloaded),
     COMPATIBLE(R.string.filter_compatible, R.string.filter_compatible),
     UPDATES(R.string.section_filter_updates, R.string.section_filter_updates),
-    // Tools only, and only when the catalog has both kinds.
+    // Tools only, and only for the kinds the catalog has when it has more than one.
     EMULATORS(R.string.section_filter_emulators, 0, toolsOnly = true),
     PORT_BUILDERS(R.string.section_filter_port_builders, 0, toolsOnly = true),
+    UTILITIES(R.string.section_filter_utilities, 0, toolsOnly = true),
+}
+
+/** The kind filter that matches [port], a tool of the section; also the order they are listed in. */
+private fun toolFilter(port: Port): SectionFilter = when {
+    port.isUtility -> SectionFilter.UTILITIES
+    port.isPortBuilder -> SectionFilter.PORT_BUILDERS
+    else -> SectionFilter.EMULATORS
 }
 
 /** Where an emulator or a driver stands, for its card and its button. */
@@ -200,8 +209,8 @@ internal fun SectionScreen(
             val release = item.port.recommendedFork?.release
             Entry(
                 id = item.port.id, name = item.port.name, by = item.port.developer.orEmpty(),
-                // A port builder says so first: it isn't an emulator, though it lives beside them.
-                tags = (if (item.port.isPortBuilder) listOf(typeName(item.port) to false) else emptyList()) +
+                // A port builder or a utility says so first: it isn't an emulator, though it lives beside them.
+                tags = (if (item.port.isPortBuilder || item.port.isUtility) listOf(typeName(item.port) to false) else emptyList()) +
                     item.port.systems.map { platformName(it) to false },
                 version = release?.tag, size = release?.asset?.size,
                 fit = if (item.compatible) DriverFit.YES else DriverFit.NO,
@@ -214,19 +223,23 @@ internal fun SectionScreen(
             )
         }
     }
-    // The kind filters only make sense when the tools include both emulators and port builders.
-    val bothKinds = !drivers && emulatorItems.any { it.port.isPortBuilder } && emulatorItems.any { !it.port.isPortBuilder }
-    val filters = SectionFilter.entries.filter { !it.toolsOnly || bothKinds }
+    // The kind filters only make sense when the tools include more than one kind, and only those it has.
+    val kinds = if (drivers) emptySet() else emulatorItems.map { toolFilter(it.port) }.toSet()
+    val filters = SectionFilter.entries.filter { !it.toolsOnly || (kinds.size > 1 && it in kinds) }
     val shown = entries.filter { e ->
         when (filter) {
             SectionFilter.ALL -> true
             SectionFilter.HAVE -> e.state == EntryState.Current || e.state == EntryState.Outdated
             SectionFilter.COMPATIBLE -> e.fit != DriverFit.NO
             SectionFilter.UPDATES -> e.state == EntryState.Outdated
-            SectionFilter.EMULATORS -> e.emulator?.port?.isPortBuilder == false
-            SectionFilter.PORT_BUILDERS -> e.emulator?.port?.isPortBuilder == true
+            SectionFilter.EMULATORS, SectionFilter.PORT_BUILDERS, SectionFilter.UTILITIES ->
+                e.emulator?.port?.let(::toolFilter) == filter
         }
-    }.sortedBy { it.fit == DriverFit.NO }
+    }.sortedWith(
+        // Emulators first, then port builders, then utilities, so the kinds don't mix; within each,
+        // the ones this device can run first.
+        compareBy<Entry>({ it.emulator?.port?.let(::toolFilter)?.ordinal ?: 0 }, { it.fit == DriverFit.NO }),
+    )
     val title = stringResource(if (drivers) R.string.hub_drivers else R.string.hub_emulators)
     val focusFirst = remember { FocusRequester() }
     LaunchedEffect(filter, detail, shown.isEmpty()) {
@@ -242,8 +255,9 @@ internal fun SectionScreen(
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             val options = filters
             when (event.key.nativeKeyCode) {
-                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> filter = options[(filter.ordinal - 1).mod(options.size)]
-                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> filter = options[(filter.ordinal + 1).mod(options.size)]
+                // By position among the filters shown: the kind ones may skip some.
+                AndroidKeyEvent.KEYCODE_BUTTON_L1 -> filter = options[(options.indexOf(filter) - 1).mod(options.size)]
+                AndroidKeyEvent.KEYCODE_BUTTON_R1 -> filter = options[(options.indexOf(filter) + 1).mod(options.size)]
                 AndroidKeyEvent.KEYCODE_BUTTON_START -> onHub()
                 else -> return@onPreviewKeyEvent false
             }

@@ -99,8 +99,9 @@ data class Port(
     /** Emulators only: a warning for its page, in Markdown (say, that it needs your own firmware). */
     @SerialName("notes_md") val notesMd: String? = null,
     /**
-     * Tools section only: [EMULATOR_KIND] or [PORT_BUILDER] (an app that builds a game's APK on
-     * the device from the player's copy). Null in catalogs older than the field: an emulator.
+     * Tools section only: [EMULATOR_KIND], [PORT_BUILDER] (an app that builds a game's APK on
+     * the device from the player's copy) or [UTILITY] (a useful app that is neither, like a storage
+     * widget or a frontend). Null in catalogs older than the field: an emulator.
      */
     @SerialName("kind") val toolKind: String? = null,
     /** A collection's games ([isCollection]): one APK that plays several games. */
@@ -139,6 +140,9 @@ data class Port(
 
     /** A tool that builds the game's APK on the device rather than emulating it. */
     val isPortBuilder: Boolean get() = isEmulator && toolKind == PORT_BUILDER
+
+    /** A useful app of the tools section that neither emulates nor builds games (it has no [systems]). */
+    val isUtility: Boolean get() = isEmulator && toolKind == UTILITY
 
     /**
      * The versions of the game a player can install: each fork (or separate port of the same
@@ -206,6 +210,7 @@ data class Port(
         /** The [toolKind]s of the tools section. */
         const val EMULATOR_KIND = "emulator"
         const val PORT_BUILDER = "port-builder"
+        const val UTILITY = "utility"
 
         /** The `kind` of a collection (one APK, several games). */
         const val COLLECTION_KIND = "collection"

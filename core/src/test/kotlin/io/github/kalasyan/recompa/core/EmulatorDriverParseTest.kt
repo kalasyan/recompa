@@ -64,6 +64,16 @@ class EmulatorDriverParseTest {
     }
 
     @Test
+    fun readsUtilitiesWithoutSystems() {
+        val utility = withExtras.replace("\"developer\": \"Swordfish90\", \"systems\": [\"nes\", \"gba\"],",
+            "\"developer\": \"Swordfish90\", \"kind\": \"utility\",")
+        val tool = CatalogParser.parse(utility).emulators.single()
+        assertTrue(tool.isUtility && !tool.isPortBuilder)
+        assertEquals(emptyList<String>(), tool.systems)
+        assertTrue(!CatalogParser.parse(withExtras).emulators.single().isUtility)
+    }
+
+    @Test
     fun parsesDriverVersionsNewestFirst() {
         val driver = CatalogParser.parse(withExtras).drivers.single()
         assertEquals(listOf("r8", "r7"), driver.versions.map { it.tag })
