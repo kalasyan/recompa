@@ -18,3 +18,17 @@ fun Modifier.freesSecondScreen(): Modifier {
     DisposableEffect(key) { onDispose { secondScreen.hold(key, false) } }
     return onFocusChanged { secondScreen.hold(key, it.isFocused) }
 }
+
+/**
+ * Steps the second screen aside for as long as the caller is shown: for pages whose text fields
+ * Compose can't see, such as a web view's login form.
+ */
+@Composable
+fun HoldSecondScreen() {
+    val secondScreen = rememberSecondScreen()
+    val key = remember { Any() }
+    DisposableEffect(key) {
+        secondScreen.hold(key, true)
+        onDispose { secondScreen.hold(key, false) }
+    }
+}

@@ -196,7 +196,7 @@ fun RommTake(port: Port, asset: Asset, workDir: File, onFile: (File, String) -> 
 
         otherName?.let { text ->
             OutlinedTextField(value = text, onValueChange = { otherName = it }, singleLine = true,
-                label = { Text(stringResource(R.string.romm_other_name)) }, modifier = Modifier.fillMaxWidth())
+                label = { Text(stringResource(R.string.romm_other_name)) }, modifier = Modifier.fillMaxWidth().freesSecondScreen())
             OutlinedButton(onClick = { search(text.trim()); otherName = null }, enabled = text.isNotBlank(), modifier = Modifier.focusRing()) {
                 Text(stringResource(R.string.romm_search))
             }

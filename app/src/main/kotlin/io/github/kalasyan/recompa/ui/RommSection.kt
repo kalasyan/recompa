@@ -106,7 +106,7 @@ fun RommSection() {
                 label = { Text(stringResource(R.string.romm_url_label)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().freesSecondScreen(),
             )
             if (s == RommConnect.Step.Checking) {
                 Text(stringResource(R.string.romm_checking), style = MaterialTheme.typography.bodySmall)
@@ -154,7 +154,7 @@ fun RommSection() {
                         label = { Text(stringResource(R.string.romm_code_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().freesSecondScreen(),
                     )
                     OutlinedButton(onClick = { connect.pairWithCode(s.url, s.version, code) }, enabled = code.isNotBlank(),
                         modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_pair)) }
@@ -167,7 +167,7 @@ fun RommSection() {
                         label = { Text(stringResource(R.string.romm_token_label)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().freesSecondScreen(),
                     )
                     OutlinedButton(onClick = { connect.pairWithToken(s.url, s.version, token); token = "" }, enabled = token.isNotBlank(),
                         modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_connect)) }

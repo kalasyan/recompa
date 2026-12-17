@@ -140,10 +140,10 @@ fun SteamSection() {
             }
         }
         SteamConnect.Step.Credentials -> {
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.steam_account_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.steam_account_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().freesSecondScreen())
             OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.steam_password)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth())
+                modifier = Modifier.fillMaxWidth().freesSecondScreen())
             Text(stringResource(R.string.steam_password_note), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedButton(onClick = { connect.startCredentials(name, password); password = "" }, enabled = name.isNotBlank() && password.isNotEmpty(),
@@ -158,7 +158,7 @@ fun SteamSection() {
             )
             if (s.wrongBefore) Text(stringResource(R.string.steam_code_wrong), color = MaterialTheme.colorScheme.error)
             OutlinedTextField(code, { code = it.uppercase(Locale.ROOT) }, label = { Text(stringResource(R.string.steam_code)) }, singleLine = true,
-                modifier = Modifier.fillMaxWidth())
+                modifier = Modifier.fillMaxWidth().freesSecondScreen())
             OutlinedButton(onClick = { connect.submitCode(code); code = "" }, enabled = code.isNotBlank(), modifier = Modifier.focusRing()) {
                 Text(stringResource(R.string.steam_sign_in))
             }

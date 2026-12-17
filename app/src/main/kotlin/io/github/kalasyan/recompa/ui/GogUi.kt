@@ -119,6 +119,8 @@ private fun GogLoginDialog(onCode: (String) -> Unit, onDismiss: () -> Unit) {
         CookieManager.getInstance().flush()
         WebStorage.getInstance().deleteAllData()
     }
+    // GOG's fields live inside the web view, where Compose can't see their focus: step aside while the page is up.
+    HoldSecondScreen()
     Dialog(onDismissRequest = { wipe(); onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize().padding(12.dp)) {
             Column {
