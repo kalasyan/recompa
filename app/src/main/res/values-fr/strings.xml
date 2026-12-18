@@ -134,6 +134,8 @@
     <string name="favorite">Favori</string>
     <string name="favorite_add">Ajouter aux favoris</string>
     <string name="favorite_remove">Retirer des favoris</string>
+    <string name="share_port">Partager</string>
+    <string name="share_port_text">%1$s pour Android sur Recompa\n%2$s</string>
     <string name="settings_frontend">Mode frontend</string>
     <string name="settings_frontend_help">Recompa s\'affiche en plein écran et comme écran d\'accueil d\'Android. Choisissez ensuite Recompa dans Choisir l\'application d\'accueil.</string>
     <string name="settings_choose_home">Choisir l\'application d\'accueil</string>

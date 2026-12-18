@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,6 +100,22 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
                     tint = if (favorite) Accent else Color.White,
                 )
             }
+            val context = LocalContext.current
+            val shareText = stringResource(R.string.share_port_text, port.name, sharePortUrl(port.id))
+            val shareTitle = stringResource(R.string.share_port)
+            IconButton(
+                onClick = {
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, port.name)
+                        .putExtra(Intent.EXTRA_TEXT, shareText)
+                    runCatching { context.startActivity(Intent.createChooser(send, shareTitle)) }
+                },
+                colors = IconButtonDefaults.iconButtonColors(containerColor = Panel),
+                modifier = Modifier.focusRing(CircleShape),
+            ) {
+                Icon(Icons.Filled.Share, contentDescription = shareTitle)
+            }
         }
     }
     when (LocalAppStyle.current) {
@@ -113,6 +130,9 @@ fun PortDetailScreen(item: PortItem, onBack: () -> Unit) {
         AppStyle.SIMPLE -> SimplePortPage(item, header)
     }
 }
+
+/** The port's page on the website, which shows its cover in link previews and works without the app. */
+internal fun sharePortUrl(id: String): String = "https://recompa.app/port/${Uri.encode(id)}/"
 
 /** The original page: art on top, cover and details side by side, then the sections. */
 @OptIn(ExperimentalLayoutApi::class)

@@ -134,6 +134,8 @@
     <string name="favorite">Favorito</string>
     <string name="favorite_add">Añadir a favoritos</string>
     <string name="favorite_remove">Quitar de favoritos</string>
+    <string name="share_port">Compartir</string>
+    <string name="share_port_text">%1$s para Android en Recompa\n%2$s</string>
     <string name="settings_frontend">Modo frontend</string>
     <string name="settings_frontend_help">Recompa a pantalla completa y como pantalla de inicio de Android. Después elige Recompa en Elegir pantalla de inicio.</string>
     <string name="settings_choose_home">Elegir pantalla de inicio</string>

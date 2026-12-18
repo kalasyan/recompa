@@ -135,6 +135,8 @@
     <string name="favorite">Favorite</string>
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
+    <string name="share_port">Share</string>
+    <string name="share_port_text">%1$s for Android on Recompa\n%2$s</string>
     <string name="settings_frontend">Frontend mode</string>
     <string name="settings_frontend_help">Recompa runs full screen and as Android\'s home screen. Then pick Recompa in Choose home app.</string>
     <string name="settings_choose_home">Choose home app</string>
