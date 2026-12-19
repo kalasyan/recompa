@@ -1,14 +1,20 @@
 package io.github.kalasyan.recompa.ui
 
 import android.annotation.SuppressLint
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,11 +28,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -108,49 +117,106 @@ fun GogSection() {
 /**
  * GOG's own login page, in a web view inside Recompa: no JavaScript bridge to the app, and its
  * cookies and storage are wiped once the code arrives (Recompa only keeps GOG's token).
+ *
+ * "Continue with Google" (and Discord, Apple, Xbox) opens a pop-up window that hands its result
+ * back to the login page with window.opener.postMessage, so the web view must open real second
+ * windows: loaded in the same view the pop-up has no opener and ends on a blank page. Google also
+ * refuses to sign in inside anything that calls itself an Android web view ("; wv" in the user agent).
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun GogLoginDialog(onCode: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
+    var popup by remember { mutableStateOf<WebView?>(null) }
     fun wipe() {
         CookieManager.getInstance().removeAllCookies(null)
         CookieManager.getInstance().flush()
         WebStorage.getInstance().deleteAllData()
     }
+    val code by rememberUpdatedState(onCode)
+    fun closePopup() {
+        val window = popup ?: return
+        popup = null
+        window.stopLoading()
+        // Once Compose has taken it off the screen.
+        Handler(Looper.getMainLooper()).post { window.destroy() }
+    }
+    fun finish() { closePopup(); wipe(); onDismiss() }
+    val client = remember {
+        object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url.toString()
+                if (app.gog.isLoginRedirect(url)) {
+                    closePopup()
+                    wipe()
+                    code(url)
+                    return true
+                }
+                return false
+            }
+        }
+    }
+    fun WebView.setUp() {
+        // Not WRAP_CONTENT (AndroidView's default): the page's height: 100% would be 0 and
+        // GOG's login box comes out empty.
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        settings.javaScriptEnabled = true   // GOG's login page needs it; no interface to the app is added
+        settings.domStorageEnabled = true
+        settings.setSupportMultipleWindows(true)
+        settings.javaScriptCanOpenWindowsAutomatically = true
+        settings.userAgentString = settings.userAgentString.replace("; wv", "")
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+        webViewClient = client
+    }
+    val chrome = remember {
+        object : WebChromeClient() {
+            override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+                closePopup()
+                val chrome = this
+                val window = WebView(view.context).apply {
+                    setUp()
+                    webChromeClient = chrome
+                }
+                popup = window
+                (resultMsg.obj as WebView.WebViewTransport).webView = window
+                resultMsg.sendToTarget()
+                return true
+            }
+
+            override fun onCloseWindow(window: WebView) {
+                if (window == popup) closePopup()
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { closePopup() } }
     // GOG's fields live inside the web view, where Compose can't see their focus: step aside while the page is up.
     HoldSecondScreen()
-    Dialog(onDismissRequest = { wipe(); onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = { if (popup != null) closePopup() else finish() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize().padding(12.dp)) {
             Column {
                 Text(stringResource(R.string.gog_typing_hint), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(8.dp))
-                AndroidView(
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            // Not WRAP_CONTENT (AndroidView's default): the page's height: 100% would be 0 and
-                            // GOG's login box comes out empty.
-                            layoutParams = android.view.ViewGroup.LayoutParams(
-                                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-                            settings.javaScriptEnabled = true   // GOG's login page needs it; no interface to the app is added
-                            settings.domStorageEnabled = true
-                            webViewClient = object : WebViewClient() {
-                                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                                    val url = request.url.toString()
-                                    if (app.gog.isLoginRedirect(url)) {
-                                        wipe()
-                                        onCode(url)
-                                        return true
-                                    }
-                                    return false
-                                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    AndroidView(
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                setUp()
+                                webChromeClient = chrome
+                                loadUrl(GogAccount.LOGIN_URL)
                             }
-                            loadUrl(GogAccount.LOGIN_URL)
-                        }
-                    },
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-                TextButton(onClick = { wipe(); onDismiss() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    // The pop-up (Google, Discord...) covers the login page until it closes itself.
+                    popup?.let { window ->
+                        key(window) { AndroidView(factory = { window }, modifier = Modifier.fillMaxSize()) }
+                    }
+                }
+                if (popup != null) {
+                    TextButton(onClick = { closePopup() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.back)) }
+                } else {
+                    TextButton(onClick = { finish() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                }
             }
         }
     }
