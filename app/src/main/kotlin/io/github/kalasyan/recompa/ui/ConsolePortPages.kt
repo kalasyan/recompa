@@ -213,12 +213,14 @@ internal fun SimplePortPage(item: PortItem, header: @Composable () -> Unit) {
     LaunchedEffect(port.id) { repeat(3) { withFrameNanos { } }; scroll.scrollTo(0) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
         val wide = maxWidth > maxHeight
+        // The insets go outside the scroll: on this flat background, text scrolled under the
+        // status bar would show through it.
         Column(
             Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(scroll)
                 .dpadScroll(scroll)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = if (wide) 40.dp else 20.dp),
         ) {
             Row(Modifier.padding(top = 8.dp)) { header() }
