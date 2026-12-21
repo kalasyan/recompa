@@ -352,9 +352,9 @@ internal fun ShelvesPortPage(item: PortItem, header: @Composable () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(scroll)
                 .dpadScroll(scroll)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = if (portrait) 20.dp else 32.dp, vertical = 12.dp),
         ) {
             header()

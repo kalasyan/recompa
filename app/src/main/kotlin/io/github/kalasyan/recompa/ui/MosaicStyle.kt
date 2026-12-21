@@ -346,9 +346,9 @@ internal fun MosaicPortPage(item: PortItem, header: @Composable () -> Unit) {
         Modifier
             .fillMaxSize()
             .background(Night)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(scroll)
             .dpadScroll(scroll)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(TileGap),
     ) {

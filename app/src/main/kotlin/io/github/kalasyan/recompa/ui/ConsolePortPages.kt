@@ -67,9 +67,9 @@ internal fun PanoramaPortPage(item: PortItem, header: @Composable () -> Unit) {
             Column(
                 Modifier
                     .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
                     .verticalScroll(scroll)
                     .dpadScroll(scroll)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(horizontal = 32.dp),
             ) {
                 Row(Modifier.padding(top = 8.dp)) { header() }
@@ -129,9 +129,9 @@ internal fun GalleryPortPage(item: PortItem, header: @Composable () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(scroll)
-                .dpadScroll(scroll)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .dpadScroll(scroll),
         ) {
             // The banner: art across the top, the name at its foot.
             Box(Modifier.fillMaxWidth().height(if (wide) 230.dp else 260.dp)) {
