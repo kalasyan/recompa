@@ -45,6 +45,10 @@ class UserPrefs(private val context: Context) {
     private val _updateNotifications = MutableStateFlow(prefs.getBoolean(NOTIFY, true))
     val updateNotifications: StateFlow<Boolean> = _updateNotifications.asStateFlow()
 
+    private val _newPortsNotifications = MutableStateFlow(prefs.getBoolean(NOTIFY_NEW, true))
+    /** Whether the background check tells, at most once a day, that the catalog gained ports. */
+    val newPortsNotifications: StateFlow<Boolean> = _newPortsNotifications.asStateFlow()
+
     private val _versionStats = MutableStateFlow(prefs.getBoolean(VERSION_STATS, true))
     /** Whether the anonymous version ping (and the version on update downloads) is sent. */
     val versionStats: StateFlow<Boolean> = _versionStats.asStateFlow()
@@ -107,6 +111,22 @@ class UserPrefs(private val context: Context) {
         prefs.edit().putBoolean(NOTIFY, enabled).apply()
         _updateNotifications.value = enabled
     }
+
+    fun setNewPortsNotifications(enabled: Boolean) {
+        // Turning it back on starts from now: the next check sets the mark and tells nothing old.
+        prefs.edit().putBoolean(NOTIFY_NEW, enabled).remove(NEW_PORTS_MARK).apply()
+        _newPortsNotifications.value = enabled
+    }
+
+    /** The newest `added_at` already told about or seen in the app; null before the first check. */
+    var newPortsMark: String?
+        get() = prefs.getString(NEW_PORTS_MARK, null)
+        set(value) = prefs.edit().putString(NEW_PORTS_MARK, value).apply()
+
+    /** When the last new-ports notification was shown, in ms; 0 if never. */
+    var newPortsNotifiedAt: Long
+        get() = prefs.getLong(NEW_PORTS_NOTIFIED_AT, 0)
+        set(value) = prefs.edit().putLong(NEW_PORTS_NOTIFIED_AT, value).apply()
 
     fun setVersionStats(enabled: Boolean) {
         prefs.edit().putBoolean(VERSION_STATS, enabled).apply()
@@ -224,6 +244,9 @@ class UserPrefs(private val context: Context) {
         const val FAVORITES = "favorites"
         const val FRONTEND = "frontend_mode"
         const val NOTIFY = "update_notifications"
+        const val NOTIFY_NEW = "new_ports_notifications"
+        const val NEW_PORTS_MARK = "new_ports_mark"
+        const val NEW_PORTS_NOTIFIED_AT = "new_ports_notified_at"
         const val SECOND_SCREEN = "second_screen"
         const val STYLE = "style"
         const val START_SCREEN = "start_screen"

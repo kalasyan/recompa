@@ -190,6 +190,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
     val prefs = rememberUserPrefs()
     val frontend by prefs.frontendMode.collectAsStateWithLifecycle()
     val notify by prefs.updateNotifications.collectAsStateWithLifecycle()
+    val notifyNew by prefs.newPortsNotifications.collectAsStateWithLifecycle()
     val versionStats by prefs.versionStats.collectAsStateWithLifecycle()
     val secondScreen by prefs.secondScreen.collectAsStateWithLifecycle()
     val style by prefs.style.collectAsStateWithLifecycle()
@@ -270,6 +271,7 @@ fun SettingsDialog(onDismiss: () -> Unit) {
         add(SettingItem.Action("android", stringResource(R.string.settings_android), null) { context.startSafely(Intent(Settings.ACTION_SETTINGS)) })
         add(SettingItem.Section("sec_privacy", stringResource(R.string.settings_section_privacy)))
         add(SettingItem.Toggle("notify", stringResource(R.string.settings_notify), stringResource(R.string.settings_notify_help), notify, prefs::setUpdateNotifications))
+        add(SettingItem.Toggle("notify_new", stringResource(R.string.settings_notify_new), stringResource(R.string.settings_notify_new_help), notifyNew, prefs::setNewPortsNotifications))
         add(SettingItem.Toggle("stats", stringResource(R.string.settings_version_stats), stringResource(R.string.settings_version_stats_help), versionStats, prefs::setVersionStats))
         add(
             SettingItem.Action(
@@ -1179,7 +1181,9 @@ fun NotificationPermissionRequest() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
     val prefs = rememberUserPrefs()
-    val notify by prefs.updateNotifications.collectAsStateWithLifecycle()
+    val notifyUpdates by prefs.updateNotifications.collectAsStateWithLifecycle()
+    val notifyNew by prefs.newPortsNotifications.collectAsStateWithLifecycle()
+    val notify = notifyUpdates || notifyNew
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val ready = remember { welcomeSeen(context) }
     LaunchedEffect(notify, ready) {

@@ -16,6 +16,7 @@ import io.github.kalasyan.recompa.core.device.CompatibilityIssue
 import io.github.kalasyan.recompa.core.device.DeviceProfile
 import io.github.kalasyan.recompa.core.net.CatalogRefresh
 import io.github.kalasyan.recompa.core.net.Servers
+import io.github.kalasyan.recompa.install.NewPortsNotifier
 import io.github.kalasyan.recompa.data.Sections
 import io.github.kalasyan.recompa.data.SectionsRepository
 import io.github.kalasyan.recompa.data.AndroidDevice
@@ -132,6 +133,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         loadJob = viewModelScope.launch {
             _state.value = try {
                 val catalog = repository.load().also { loaded = it }
+                NewPortsNotifier.seen(getApplication(), catalog.index.ports)
                 if (catalog.source == CatalogSource.NETWORK) {
                     prefs.catalogEtag = catalog.etag
                     prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
@@ -172,6 +174,7 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                     val catalog = result.catalog
                     Log.i(TAG, "Catalog check: 200, ${catalog.index.ports.size} ports")
                     loaded = catalog
+                    NewPortsNotifier.seen(getApplication(), catalog.index.ports)
                     prefs.catalogEtag = catalog.etag
                     prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
                     _state.value = ready(catalog)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification of new ports in the catalog (NewPortsNotifier) and its setting. -->
+<resources>
+    <string name="settings_notify_new">Über neue Spiele benachrichtigen</string>
+    <string name="settings_notify_new_help">Höchstens einmal am Tag sagt es dir, wenn Spiele in den Katalog kommen, die auf diesem Gerät laufen.</string>
+    <string name="new_ports_channel">Neue Spiele</string>
+    <string name="new_ports_notification_more">%1$s und %2$d weitere</string>
+    <plurals name="new_ports_notification_title">
+        <item quantity="one">%1$d neues Spiel in Recompa</item>
+        <item quantity="other">%1$d neue Spiele in Recompa</item>
+    </plurals>
+</resources>

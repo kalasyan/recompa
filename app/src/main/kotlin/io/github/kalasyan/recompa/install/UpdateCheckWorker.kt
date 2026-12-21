@@ -47,7 +47,7 @@ import kotlinx.coroutines.withTimeout
 
 /**
  * Twice a day, notifies when Recompa itself has a new version and downloads the catalog
- * to notify when installed ports have updates. It only tells; installing still happens in
+ * to notify when installed ports have updates (and, through [NewPortsNotifier], when it gained ports). It only tells; installing still happens in
  * the app, with the update banner and "update all".
  */
 class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -61,8 +61,9 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 
     private suspend fun checkUpdates(app: RecompaApplication): Result {
-        if (!app.prefs.updateNotifications.value) return Result.success()
-        notifyAppUpdate(app)
+        val updates = app.prefs.updateNotifications.value
+        if (!updates && !app.prefs.newPortsNotifications.value) return Result.success()
+        if (updates) notifyAppUpdate(app)
         val catalog = try {
             CatalogRepository(
                 app.prefs.servers(Servers.CATALOG),
@@ -75,6 +76,8 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         if (catalog.source == CatalogSource.NETWORK) app.prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
         val index = catalog.index
+        NewPortsNotifier.check(app, index.ports)
+        if (!updates) return Result.success()
         app.installManager.recoverRecords(index.ports)
         val pending = app.installManager.pendingUpdates(index.ports)
         val notifications = NotificationManagerCompat.from(app)
