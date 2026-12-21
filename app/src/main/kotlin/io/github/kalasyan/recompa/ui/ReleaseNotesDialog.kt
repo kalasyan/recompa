@@ -3,10 +3,12 @@ package io.github.kalasyan.recompa.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -95,11 +97,13 @@ fun PortReleaseNotesDialog(
     val older = { if (single && index < releases.lastIndex) index++ }
     val newer = { if (single && index > 0) index-- }
 
-    val title = portName
+    // "Notes" as the title: some styles set it in big type in a narrow column, where a port's
+    // name would break in the middle of a word. The port and the version go in the subtitle.
+    val title = stringResource(if (single) R.string.version_notes else R.string.notes_whats_coming)
     val subtitle = if (single) {
-        listOfNotNull(release.name.ifBlank { release.tag }, release.publishedAt?.take(10)).joinToString(" · ")
+        listOfNotNull(portName, release.name.ifBlank { release.tag }, release.publishedAt?.take(10)).joinToString(" · ")
     } else {
-        stringResource(R.string.notes_update_subtitle, installedTag ?: "?", releases.first().tag)
+        portName + " · " + stringResource(R.string.notes_update_subtitle, installedTag ?: "?", releases.first().tag)
     }
     val hints = buildList {
         add("▲ ▼" to stringResource(R.string.whats_new_scroll))
@@ -113,6 +117,7 @@ fun PortReleaseNotesDialog(
         hints = hints,
         onDismiss = onDismiss,
         kofi = false,
+        opaque = true,
         scrollKey = index,
         onKey = { key ->
             when (key) {
@@ -124,40 +129,10 @@ fun PortReleaseNotesDialog(
             }
         },
     ) { skin, inlineSubtitle ->
-        if (single && releases.size > 1) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = older, enabled = index < releases.lastIndex, modifier = Modifier.focusRing()) {
-                    Text("◀ " + (releases.getOrNull(index + 1)?.tag ?: ""))
-                }
-                Text(
-                    "${index + 1} / ${releases.size}",
-                    style = skin.help,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    textAlign = TextAlign.Center,
-                )
-                TextButton(onClick = newer, enabled = index > 0, modifier = Modifier.focusRing()) {
-                    Text((releases.getOrNull(index - 1)?.tag ?: "") + " ▶")
-                }
-            }
-        }
-        when (val state = load) {
-            NotesLoad.Loading -> NotesMessage(stringResource(R.string.notes_loading), skin, inlineSubtitle)
-            NotesLoad.Failed -> NotesMessage(stringResource(R.string.notes_failed), skin, inlineSubtitle)
-            is NotesLoad.Ready -> {
-                val shown = if (single) listOf(release) else releases
-                val blocks = remember(state, shown) { notesBlocks(state.notes, fork, shown, single) }
-                if (blocks.isEmpty()) {
-                    NotesMessage(stringResource(R.string.notes_none), skin, inlineSubtitle)
-                } else {
-                    NotesContent(blocks, skin, inlineSubtitle)
-                }
-                if (shown.any { state.notes.of(fork.repo, it.tag)?.truncated == true }) {
-                    Text(stringResource(R.string.notes_truncated), style = skin.help, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-        }
+        Spacer(Modifier.height(4.dp))
+        // The actions go first, so long notes never push them out of sight.
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -171,6 +146,44 @@ fun PortReleaseNotesDialog(
                 }
             }
         }
+        if (single && releases.size > 1) {
+            Box(Modifier.fillMaxWidth()) {
+                if (index < releases.lastIndex) {
+                    TextButton(onClick = older, modifier = Modifier.align(Alignment.CenterStart).focusRing()) {
+                        Text("◀ " + releases[index + 1].tag)
+                    }
+                }
+                Text(
+                    "${index + 1} / ${releases.size}",
+                    style = skin.help,
+                    modifier = Modifier.align(Alignment.Center),
+                    textAlign = TextAlign.Center,
+                )
+                if (index > 0) {
+                    TextButton(onClick = newer, modifier = Modifier.align(Alignment.CenterEnd).focusRing()) {
+                        Text(releases[index - 1].tag + " ▶")
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        when (val state = load) {
+            NotesLoad.Loading -> NotesMessage(stringResource(R.string.notes_loading), skin, inlineSubtitle)
+            NotesLoad.Failed -> NotesMessage(stringResource(R.string.notes_failed), skin, inlineSubtitle)
+            is NotesLoad.Ready -> {
+                val shown = if (single) listOf(release) else releases
+                val blocks = remember(state, shown) { notesBlocks(state.notes, fork, shown, single) }
+                if (blocks.isEmpty()) {
+                    NotesMessage(stringResource(R.string.notes_none), skin, inlineSubtitle)
+                } else {
+                    NotesContent(blocks, skin, inlineSubtitle)
+                }
+                if (shown.any { state.notes.of(fork.repo, it.tag)?.truncated == true }) {
+                    Text(stringResource(R.string.notes_truncated), style = skin.help, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
 

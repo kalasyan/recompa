@@ -57,6 +57,7 @@ import io.github.kalasyan.recompa.data.AppLanguage
 import io.github.kalasyan.recompa.data.AppStyle
 import io.github.kalasyan.recompa.data.WhatsNew
 import io.github.kalasyan.recompa.ui.theme.LocalAppStyle
+import io.github.kalasyan.recompa.ui.theme.Night
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -112,6 +113,8 @@ internal fun NotesWindow(
     hints: List<Pair<String, String>>,
     onDismiss: () -> Unit,
     kofi: Boolean = true,
+    /** Paints the whole screen first, so the page behind never shows through a style's frame. */
+    opaque: Boolean = false,
     scrollKey: Any? = null,
     onKey: (Key) -> Boolean = { false },
     content: @Composable ColumnScope.(skin: SettingsSkin, subtitle: String?) -> Unit,
@@ -135,6 +138,7 @@ internal fun NotesWindow(
         Box(
             Modifier
                 .fillMaxSize()
+                .then(if (opaque) Modifier.background(Night) else Modifier)
                 .focusRequester(focus)
                 .focusable()
                 .onPreviewKeyEvent { event ->
