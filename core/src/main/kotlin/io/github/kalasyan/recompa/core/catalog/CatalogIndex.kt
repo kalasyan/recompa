@@ -415,7 +415,7 @@ data class Fork(
     @SerialName("dual_screen") val dualScreen: Boolean = false,
     /**
      * How this version does on Mali GPUs (MediaTek, Google Tensor, older Exynos, Unisoc),
-     * according to its author: "good", "partial" or "unsupported"; null when nobody checked.
+     * according to its author: "good", "partial", "untested" or "unsupported"; null when nobody checked.
      */
     val mali: String? = null,
     val release: Release? = null,

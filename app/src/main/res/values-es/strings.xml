@@ -441,6 +441,7 @@
     <string name="fork_sdk">SDK</string>
     <string name="fork_mali_good">Va bien en Mali</string>
     <string name="fork_mali_partial">Mali: con matices</string>
+    <string name="fork_mali_untested">Sin probar en Mali</string>
     <string name="fork_mali_unsupported">No va en Mali</string>
     <string name="sdk_kept">Recompa le pasará este archivo a %1$s al abrirlo.</string>
     <string name="sdk_no_space">No hay espacio para guardar una copia para el port (%1$s). Libera espacio y vuelve a elegirlo.</string>

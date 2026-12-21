@@ -440,6 +440,7 @@
     <string name="fork_sdk">SDK</string>
     <string name="fork_mali_good">Roda bem em Mali</string>
     <string name="fork_mali_partial">Mali: com ressalvas</string>
+    <string name="fork_mali_untested">Não testado em Mali</string>
     <string name="fork_mali_unsupported">Não roda em Mali</string>
     <string name="sdk_kept">O Recompa vai passar este arquivo para %1$s ao abri-lo.</string>
     <string name="sdk_no_space">Não há espaço para guardar uma cópia para o port (%1$s). Libere espaço e escolha de novo.</string>

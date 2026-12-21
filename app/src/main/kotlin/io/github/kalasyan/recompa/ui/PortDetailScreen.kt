@@ -469,6 +469,7 @@ internal fun ForkRow(fork: Fork, recommended: Boolean) {
             when (fork.mali) {
                 "good" -> Pill(stringResource(R.string.fork_mali_good))
                 "partial" -> Pill(stringResource(R.string.fork_mali_partial))
+                "untested" -> Pill(stringResource(R.string.fork_mali_untested))
                 "unsupported" -> Pill(stringResource(R.string.fork_mali_unsupported))
             }
             if (fork.testedOn.isNotEmpty()) Pill(stringResource(R.string.fork_tested_on, fork.testedOn.joinToString()))
