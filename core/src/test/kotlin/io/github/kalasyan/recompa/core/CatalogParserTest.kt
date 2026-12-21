@@ -135,6 +135,18 @@ class CatalogParserTest {
     }
 
     @Test
+    fun maliGoodCountsOnlyVersionsWithARelease() {
+        assertEquals(false, CatalogParser.parse(sample).ports.single().maliGood)
+        val onOld = CatalogParser.parse(sample.replace("{\"repo\": \"a/old\",", "{\"repo\": \"a/old\", \"mali\": \"good\","))
+        assertEquals("good", onOld.ports.single().forks.first().mali)
+        assertEquals(false, onOld.ports.single().maliGood)
+        val onNew = CatalogParser.parse(sample.replace("{\"repo\": \"izzy2lost/Starship\",", "{\"repo\": \"izzy2lost/Starship\", \"mali\": \"good\","))
+        assertEquals(true, onNew.ports.single().maliGood)
+        val partial = CatalogParser.parse(sample.replace("{\"repo\": \"izzy2lost/Starship\",", "{\"repo\": \"izzy2lost/Starship\", \"mali\": \"partial\","))
+        assertEquals(false, partial.ports.single().maliGood)
+    }
+
+    @Test
     fun dualScreenCountsOnlyVersionsWithARelease() {
         assertEquals(false, CatalogParser.parse(sample).ports.single().dualScreen)
         val onOld = CatalogParser.parse(sample.replace("{\"repo\": \"a/old\",", "{\"repo\": \"a/old\", \"dual_screen\": true,"))

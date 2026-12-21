@@ -466,6 +466,11 @@ internal fun ForkRow(fork: Fork, recommended: Boolean) {
             if (fork.official) Pill(stringResource(R.string.fork_official))
             if ((fork.release?.sdk ?: 0) >= 1) Pill(stringResource(R.string.fork_sdk))
             if (fork.dualScreen) Pill(stringResource(R.string.dual_screen))
+            when (fork.mali) {
+                "good" -> Pill(stringResource(R.string.fork_mali_good))
+                "partial" -> Pill(stringResource(R.string.fork_mali_partial))
+                "unsupported" -> Pill(stringResource(R.string.fork_mali_unsupported))
+            }
             if (fork.testedOn.isNotEmpty()) Pill(stringResource(R.string.fork_tested_on, fork.testedOn.joinToString()))
         }
     }

@@ -125,6 +125,7 @@
     <string name="welcome_later">Agora não</string>
     <string name="filter_favorites">Favoritos</string>
     <string name="filter_dual_screen">Tela dupla</string>
+    <string name="filter_mali">Mali / MediaTek</string>
     <string name="update_all">Atualizar %1$d</string>
     <string name="updating_all">Atualizando…</string>
     <string name="search">Buscar</string>
@@ -437,6 +438,9 @@
 
     <!-- recompa-sdk -->
     <string name="fork_sdk">SDK</string>
+    <string name="fork_mali_good">Roda bem em Mali</string>
+    <string name="fork_mali_partial">Mali: com ressalvas</string>
+    <string name="fork_mali_unsupported">Não roda em Mali</string>
     <string name="sdk_kept">O Recompa vai passar este arquivo para %1$s ao abri-lo.</string>
     <string name="sdk_no_space">Não há espaço para guardar uma cópia para o port (%1$s). Libere espaço e escolha de novo.</string>
     <string name="sdk_pick_title">%1$s precisa de um arquivo</string>

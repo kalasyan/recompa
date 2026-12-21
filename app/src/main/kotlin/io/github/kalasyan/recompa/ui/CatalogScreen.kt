@@ -124,6 +124,8 @@ internal enum class Filter(val label: Int) {
     INSTALLED(R.string.filter_installed),
     FAVORITES(R.string.filter_favorites),
     DUAL_SCREEN(R.string.filter_dual_screen),
+    /** Versions whose author says they run well on Mali GPUs (MediaTek, Tensor...). */
+    MALI(R.string.filter_mali),
     /** "You have it": ports whose game the player surely has in an account or source (see SourceMatches). */
     HAVE(R.string.filter_have),
     /** "Ready to play": the port installed and its files downloaded or prepared. */
@@ -261,6 +263,7 @@ private fun Library(
             Filter.INSTALLED -> statuses[item.port.id] != PortStatus.NotInstalled
             Filter.FAVORITES -> item.port.id in favorites
             Filter.DUAL_SCREEN -> item.port.dualScreen
+            Filter.MALI -> item.port.maliGood
             Filter.HAVE -> LibraryFilters.have(item.port.id, bySource)
             Filter.READY -> LibraryFilters.readyToPlay(item.port.id, installedIds, filesReady)
         }
@@ -310,7 +313,8 @@ private fun Library(
         }
     }
     val hasDual = remember(state.items) { state.items.any { it.port.dualScreen } }
-    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasSources = gameNativeFolder != null || steamLogin != null || gogLogin != null || readyIds.isNotEmpty())
+    val hasMali = remember(state.items) { state.items.any { it.port.maliGood } }
+    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasMali = hasMali, hasSources = gameNativeFolder != null || steamLogin != null || gogLogin != null || readyIds.isNotEmpty())
 
     val ui = LibraryUi(
         items = visible,
@@ -547,12 +551,14 @@ private fun ClassicLibrary(ui: LibraryUi) {
 
 /**
  * The filters on offer: New is left out when the catalog has no dates, Dual screen when no port
- * says it uses a second screen (catalogs older than the field, or none marked yet), and Ready to
- * play when no game source (GameNative...) is set up.
+ * says it uses a second screen (catalogs older than the field, or none marked yet), Mali / MediaTek
+ * when no port says it runs well there, and Ready to play when no game source (GameNative...) is set up.
  */
-internal fun availableFilters(hasNew: Boolean, hasDual: Boolean, hasSources: Boolean = false): List<Filter> = Filter.entries.filter {
-    (hasNew || it != Filter.NEW) && (hasDual || it != Filter.DUAL_SCREEN) && (hasSources || (it != Filter.READY && it != Filter.HAVE))
-}
+internal fun availableFilters(hasNew: Boolean, hasDual: Boolean, hasSources: Boolean = false, hasMali: Boolean = false): List<Filter> =
+    Filter.entries.filter {
+        (hasNew || it != Filter.NEW) && (hasDual || it != Filter.DUAL_SCREEN) && (hasMali || it != Filter.MALI) &&
+            (hasSources || (it != Filter.READY && it != Filter.HAVE))
+    }
 
 /** The next filter of [options] in [step]'s direction. */
 internal fun Filter.cycle(step: Int, options: List<Filter>): Filter {

@@ -181,6 +181,9 @@ data class Port(
     val dualScreen: Boolean get() = forks.any { it.dualScreen && it.release != null } ||
         (isCollection && games.any { it.dualScreen == true } && versions.isNotEmpty())
 
+    /** Whether any version that can be installed runs well on Mali GPUs (MediaTek...), according to its author. */
+    val maliGood: Boolean get() = forks.any { it.mali == "good" && it.release != null }
+
     /** This port with its texts in [language] when the catalog has them, in English otherwise. */
     fun localized(language: String): Port {
         val texts = i18n[language] ?: return this
@@ -410,6 +413,11 @@ data class Fork(
     @SerialName("tested_on") val testedOn: List<String> = emptyList(),
     /** True when this version uses a second screen on dual-screen handhelds (AYN Thor...): a map, an inventory or a menu there. */
     @SerialName("dual_screen") val dualScreen: Boolean = false,
+    /**
+     * How this version does on Mali GPUs (MediaTek, Google Tensor, older Exynos, Unisoc),
+     * according to its author: "good", "partial" or "unsupported"; null when nobody checked.
+     */
+    val mali: String? = null,
     val release: Release? = null,
     /** Earlier releases that can still be installed, newest first. */
     val history: List<Release> = emptyList(),

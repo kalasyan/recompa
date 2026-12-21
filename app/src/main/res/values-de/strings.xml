@@ -125,6 +125,7 @@
     <string name="welcome_later">Nicht jetzt</string>
     <string name="filter_favorites">Favoriten</string>
     <string name="filter_dual_screen">Dual-Screen</string>
+    <string name="filter_mali">Mali / MediaTek</string>
     <string name="update_all">%1$d aktualisieren</string>
     <string name="updating_all">Wird aktualisiert…</string>
     <string name="search">Suchen</string>
@@ -433,6 +434,9 @@
 
     <!-- recompa-sdk -->
     <string name="fork_sdk">SDK</string>
+    <string name="fork_mali_good">Läuft gut auf Mali</string>
+    <string name="fork_mali_partial">Mali: mit Einschränkungen</string>
+    <string name="fork_mali_unsupported">Nicht für Mali</string>
     <string name="sdk_kept">Recompa gibt diese Datei an %1$s weiter, wenn es die App öffnet.</string>
     <string name="sdk_no_space">Kein Platz für eine Kopie für den Port (%1$s). Gib Speicher frei und wähle die Datei erneut.</string>
     <string name="sdk_pick_title">%1$s braucht eine Datei</string>
