@@ -914,6 +914,8 @@ internal fun ClassicSettings(
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
+    /** False for the release notes windows, which borrow these frames. */
+    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Scrim {
@@ -932,7 +934,7 @@ internal fun ClassicSettings(
                 CloseButton(skin, onDismiss)
             }
             Spacer(Modifier.height(12.dp))
-            KofiBanner(skin)
+            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(12.dp))
             Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp), content = rows)
         }
@@ -946,6 +948,8 @@ internal fun ShelvesSettings(
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
+    /** False for the release notes windows, which borrow these frames. */
+    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
@@ -968,7 +972,7 @@ internal fun ShelvesSettings(
                 CloseButton(skin, onDismiss)
             }
             Spacer(Modifier.height(12.dp))
-            KofiBanner(skin)
+            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(12.dp))
             Column(Modifier.verticalScroll(scroll), content = rows)
         }
@@ -986,6 +990,8 @@ internal fun ListSettings(
         "A" to stringResource(R.string.settings_hint_select),
     ),
     scroll: ScrollState = rememberScrollState(),
+    /** False for the release notes windows, which borrow these frames. */
+    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     val night = Night
@@ -995,7 +1001,7 @@ internal fun ListSettings(
             style = skin.title,
             modifier = Modifier.padding(start = 24.dp, top = 18.dp, bottom = 10.dp),
         )
-        Box(Modifier.widthIn(max = 760.dp).padding(start = 24.dp, end = 24.dp, bottom = 10.dp)) { KofiBanner(skin) }
+        if (kofi) Box(Modifier.widthIn(max = 760.dp).padding(start = 24.dp, end = 24.dp, bottom = 10.dp)) { KofiBanner(skin) }
         Column(Modifier.weight(1f).widthIn(max = 760.dp).verticalScroll(scroll), content = rows)
         Column(
             Modifier
@@ -1024,6 +1030,8 @@ internal fun ArcadeSettings(
         "A" to stringResource(R.string.settings_hint_select),
     ),
     scroll: ScrollState = rememberScrollState(),
+    /** False for the release notes windows, which borrow these frames. */
+    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color(0xFF07010F))) {
@@ -1046,7 +1054,7 @@ internal fun ArcadeSettings(
                 style = skin.title,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 14.dp),
             )
-            KofiBanner(skin)
+            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(scroll), content = rows)
             Text(help ?: " ", style = skin.help, maxLines = 3, minLines = 2, modifier = Modifier.padding(top = 8.dp))
@@ -1068,6 +1076,8 @@ internal fun MosaicSettings(
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
+    /** False for the release notes windows, which borrow these frames. */
+    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     if (isPortrait()) {
@@ -1082,7 +1092,7 @@ internal fun MosaicSettings(
                 Text(title, style = skin.title, modifier = Modifier.weight(1f))
                 CloseButton(skin, onDismiss)
             }
-            KofiBanner(skin)
+            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(10.dp))
             Column(
                 Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 18.dp),
@@ -1104,7 +1114,7 @@ internal fun MosaicSettings(
             Box(Modifier.padding(bottom = 18.dp)) { CloseButton(skin, onDismiss) }
         }
         Column(Modifier.weight(1f).fillMaxHeight().padding(top = 18.dp, end = 20.dp, bottom = 18.dp)) {
-            KofiBanner(skin)
+            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(10.dp))
             Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(8.dp), content = rows)
         }
@@ -1118,6 +1128,8 @@ internal fun ShowcaseSettings(
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.settings_title),
     scroll: ScrollState = rememberScrollState(),
+    /** False for the release notes windows, which borrow these frames. */
+    kofi: Boolean = true,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
@@ -1133,7 +1145,7 @@ internal fun ShowcaseSettings(
             }
             HorizontalDivider(Modifier.padding(top = 10.dp), color = skin.accent.copy(alpha = 0.5f))
             Spacer(Modifier.height(12.dp))
-            KofiBanner(skin)
+            if (kofi) KofiBanner(skin)
             Spacer(Modifier.height(8.dp))
             Column(Modifier.verticalScroll(scroll), content = rows)
         }

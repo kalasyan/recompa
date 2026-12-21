@@ -1,7 +1,9 @@
 package io.github.kalasyan.recompa.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,13 +92,37 @@ fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
         LaunchedEffect(Unit) { onDismiss() }
         return
     }
+    val title = stringResource(R.string.whats_new_title)
+    val subtitle = "Recompa $version"
+    val hints = listOf("▲ ▼" to stringResource(R.string.whats_new_scroll), "A" to stringResource(R.string.whats_new_ok))
+    NotesWindow(title = title, subtitle = subtitle, hints = hints, onDismiss = onDismiss) { skin, inlineSubtitle ->
+        NotesContent(blocks, skin, inlineSubtitle)
+    }
+}
+
+/**
+ * A full-screen window for release notes, drawn like the settings of the current style.
+ * Up/Down (or the touch screen) scroll; A and B close it unless [onKey] takes the key first
+ * (it gets every key down). [scrollKey] starts the scroll over when it changes.
+ */
+@Composable
+internal fun NotesWindow(
+    title: String,
+    subtitle: String,
+    hints: List<Pair<String, String>>,
+    onDismiss: () -> Unit,
+    kofi: Boolean = true,
+    scrollKey: Any? = null,
+    onKey: (Key) -> Boolean = { false },
+    content: @Composable ColumnScope.(skin: SettingsSkin, subtitle: String?) -> Unit,
+) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         val style = LocalAppStyle.current
         val skin = skinFor(style)
-        val scroll = rememberScrollState()
+        val scroll = remember(scrollKey) { ScrollState(0) }
         val scope = rememberCoroutineScope()
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) {
@@ -104,10 +131,7 @@ fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
             delay(250)
             runCatching { focus.requestFocus() }
         }
-        val title = stringResource(R.string.whats_new_title)
-        val subtitle = "Recompa $version"
-        val hints = listOf("▲ ▼" to stringResource(R.string.whats_new_scroll), "A" to stringResource(R.string.whats_new_ok))
-        val content: @Composable ColumnScope.() -> Unit = { NotesContent(blocks, skin, subtitle.takeUnless { skin.inline }) }
+        val body: @Composable ColumnScope.() -> Unit = { content(skin, subtitle.takeUnless { skin.inline }) }
         Box(
             Modifier
                 .fillMaxSize()
@@ -115,6 +139,7 @@ fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
                 .focusable()
                 .onPreviewKeyEvent { event ->
                     val step = (scroll.viewportSize * 0.6f).coerceAtLeast(200f)
+                    if (event.type == KeyEventType.KeyDown && onKey(event.key)) return@onPreviewKeyEvent true
                     when (event.key) {
                         Key.DirectionDown, Key.PageDown -> {
                             if (event.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(step) }
@@ -133,22 +158,22 @@ fun WhatsNewDialog(whatsNew: WhatsNew, onDismiss: () -> Unit) {
                 },
         ) {
             when (style) {
-                AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, title, scroll, content)
-                AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, title, scroll, content)
-                AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, content)
-                AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, content)
-                AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, title, scroll, content)
-                AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, title, scroll, content)
-                AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, title, scroll, content)
-                AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, title, scroll, content)
-                AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, title, scroll, content)
+                AppStyle.CLASSIC -> ClassicSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.SHELVES -> ShelvesSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, kofi, body)
+                AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, kofi, body)
+                AppStyle.MOSAIC -> MosaicSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.SHOWCASE -> ShowcaseSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.PANORAMA -> ShelvesSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.GALLERY -> MosaicSettings(skin, onDismiss, title, scroll, kofi, body)
+                AppStyle.SIMPLE -> ClassicSettings(skin, onDismiss, title, scroll, kofi, body)
             }
         }
     }
 }
 
 @Composable
-private fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle: String?) {
+internal fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle: String?) {
     val body = skin.help.copy(color = Color.White.copy(alpha = 0.87f), fontSize = 15.sp, lineHeight = 22.sp, fontStyle = FontStyle.Normal)
     val headingColor = if (skin.inline) skin.optionSelectedText else skin.accent
     val heading = skin.label.copy(color = headingColor)
@@ -170,11 +195,23 @@ private fun NotesContent(blocks: List<NotesBlock>, skin: SettingsSkin, subtitle:
                     modifier = if (index > 0) Modifier.padding(top = 8.dp) else Modifier,
                 )
                 is NotesBlock.Paragraph -> Text(block.text.annotated(false, links), style = body)
-                is NotesBlock.Bullet -> Row {
-                    Text(skin.marker?.takeIf { it.isNotBlank() } ?: "•", style = body.copy(color = headingColor))
+                is NotesBlock.Bullet -> Row(Modifier.padding(start = (block.level * 18).dp)) {
+                    val marker = block.number ?: if (block.level > 0) "◦" else skin.marker?.takeIf { it.isNotBlank() } ?: "•"
+                    Text(marker, style = body.copy(color = headingColor))
                     Spacer(Modifier.width(10.dp))
                     Text(block.text.annotated(false, links), style = body, modifier = Modifier.weight(1f))
                 }
+                is NotesBlock.Code -> Text(
+                    block.text,
+                    style = body.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .horizontalScroll(rememberScrollState())
+                        .padding(10.dp),
+                    softWrap = false,
+                )
             }
         }
     }

@@ -162,6 +162,16 @@
     <string name="versions_help">Si une mise à jour pose problème, vous pouvez revenir à une version antérieure. Recompa vérifie sa signature comme pour la dernière.</string>
     <string name="version_latest">Dernière</string>
     <string name="version_install">Installer celle-ci</string>
+    <string name="version_notes">Notes</string>
+    <string name="notes_whats_coming">Nouveautés de la mise à jour</string>
+    <string name="notes_update_subtitle">De %1$s à %2$s</string>
+    <string name="notes_hint_versions">Autres versions</string>
+    <string name="notes_hint_web">Ouvrir la page</string>
+    <string name="notes_loading">Chargement des notes…</string>
+    <string name="notes_failed">Impossible de charger les notes. Vérifie ta connexion ou ouvre la page de la version.</string>
+    <string name="notes_none">Cette version n\'a pas de notes.</string>
+    <string name="notes_truncated">Les notes sont plus longues : la suite est sur la page de la version.</string>
+    <string name="notes_open_web">Ouvrir la page de la version</string>
     <string name="section_reports">Sur d\'autres appareils</string>
     <string name="reports_empty">Personne n\'a encore indiqué comment ce port fonctionne.</string>
     <string name="reports_this_device">%1$s (le vôtre)</string>

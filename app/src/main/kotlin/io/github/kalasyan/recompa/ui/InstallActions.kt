@@ -102,6 +102,7 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
     var confirmAnyway by remember { mutableStateOf(false) }
     var confirmReinstall by remember { mutableStateOf(false) }
     var signatureTarget by remember { mutableStateOf<Release?>(null) }
+    var whatsComing by remember { mutableStateOf<List<Release>?>(null) }
     val pending = remember(port.id, revision) { manager.pendingReinstall(port) }
     val prefs = rememberUserPrefs()
     val storage = rememberDownloadStorage()
@@ -282,6 +283,28 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                     modifier = Modifier.weight(1f).focusRing(),
                 ) { Text(stringResource(R.string.action_uninstall_other, forkLabel(status.fork))) }
             }
+        }
+        // What the update brings: the notes of every release after the installed one.
+        if (status is PortStatus.UpdateAvailable) {
+            val installedTag = remember(port, fork, revision) { manager.installedTag(port, fork) }
+            val coming = remember(fork, installedTag) { fork.releasesSince(installedTag) }
+            if (coming.any { it.notes }) {
+                TextButton(onClick = { whatsComing = coming }, modifier = Modifier.focusRing()) {
+                    Text(stringResource(R.string.notes_whats_coming))
+                }
+            }
+        }
+        whatsComing?.let { releases ->
+            PortReleaseNotesDialog(
+                portId = port.id,
+                portName = port.name,
+                fork = fork,
+                request = PortNotesRequest.Update(releases),
+                installedTag = manager.installedTag(port, fork),
+                canInstall = { false },
+                onInstall = {},
+                onDismiss = { whatsComing = null },
+            )
         }
         // With an SD card in, the port's page can send this port's download there or back.
         val offersUpdate = status == PortStatus.NotInstalled || status is PortStatus.UpdateAvailable

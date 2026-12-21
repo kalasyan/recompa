@@ -494,6 +494,17 @@ data class Fork(
         return if (line != null) line.packageName to line.signerSha256 else packageName to signerSha256
     }
 
+    /**
+     * What an update from [installedTag] brings: the current release and the history newer
+     * than it, newest first. Only the current release when the installed one is not listed.
+     */
+    fun releasesSince(installedTag: String?): List<Release> {
+        val current = release ?: return emptyList()
+        val listed = listOf(current) + history
+        val at = listed.indexOfFirst { it.tag == installedTag }
+        return if (at < 0) listOf(current) else listed.take(at)
+    }
+
     /** The current release and the history, plus everything the earlier signing lines published. */
     val allReleases: List<Release>
         get() = listOfNotNull(release) + history +
@@ -557,6 +568,8 @@ data class Release(
      * the library (or the catalog did not look yet). See `core.sdk.SdkRules`.
      */
     val sdk: Int? = null,
+    /** Whether the catalog publishes this release's notes (`notes/<port id>.json`, see [PortNotes]). */
+    val notes: Boolean = false,
 ) {
     /** The main APK and the variants. */
     val allAssets: List<ReleaseAsset> get() = listOf(asset) + variants

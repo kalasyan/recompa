@@ -77,4 +77,40 @@ class ReleaseNotesTest {
             ReleaseNotes.parse(notes),
         )
     }
+
+    @Test
+    fun `ports' notes keep their title and read lists, code, tables and bare links`() {
+        val notes = """
+            # v1.2
+            1. First
+            2) Second
+              - nested
+            > quoted text
+            ---
+            | Device | Status |
+            |--------|:------:|
+            | Thor | ok |
+            ```
+            ./build.sh
+              --fast
+            ```
+            See https://example.org/wiki.
+        """.trimIndent()
+
+        assertEquals(
+            listOf(
+                NotesBlock.Heading(listOf(Inline("v1.2"))),
+                NotesBlock.Bullet(listOf(Inline("First")), number = "1."),
+                NotesBlock.Bullet(listOf(Inline("Second")), number = "2."),
+                NotesBlock.Bullet(listOf(Inline("nested")), level = 1),
+                NotesBlock.Paragraph(listOf(Inline("quoted text"))),
+                NotesBlock.Paragraph(listOf(Inline("Device  ·  Status"))),
+                NotesBlock.Paragraph(listOf(Inline("Thor  ·  ok"))),
+                NotesBlock.Code("./build.sh\n  --fast"),
+                NotesBlock.Paragraph(listOf(Inline("See "), Inline("https://example.org/wiki", url = "https://example.org/wiki"), Inline("."))),
+            ),
+            ReleaseNotes.parse(notes, keepTitle = true),
+        )
+        assertEquals(NotesBlock.Bullet(listOf(Inline("First")), number = "1."), ReleaseNotes.parse(notes).first())
+    }
 }

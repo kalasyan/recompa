@@ -162,6 +162,16 @@
     <string name="versions_help">Wenn ein Update etwas kaputt macht, kannst du zu einer früheren Version zurückkehren. Recompa prüft ihre Signatur genauso wie die der neuesten.</string>
     <string name="version_latest">Neueste</string>
     <string name="version_install">Diese installieren</string>
+    <string name="version_notes">Notizen</string>
+    <string name="notes_whats_coming">Was ist neu im Update</string>
+    <string name="notes_update_subtitle">Von %1$s zu %2$s</string>
+    <string name="notes_hint_versions">Andere Versionen</string>
+    <string name="notes_hint_web">Seite öffnen</string>
+    <string name="notes_loading">Notizen werden geladen…</string>
+    <string name="notes_failed">Die Notizen konnten nicht geladen werden. Prüfe die Verbindung oder öffne die Release-Seite.</string>
+    <string name="notes_none">Diese Version hat keine Notizen.</string>
+    <string name="notes_truncated">Die Notizen sind länger: der Rest steht auf der Release-Seite.</string>
+    <string name="notes_open_web">Release-Seite öffnen</string>
     <string name="section_reports">Auf anderen Geräten</string>
     <string name="reports_empty">Noch niemand hat berichtet, wie dieser Port läuft.</string>
     <string name="reports_this_device">%1$s (deins)</string>

@@ -162,6 +162,16 @@
     <string name="versions_help">Se uma atualização quebrar algo, você pode voltar para uma versão anterior. O Recompa verifica a assinatura igual à da mais recente.</string>
     <string name="version_latest">Mais recente</string>
     <string name="version_install">Instalar esta</string>
+    <string name="version_notes">Notas</string>
+    <string name="notes_whats_coming">O que muda na atualização</string>
+    <string name="notes_update_subtitle">De %1$s para %2$s</string>
+    <string name="notes_hint_versions">Outras versões</string>
+    <string name="notes_hint_web">Abrir página</string>
+    <string name="notes_loading">A carregar as notas…</string>
+    <string name="notes_failed">Não foi possível carregar as notas. Verifica a ligação ou abre a página da versão.</string>
+    <string name="notes_none">Esta versão não tem notas.</string>
+    <string name="notes_truncated">As notas são mais longas: o resto está na página da versão.</string>
+    <string name="notes_open_web">Abrir página da versão</string>
     <string name="section_reports">Em outros dispositivos</string>
     <string name="reports_empty">Ninguém relatou ainda como este port roda.</string>
     <string name="reports_this_device">%1$s (o seu)</string>

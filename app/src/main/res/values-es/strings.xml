@@ -162,6 +162,16 @@
     <string name="versions_help">Si una actualización falla, puedes volver a una versión anterior. Recompa comprueba su firma igual que con la última.</string>
     <string name="version_latest">Última</string>
     <string name="version_install">Instalar esta</string>
+    <string name="version_notes">Notas</string>
+    <string name="notes_whats_coming">¿Qué cambia?</string>
+    <string name="notes_update_subtitle">De %1$s a %2$s</string>
+    <string name="notes_hint_versions">Otras versiones</string>
+    <string name="notes_hint_web">Abrir página</string>
+    <string name="notes_loading">Cargando las notas…</string>
+    <string name="notes_failed">No se han podido cargar las notas. Revisa la conexión o abre la página de la versión.</string>
+    <string name="notes_none">Esta versión no tiene notas.</string>
+    <string name="notes_truncated">Las notas son más largas: el resto está en la página de la versión.</string>
+    <string name="notes_open_web">Abrir página de la versión</string>
     <string name="section_reports">En otros dispositivos</string>
     <string name="reports_empty">Nadie ha contado aún cómo funciona este port.</string>
     <string name="reports_this_device">%1$s (el tuyo)</string>

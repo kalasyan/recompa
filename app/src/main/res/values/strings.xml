@@ -163,6 +163,16 @@
     <string name="versions_help">If an update breaks something, you can go back to an earlier version. Recompa checks its signature just like the latest.</string>
     <string name="version_latest">Latest</string>
     <string name="version_install">Install this</string>
+    <string name="version_notes">Notes</string>
+    <string name="notes_whats_coming">What\'s new in the update</string>
+    <string name="notes_update_subtitle">From %1$s to %2$s</string>
+    <string name="notes_hint_versions">Other versions</string>
+    <string name="notes_hint_web">Open page</string>
+    <string name="notes_loading">Loading the notes…</string>
+    <string name="notes_failed">The notes couldn\'t be loaded. Check your connection or open the release page.</string>
+    <string name="notes_none">This version has no notes.</string>
+    <string name="notes_truncated">The notes are longer: the rest is on the release page.</string>
+    <string name="notes_open_web">Open release page</string>
     <string name="section_reports">On other devices</string>
     <string name="reports_empty">Nobody has reported how this port runs yet.</string>
     <string name="reports_this_device">%1$s (yours)</string>

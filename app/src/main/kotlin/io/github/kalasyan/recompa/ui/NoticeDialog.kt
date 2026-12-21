@@ -166,15 +166,15 @@ fun NoticeDialog(notice: Notice, onClose: () -> Unit, onOpenLink: () -> Unit) {
                 },
         ) {
             when (style) {
-                AppStyle.CLASSIC -> ClassicSettings(skin, onClose, title, scroll, content)
-                AppStyle.SHELVES -> ShelvesSettings(skin, onClose, title, scroll, content)
-                AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, content)
-                AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, content)
-                AppStyle.MOSAIC -> MosaicSettings(skin, onClose, title, scroll, content)
-                AppStyle.SHOWCASE -> ShowcaseSettings(skin, onClose, title, scroll, content)
-                AppStyle.PANORAMA -> ShelvesSettings(skin, onClose, title, scroll, content)
-                AppStyle.GALLERY -> MosaicSettings(skin, onClose, title, scroll, content)
-                AppStyle.SIMPLE -> ClassicSettings(skin, onClose, title, scroll, content)
+                AppStyle.CLASSIC -> ClassicSettings(skin, onClose, title, scroll, rows = content)
+                AppStyle.SHELVES -> ShelvesSettings(skin, onClose, title, scroll, rows = content)
+                AppStyle.LIST -> ListSettings(skin, subtitle, title, hints, scroll, rows = content)
+                AppStyle.ARCADE -> ArcadeSettings(skin, subtitle, title, hints, scroll, rows = content)
+                AppStyle.MOSAIC -> MosaicSettings(skin, onClose, title, scroll, rows = content)
+                AppStyle.SHOWCASE -> ShowcaseSettings(skin, onClose, title, scroll, rows = content)
+                AppStyle.PANORAMA -> ShelvesSettings(skin, onClose, title, scroll, rows = content)
+                AppStyle.GALLERY -> MosaicSettings(skin, onClose, title, scroll, rows = content)
+                AppStyle.SIMPLE -> ClassicSettings(skin, onClose, title, scroll, rows = content)
             }
         }
     }

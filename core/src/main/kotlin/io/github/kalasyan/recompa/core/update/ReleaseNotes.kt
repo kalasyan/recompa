@@ -4,7 +4,10 @@ package io.github.kalasyan.recompa.core.update
 sealed interface NotesBlock {
     data class Heading(val text: List<Inline>) : NotesBlock
     data class Paragraph(val text: List<Inline>) : NotesBlock
-    data class Bullet(val text: List<Inline>) : NotesBlock
+    /** A list item; [level] 0 is the outer list and [number] is set in numbered lists ("3."). */
+    data class Bullet(val text: List<Inline>, val level: Int = 0, val number: String? = null) : NotesBlock
+    /** A fenced code block, shown as it is. */
+    data class Code(val text: String) : NotesBlock
 }
 
 /** A run of text with the little markup release notes use: **bold**, `code` and [links](url). */
@@ -57,17 +60,24 @@ object ReleaseNotes {
         else -> true
     }
 
-    /** Splits Markdown release notes into headings, paragraphs and bullet points. */
-    fun parse(markdown: String): List<NotesBlock> {
+    /**
+     * Splits Markdown release notes into headings, paragraphs, list items and code blocks.
+     * [keepTitle] keeps `# Title` headings, which the app's own notes drop because the dialog's
+     * title already says it; ports' notes often use them for their sections.
+     */
+    fun parse(markdown: String, keepTitle: Boolean = false): List<NotesBlock> {
         val blocks = mutableListOf<NotesBlock>()
         var pending: StringBuilder? = null
-        var pendingBullet = false
+        var pendingBullet: NotesBlock.Bullet? = null
+        var code: StringBuilder? = null
 
         fun flush() {
             val text = pending?.toString()?.trim().orEmpty()
-            if (text.isNotEmpty()) blocks += if (pendingBullet) NotesBlock.Bullet(inline(text)) else NotesBlock.Paragraph(inline(text))
+            if (text.isNotEmpty()) {
+                blocks += pendingBullet?.copy(text = inline(text)) ?: NotesBlock.Paragraph(inline(text))
+            }
             pending = null
-            pendingBullet = false
+            pendingBullet = null
         }
 
         val text = markdown.replace("\r\n", "\n").substringBefore(APP_END)
@@ -75,27 +85,71 @@ object ReleaseNotes {
         for (raw in text.lines()) {
             val line = raw.trimEnd()
             val trimmed = line.trimStart()
+            val open = code
+            if (open != null) {
+                if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+                    blocks += NotesBlock.Code(open.toString().trimEnd('\n'))
+                    code = null
+                } else {
+                    open.append(raw.trimEnd()).append('\n')
+                }
+                continue
+            }
+            val indent = line.length - trimmed.length
+            val numbered = numberedItem.matchEntire(trimmed)
             when {
+                trimmed.startsWith("```") || trimmed.startsWith("~~~") -> {
+                    flush()
+                    code = StringBuilder()
+                }
                 trimmed.isEmpty() -> flush()
+                rule.matches(trimmed) -> flush()
+                tableDivider.matches(trimmed) -> Unit
                 trimmed.startsWith("#") -> {
                     flush()
                     val heading = trimmed.trimStart('#').trim()
                     // The top title repeats what the dialog's own title says.
-                    if (heading.isNotEmpty() && !trimmed.startsWith("# ")) blocks += NotesBlock.Heading(inline(heading))
+                    if (heading.isNotEmpty() && (keepTitle || !trimmed.startsWith("# "))) {
+                        blocks += NotesBlock.Heading(inline(heading))
+                    }
                 }
-                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("+ ") -> {
                     flush()
                     pending = StringBuilder(trimmed.drop(2).trim())
-                    pendingBullet = true
+                    pendingBullet = NotesBlock.Bullet(emptyList(), level = levelOf(indent))
+                }
+                numbered != null -> {
+                    flush()
+                    pending = StringBuilder(numbered.groupValues[2].trim())
+                    pendingBullet = NotesBlock.Bullet(emptyList(), level = levelOf(indent), number = numbered.groupValues[1] + ".")
+                }
+                trimmed.startsWith(">") -> {
+                    val quoted = trimmed.trimStart('>').trim()
+                    // A quote is never part of the list item above it.
+                    if (pendingBullet != null) flush()
+                    if (quoted.isEmpty()) flush() else pending?.append(' ')?.append(quoted) ?: run { pending = StringBuilder(quoted) }
+                }
+                trimmed.startsWith("|") -> {
+                    // A table row: its cells on one line.
+                    flush()
+                    val cells = trimmed.trim('|').split('|').map { it.trim() }.filter { it.isNotEmpty() }
+                    if (cells.isNotEmpty()) blocks += NotesBlock.Paragraph(inline(cells.joinToString("  ·  ")))
                 }
                 else -> pending?.append(' ')?.append(trimmed) ?: run { pending = StringBuilder(trimmed) }
             }
         }
+        code?.let { blocks += NotesBlock.Code(it.toString().trimEnd('\n')) }
         flush()
         return blocks
     }
 
-    private val markup = Regex("""\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)]\(([^)\s]+)\)""")
+    private val numberedItem = Regex("""(\d{1,3})[.)]\s+(.*)""")
+    private val rule = Regex("""(?:-{3,}|\*{3,}|_{3,})""")
+    private val tableDivider = Regex("""\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?""")
+
+    private fun levelOf(indent: Int): Int = (indent / 2).coerceAtMost(2)
+
+    private val markup = Regex("""\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)]\(([^)\s]+)\)|(https?://[^\s)<>\]]+)""")
 
     /** The runs of [text], with its bold, code and link markup taken out. */
     fun inline(text: String): List<Inline> {
@@ -103,11 +157,15 @@ object ReleaseNotes {
         var at = 0
         for (match in markup.findAll(text)) {
             if (match.range.first > at) runs += Inline(text.substring(at, match.range.first))
-            val (bold, code, label, url) = match.destructured
+            val (bold, code, label, url, bare) = match.destructured
             runs += when {
                 bold.isNotEmpty() -> Inline(bold, bold = true)
                 code.isNotEmpty() -> Inline(code, code = true)
+                bare.isNotEmpty() -> bare.trimEnd('.', ',', ';', ':').let { Inline(it, url = it) }
                 else -> Inline(label, url = url)
+            }
+            if (bare.isNotEmpty() && bare.length > bare.trimEnd('.', ',', ';', ':').length) {
+                runs += Inline(bare.substring(bare.trimEnd('.', ',', ';', ':').length))
             }
             at = match.range.last + 1
         }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +58,9 @@ fun VersionsSection(item: PortItem, fork: Fork) {
     val canPick = item.compatible && !busy && (status is PortStatus.NotInstalled || status is PortStatus.UpToDate ||
         status is PortStatus.UpdateAvailable)
     var signatureTarget by remember { mutableStateOf<Release?>(null) }
+    // Notes open on one release, with L1/R1 to the others of the same line.
+    var notesOf by remember { mutableStateOf<Pair<List<Release>, Int>?>(null) }
+    val currentLine = listOf(latest) + fork.history
 
     Text(
         stringResource(R.string.versions_help),
@@ -66,13 +70,14 @@ fun VersionsSection(item: PortItem, fork: Fork) {
     if (phase is InstallPhase.Failed && phase.error == InstallError.Downgrade) {
         Text(stringResource(R.string.error_downgrade), color = MaterialTheme.colorScheme.error)
     }
-    (listOf(latest) + fork.history).forEach { release ->
+    currentLine.forEachIndexed { at, release ->
         VersionRow(
             release = release,
             latest = release == latest,
             installed = status.installed && release.tag == installedTag,
             enabled = canPick,
             onInstall = { manager.install(port, fork, release) },
+            onNotes = { notesOf = currentLine to at },
         )
     }
     if (fork.formerLines.isNotEmpty()) {
@@ -86,7 +91,8 @@ fun VersionsSection(item: PortItem, fork: Fork) {
         val installedLine = (status as? PortStatus.SignatureChanged)?.line
             ?: (status as? PortStatus.PackageChanged)?.line
         fork.formerLines.forEach { line ->
-            (listOfNotNull(line.release) + line.history).forEach { release ->
+            val lineReleases = listOfNotNull(line.release) + line.history
+            lineReleases.forEachIndexed { at, release ->
                 VersionRow(
                     release = release,
                     latest = false,
@@ -97,15 +103,36 @@ fun VersionsSection(item: PortItem, fork: Fork) {
                             (installedLine != null && installedLine.signerSha256.equals(line.signerSha256, ignoreCase = true))
                         if (normal) manager.install(port, fork, release) else signatureTarget = release
                     },
+                    onNotes = { notesOf = lineReleases to at },
                 )
             }
         }
     }
     signatureTarget?.let { SignatureChangeDialog(item, fork, it) { signatureTarget = null } }
+    notesOf?.let { (releases, start) ->
+        PortReleaseNotesDialog(
+            portId = port.id,
+            portName = port.name,
+            fork = fork,
+            request = PortNotesRequest.Version(releases, start),
+            installedTag = installedTag.takeIf { status.installed },
+            // Only the current line installs from here; earlier lines go through their own checks.
+            canInstall = { release -> canPick && release in currentLine },
+            onInstall = { release -> manager.install(port, fork, release) },
+            onDismiss = { notesOf = null },
+        )
+    }
 }
 
 @Composable
-private fun VersionRow(release: Release, latest: Boolean, installed: Boolean, enabled: Boolean, onInstall: () -> Unit) {
+private fun VersionRow(
+    release: Release,
+    latest: Boolean,
+    installed: Boolean,
+    enabled: Boolean,
+    onInstall: () -> Unit,
+    onNotes: () -> Unit,
+) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,6 +145,13 @@ private fun VersionRow(release: Release, latest: Boolean, installed: Boolean, en
             release.publishedAt?.take(10)?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        // Only releases the catalog has notes for: no button that opens an empty window.
+        if (release.notes) {
+            TextButton(onClick = onNotes, modifier = Modifier.focusRing()) {
+                Text(stringResource(R.string.version_notes))
+            }
+            Spacer(Modifier.width(4.dp))
         }
         if (installed) {
             Pill(stringResource(R.string.status_installed), color = MaterialTheme.colorScheme.secondary, textColor = Night)
