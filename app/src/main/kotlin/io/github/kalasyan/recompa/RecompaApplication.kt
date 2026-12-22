@@ -44,6 +44,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val votes: VoteStore by lazy { VoteStore(this) }
     val secondScreen: SecondScreen by lazy { SecondScreen(this, prefs) }
     val drivers: DriverManager by lazy { DriverManager(this) }
+    val externalApps: io.github.kalasyan.recompa.data.ExternalApps by lazy { io.github.kalasyan.recompa.data.ExternalApps(this) }
     val localFolder: LocalFolderSource by lazy { LocalFolderSource(this, prefs) }
     val pcCopier: PcCopier by lazy { PcCopier(this) }
     val sourceChoices: SourceChoices by lazy { SourceChoices(this) }

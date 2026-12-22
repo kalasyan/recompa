@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -120,6 +121,10 @@ fun SecondScreenContent(screen: SecondScreen) {
 @Composable
 private fun Showcase(item: PortItem, open: Boolean) {
     val port = item.port
+    if (port.isExternal) {
+        AppShowcase(port)
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         PortBackdrop(port, Modifier.fillMaxSize())
@@ -461,4 +466,26 @@ private fun phaseText(phase: InstallPhase): String = when (phase) {
     InstallPhase.NeedsPermission -> stringResource(R.string.needs_permission)
     is InstallPhase.ReadyToReplace -> ""
     is InstallPhase.Failed -> errorText(phase.error)
+}
+
+/** An app of the Apps section: its cover and name, with no reports or catalog details. */
+@Composable
+private fun AppShowcase(port: Port) {
+    Box(Modifier.fillMaxSize()) {
+        PortBackdrop(port, Modifier.fillMaxSize())
+        Row(
+            Modifier.align(Alignment.Center).padding(28.dp),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PortCover(port, Modifier.width(200.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(port.name, style = MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(platformName(port.originalPlatform))
+                    Pill(stringResource(R.string.apps_type))
+                }
+            }
+        }
+    }
 }

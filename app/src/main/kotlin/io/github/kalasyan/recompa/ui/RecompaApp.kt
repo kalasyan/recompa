@@ -172,6 +172,12 @@ fun RecompaApp(viewModel: CatalogViewModel = viewModel()) {
                                 )
                             }
                         }
+                        AppSection.APPS -> {
+                            BackHandler { goHub() }
+                            screens.SaveableStateProvider(section.name) {
+                                AppsScreen(onHub = goHub, onSettings = { settings = true })
+                            }
+                        }
                         AppSection.EMULATORS, AppSection.DRIVERS -> {
                             BackHandler { goHub() }
                             LaunchedEffect(section) { secondScreen.select(null) }

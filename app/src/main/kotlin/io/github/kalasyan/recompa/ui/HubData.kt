@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** The menu's sections: the ports library, emulators and drivers. */
-enum class AppSection { HUB, PORTS, EMULATORS, DRIVERS }
+enum class AppSection { HUB, PORTS, EMULATORS, DRIVERS, APPS }
 
 @Composable
 internal fun rememberDriverManager(): DriverManager {

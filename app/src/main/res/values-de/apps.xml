@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_apps">Apps</string>
+    <string name="hub_empty_apps">Füge deine Apps hinzu</string>
+    <plurals name="hub_count_apps"><item quantity="one">%d App</item><item quantity="other">%d Apps</item></plurals>
+    <string name="apps_add">Apps hinzufügen</string>
+    <string name="apps_add_title">Installierte Apps hinzufügen</string>
+    <string name="apps_add_help">Wähle die Apps, die du aus Recompa öffnen willst: Play-Store-Spiele, Emulatoren, andere Launcher…</string>
+    <string name="apps_add_confirm">Hinzufügen (%1$d)</string>
+    <string name="apps_add_empty">Es gibt keine weiteren Apps zum Hinzufügen.</string>
+    <string name="apps_empty">Öffne hier auch deine anderen Spiele und Apps: Play-Store-Spiele, Emulatoren, Launcher… Recompa öffnet sie nur, es installiert oder aktualisiert sie nicht.</string>
+    <string name="apps_open">Öffnen</string>
+    <string name="apps_options">Optionen</string>
+    <string name="apps_rename">Umbenennen</string>
+    <string name="apps_name">Name</string>
+    <string name="apps_save">Speichern</string>
+    <string name="apps_cover">Cover wählen</string>
+    <string name="apps_hero">Hintergrund wählen</string>
+    <string name="apps_reset_art">Wieder das App-Symbol verwenden</string>
+    <string name="apps_info">App-Info</string>
+    <string name="apps_remove">Aus Recompa entfernen</string>
+    <string name="apps_close">Schließen</string>
+    <string name="apps_not_installed">Diese App ist nicht mehr installiert.</string>
+    <string name="apps_not_installed_short">%1$s (nicht installiert)</string>
+    <string name="apps_type">App</string>
+</resources>

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,7 +82,7 @@ import io.github.kalasyan.recompa.ui.theme.SpaceGrotesk
 private val ArcadeCyan = Color(0xFF00FFF0)
 private val ArcadePink = Color(0xFFFF2D95)
 private val ArcadeYellow = Color(0xFFFFE14D)
-private val MosaicTiles = listOf(Color(0xFF5865F2), Color(0xFFFF5A5F), Color(0xFF3DDC97))
+private val MosaicTiles = listOf(Color(0xFF5865F2), Color(0xFFFF5A5F), Color(0xFF3DDC97), Color(0xFFFFB020))
 
 /** How the menu and its sections dress in each style: the same layout, its own skin. */
 internal class HubSkin(
@@ -160,7 +161,7 @@ internal fun HubBackground() {
 }
 
 /**
- * The main menu: three big cards, Ports, Emulators and Drivers, side by side in landscape and
+ * The main menu: four big cards, Ports, Tools, Drivers and Apps (the player's own), side by side in landscape and
  * stacked in portrait. The D-pad moves between them, A opens one and START opens the settings.
  */
 @Composable
@@ -181,6 +182,7 @@ internal fun HubScreen(
     val kept by driverManager.kept.collectAsStateWithLifecycle()
     val emuUpdates = remember(emulators, revision) { manager.pendingUpdates(emulators.map { it.port }).size }
     val driverUpdates = remember(drivers, kept) { drivers.count { driverManager.updateAvailable(it) } }
+    val apps by rememberExternalApps().apps.collectAsStateWithLifecycle()
     val portrait = isPortrait()
     val requesters = remember { AppSection.entries.associateWith { FocusRequester() } }
     LaunchedEffect(Unit) {
@@ -252,6 +254,18 @@ internal fun HubScreen(
                     modifier = modifier,
                     enabled = ready == null || drivers.isNotEmpty(),
                 ) { ChipArt(skin) }
+                HubCard(
+                    section = AppSection.APPS,
+                    title = stringResource(R.string.hub_apps),
+                    count = if (apps.isEmpty()) stringResource(R.string.hub_empty_apps)
+                        else pluralStringResource(R.plurals.hub_count_apps, apps.size, apps.size),
+                    updates = 0,
+                    skin = skin,
+                    index = 3,
+                    requester = requesters.getValue(AppSection.APPS),
+                    onClick = { onOpen(AppSection.APPS) },
+                    modifier = modifier,
+                ) { AppsCollage(apps) }
             }
             if (portrait) {
                 Column(
@@ -426,5 +440,29 @@ internal fun EmulatorIcon(emulator: Port, size: Int) {
             color = Color.White,
         )
         FallbackImage(listOfNotNull(emulator.art?.icon), modifier = Modifier.matchParentSize())
+    }
+}
+
+/** The icons of the apps the player added, in a grid; a drawn phone when there are none yet. */
+@Composable
+private fun BoxScope.AppsCollage(apps: List<io.github.kalasyan.recompa.core.catalog.ExternalApp>) {
+    Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xFF2B1F10), Color(0xFF14101E))))) {
+        val shown = remember(apps) { apps.sortedBy { it.name.lowercase() }.take(8).map { it.toPort() } }
+        Column(
+            Modifier.align(Alignment.TopCenter).padding(top = 56.dp, start = 16.dp, end = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (shown.isEmpty()) {
+                Icon(
+                    androidx.compose.material.icons.Icons.Filled.Add,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.5f),
+                    modifier = Modifier.width(56.dp).height(56.dp),
+                )
+            }
+            shown.chunked(4).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { EmulatorIcon(it, size = 44) } }
+            }
+        }
     }
 }

@@ -135,6 +135,9 @@ data class Port(
 
     /** The names a search finds this port by: its own and its games'. */
     val searchNames: List<String> get() = listOf(name, game) + games.map { it.name }
+    /** An app the player added to the library from the device, not from the catalog (see [ExternalApp]). */
+    val isExternal: Boolean get() = type == EXTERNAL_APP
+
     /** Whether this is an emulator app of the catalog's emulator section rather than a game port. */
     val isEmulator: Boolean get() = type == EMULATOR_APP
 
@@ -225,6 +228,9 @@ data class Port(
 
         /** The `kind` of a collection (one APK, several games). */
         const val COLLECTION_KIND = "collection"
+
+        /** The [type] of an app the player added to the library from the device (see [ExternalApp]). */
+        const val EXTERNAL_APP = "external-app"
     }
 
     /** The stars of this port summed from its versions': null when none of them has votes. */

@@ -162,6 +162,17 @@ fun PortCover(port: Port, modifier: Modifier = Modifier) {
 
 @Composable
 private fun BoxScope.GeneratedCover(port: Port) {
+    // An app the player added: only its own icon, big; its name is under the tile.
+    val icon = port.art?.icon
+    if (port.isExternal && icon != null) {
+        AsyncImage(
+            model = icon,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.align(Alignment.Center).fillMaxSize(0.6f),
+        )
+        return
+    }
     Text(
         port.game.take(1).uppercase(),
         style = TextStyle(fontSize = 160.sp, fontWeight = MaterialTheme.typography.displaySmall.fontWeight),
@@ -357,6 +368,7 @@ private val PLATFORMS = mapOf(
     "xbox" to "Xbox",
     "xbox360" to "Xbox 360",
     "pc" to "PC",
+    "android" to "Android",
 )
 
 /** A colour pair per platform family, for generated covers and empty backdrops. */
@@ -368,6 +380,7 @@ fun platformBrush(code: String): Brush {
         "genesis", "32x" -> Color(0xFF1565C0) to Color(0xFF0A1A3A)
         "ps1", "ps2", "ps3", "psp" -> Color(0xFF37474F) to Color(0xFF0E1620)
         "xbox", "xbox360" -> Color(0xFF558B2F) to Color(0xFF13240C)
+        "android" -> Color(0xFF34465C) to Color(0xFF0D141E)
         else -> Color(0xFF8D4A2B) to Color(0xFF221109)
     }
     return Brush.linearGradient(listOf(top, bottom))

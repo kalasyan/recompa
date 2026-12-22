@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_apps">Apps</string>
+    <string name="hub_empty_apps">Add your apps</string>
+    <plurals name="hub_count_apps"><item quantity="one">%d app</item><item quantity="other">%d apps</item></plurals>
+    <string name="apps_add">Add apps</string>
+    <string name="apps_add_title">Add installed apps</string>
+    <string name="apps_add_help">Tick the apps you want to open from Recompa: Play Store games, emulators, other launchers…</string>
+    <string name="apps_add_confirm">Add (%1$d)</string>
+    <string name="apps_add_empty">There are no more apps to add.</string>
+    <string name="apps_empty">Open your other games and apps from here too: Play Store games, emulators, launchers… Recompa only opens them, it doesn\'t install or update them.</string>
+    <string name="apps_open">Open</string>
+    <string name="apps_options">Options</string>
+    <string name="apps_rename">Rename</string>
+    <string name="apps_name">Name</string>
+    <string name="apps_save">Save</string>
+    <string name="apps_cover">Choose cover</string>
+    <string name="apps_hero">Choose background</string>
+    <string name="apps_reset_art">Use the app\'s icon again</string>
+    <string name="apps_info">App info</string>
+    <string name="apps_remove">Remove from Recompa</string>
+    <string name="apps_close">Close</string>
+    <string name="apps_not_installed">This app is no longer installed.</string>
+    <string name="apps_not_installed_short">%1$s (not installed)</string>
+    <string name="apps_type">App</string>
+</resources>
