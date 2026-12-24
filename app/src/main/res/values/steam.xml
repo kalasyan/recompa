@@ -33,6 +33,7 @@
     <string name="steam_err_not_owned">This Steam account doesn\'t have the game.</string>
     <string name="steam_err_branch">The port needs a Steam beta with a password: not supported.</string>
     <string name="steam_err_depots">Steam has no files of this game for the build the port takes.</string>
+    <string name="steam_err_dlc">Your Steam account doesn\'t have a DLC this port needs.</string>
     <string name="steam_err_hash">A file came out damaged and was deleted. Try again.</string>
     <string name="steam_need_folder">Choose a games folder first, in Settings &gt; Accounts and sources.</string>
     <string name="steam_have_chip">You have it on Steam</string>

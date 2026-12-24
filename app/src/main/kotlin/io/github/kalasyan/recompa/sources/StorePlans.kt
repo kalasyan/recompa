@@ -138,6 +138,7 @@ class StorePlans(private val app: RecompaApplication) {
         SteamException.Reason.NOT_OWNED -> R.string.steam_err_not_owned
         SteamException.Reason.PASSWORD_BRANCH -> R.string.steam_err_branch
         SteamException.Reason.NO_DEPOTS -> R.string.steam_err_depots
+        SteamException.Reason.MISSING_DLC -> R.string.steam_err_dlc
         SteamException.Reason.RATE_LIMITED -> R.string.steam_err_limit
         SteamException.Reason.FAILED -> R.string.steam_err_failed
     }

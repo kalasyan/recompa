@@ -34,7 +34,7 @@ data class SteamDepot(
     val osarch: String? = null,
     /** A depot of another app (shared redistributables...): skipped. */
     val sharedInstall: Boolean = false,
-    /** Low-violence or DLC depots that need their own license: skipped unless asked for. */
+    /** The DLC whose license the depot needs: taken only when the account owns that DLC. */
     val dlcAppId: Int? = null,
 )
 
@@ -49,11 +49,14 @@ sealed interface DepotChoice {
     data class PasswordBranch(val branch: String) : DepotChoice
     /** No depot for that system. */
     data class NoDepots(val os: String) : DepotChoice
+    /** The catalog's depots need DLC the account doesn't own. */
+    data class MissingDlc(val appIds: List<Int>) : DepotChoice
 }
 
 /**
  * Which depots to download for a port: those for the build the port takes (Windows unless
- * pc_files says Linux; "any" is Windows), the system's language when there's a depot for it (else
+ * pc_files says Linux; "any" is Windows), with those of the DLC in [ownedApps] after the game's own
+ * (expansions such as Isaac's Repentance+ are DLC depots of the same app), the system's language when there's a depot for it (else
  * English), or exactly the catalog's `steam.depots`; on the catalog's branch (public by default).
  */
 object SteamDepots {
@@ -64,6 +67,7 @@ object SteamDepots {
         language: String,
         branch: String?,
         fixed: List<Int>?,
+        ownedApps: Set<Int> = emptySet(),
     ): DepotChoice {
         val wantedBranch = branch?.takeIf { it.isNotBlank() } ?: "public"
         val info = branches.firstOrNull { it.name.equals(wantedBranch, ignoreCase = true) }
@@ -73,12 +77,15 @@ object SteamDepots {
         fun manifestOf(d: SteamDepot) = d.manifests[wantedBranch] ?: d.manifests.entries.firstOrNull { it.key.equals(wantedBranch, true) }?.value
         if (!fixed.isNullOrEmpty()) {
             val chosen = fixed.mapNotNull { id -> depots.firstOrNull { it.id == id }?.let { d -> manifestOf(d)?.let { d to it } } }
+            val missing = chosen.mapNotNull { it.first.dlcAppId }.filter { it !in ownedApps }.distinct()
+            if (missing.isNotEmpty()) return DepotChoice.MissingDlc(missing)
             return if (chosen.isEmpty()) DepotChoice.NoDepots(os) else DepotChoice.Ok(chosen)
         }
-        val usable = depots.filter { !it.sharedInstall && it.dlcAppId == null && manifestOf(it) != null }
+        val usable = depots.filter { !it.sharedInstall && (it.dlcAppId == null || it.dlcAppId in ownedApps) && manifestOf(it) != null }
             .filter { it.oslist.isEmpty() || os in it.oslist.map { o -> o.lowercase(Locale.ROOT) } }
             .filter { it.osarch == null || it.osarch == "64" }
-        val base = usable.filter { it.language == null }
+        // The game's own depots first, then its DLC: a file in both is the DLC's (the last one wins).
+        val base = usable.filter { it.language == null }.sortedBy { if (it.dlcAppId == null) 0 else 1 }
         val languages = usable.filter { it.language != null }
         val lang = language.lowercase(Locale.ROOT)
         val languageDepot = languages.firstOrNull { it.language.equals(lang, true) } ?: languages.firstOrNull { it.language.equals("english", true) }

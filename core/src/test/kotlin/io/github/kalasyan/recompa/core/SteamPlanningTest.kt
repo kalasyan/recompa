@@ -54,6 +54,31 @@ class SteamPlanningTest {
     }
 
     @Test
+    fun ownedDlcDepotsComeAfterTheGamesOwn() {
+        // Like The Binding of Isaac: Rebirth, whose expansions are DLC depots of the same app.
+        val isaac = listOf(
+            SteamDepot(250902, setOf("windows"), manifests = mapOf("public" to 1L)),
+            SteamDepot(250903, setOf("linux"), manifests = mapOf("public" to 2L)),
+            SteamDepot(250911, setOf("windows"), manifests = mapOf("public" to 3L), dlcAppId = 1426300),
+            SteamDepot(3353471, setOf("windows"), manifests = mapOf("public" to 4L), dlcAppId = 3353470),
+            SteamDepot(74, setOf("windows"), language = "english", manifests = mapOf("public" to 5L)),
+        )
+        // Without the DLC: only the game's own.
+        assertEquals(listOf(250902 to 1L, 74 to 5L), ids(SteamDepots.choose(isaac, branches, null, "english", null, null)))
+        val owned = setOf(250900, 1426300, 3353470)
+        assertEquals(listOf(250902 to 1L, 250911 to 3L, 3353471 to 4L, 74 to 5L),
+            ids(SteamDepots.choose(isaac, branches, null, "english", null, null, owned)))
+        // Only the DLC owned.
+        assertEquals(listOf(250902 to 1L, 250911 to 3L, 74 to 5L),
+            ids(SteamDepots.choose(isaac, branches, null, "english", null, null, setOf(250900, 1426300))))
+        // The catalog's depots, with a DLC the account doesn't own.
+        assertEquals(DepotChoice.MissingDlc(listOf(3353470)),
+            SteamDepots.choose(isaac, branches, null, "english", null, listOf(250902, 250911, 3353471), setOf(250900, 1426300)))
+        assertEquals(listOf(250902 to 1L, 250911 to 3L, 3353471 to 4L),
+            ids(SteamDepots.choose(isaac, branches, null, "english", null, listOf(250902, 250911, 3353471), owned)))
+    }
+
+    @Test
     fun planFiltersAndRootsTheManifestFiles() {
         val files = listOf(
             SteamManifestFile(71, 1001, "Morrowind/Data Files\\Morrowind.esm", 80, "a".repeat(40)),

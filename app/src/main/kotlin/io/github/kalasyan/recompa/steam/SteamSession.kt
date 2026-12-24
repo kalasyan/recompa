@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
  * note of what failed (shown to the player to report it).
  */
 class SteamException(val reason: Reason, message: String? = null) : Exception(message) {
-    enum class Reason { UNREACHABLE, SIGNED_OUT, NOT_OWNED, PASSWORD_BRANCH, NO_DEPOTS, RATE_LIMITED, FAILED }
+    enum class Reason { UNREACHABLE, SIGNED_OUT, NOT_OWNED, PASSWORD_BRANCH, NO_DEPOTS, MISSING_DLC, RATE_LIMITED, FAILED }
 }
 
 /**

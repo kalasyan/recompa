@@ -33,6 +33,7 @@
     <string name="steam_err_not_owned">Dieses Steam-Konto hat das Spiel nicht.</string>
     <string name="steam_err_branch">Der Port braucht eine Steam-Beta mit Passwort: nicht unterstützt.</string>
     <string name="steam_err_depots">Steam hat keine Dateien dieses Spiels für die Version, die der Port braucht.</string>
+    <string name="steam_err_dlc">Deinem Steam-Konto fehlt ein DLC, den dieser Port braucht.</string>
     <string name="steam_err_hash">Eine Datei kam beschädigt an und wurde gelöscht. Versuch es noch einmal.</string>
     <string name="steam_need_folder">Wähle zuerst einen Spieleordner in Einstellungen &gt; Konten und Quellen.</string>
     <string name="steam_have_chip">Du hast es auf Steam</string>

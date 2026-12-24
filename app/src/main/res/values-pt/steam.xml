@@ -33,6 +33,7 @@
     <string name="steam_err_not_owned">Essa conta Steam não tem o jogo.</string>
     <string name="steam_err_branch">O port precisa de uma beta da Steam com senha: não é suportado.</string>
     <string name="steam_err_depots">A Steam não tem arquivos deste jogo para a versão que o port usa.</string>
+    <string name="steam_err_dlc">Falta na sua conta Steam um DLC de que este port precisa.</string>
     <string name="steam_err_hash">Um arquivo chegou danificado e foi apagado. Tente de novo.</string>
     <string name="steam_need_folder">Escolha antes uma pasta de jogos em Configurações &gt; Contas e fontes.</string>
     <string name="steam_have_chip">Você tem na Steam</string>

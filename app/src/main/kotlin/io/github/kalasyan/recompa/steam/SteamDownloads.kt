@@ -38,10 +38,11 @@ class SteamDownloads(private val account: SteamAccount) {
         val info = s.appInfo(appId)
         val branch = steam.branch ?: "public"
         val chosen = when (val c = SteamDepots.choose(info.depots, info.branches, asset.pcFiles?.build,
-            SteamDepots.steamLanguage(language), branch, steam.depots?.map { it.toInt() })) {
+            SteamDepots.steamLanguage(language), branch, steam.depots?.map { it.toInt() }, account.library.value)) {
             is DepotChoice.Ok -> c.depots
             is DepotChoice.PasswordBranch -> throw SteamException(SteamException.Reason.PASSWORD_BRANCH)
             is DepotChoice.NoBranch, is DepotChoice.NoDepots -> throw SteamException(SteamException.Reason.NO_DEPOTS)
+            is DepotChoice.MissingDlc -> throw SteamException(SteamException.Reason.MISSING_DLC)
         }
         val files = chosen.flatMap { (depot, manifestId) ->
             val m = s.manifest(appId, depot.id, manifestId, branch)
