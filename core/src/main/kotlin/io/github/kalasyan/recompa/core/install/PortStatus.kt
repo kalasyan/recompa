@@ -2,6 +2,7 @@ package io.github.kalasyan.recompa.core.install
 
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.FormerLine
+import io.github.kalasyan.recompa.core.catalog.Release
 import io.github.kalasyan.recompa.core.catalog.SignatureChange
 
 /** What the system reports about an installed package. */
@@ -9,6 +10,7 @@ data class InstalledPackage(
     val packageName: String,
     val versionName: String?,
     val signerSha256: List<String>,
+    val versionCode: Long? = null,
 )
 
 sealed interface PortStatus {
@@ -72,7 +74,8 @@ object PortStatusResolver {
             installed.signerSha256.any { it.equals(candidate.signerSha256, ignoreCase = true) }
         val owner = if (signs(fork)) fork else forks.firstOrNull(::signs) ?: claimedBy
         if (owner != null && owner.repo != fork.repo) return PortStatus.OtherFork(owner)
-        val latest = fork.release?.tag ?: return PortStatus.UpToDate
+        val release = fork.release ?: return PortStatus.UpToDate
+        val latest = release.tag
         // Another signing line of this same fork: the new build needs an uninstall (or side by side).
         if (!signs(fork)) {
             val line = fork.lineOf(installed.signerSha256, installed.packageName)
@@ -88,6 +91,34 @@ object PortStatusResolver {
         if (owner == null && (fork.signerSha256 != null || installedTag == null && forks.any { it.signerSha256 != null })) {
             return PortStatus.UnknownSigner
         }
-        return if (installedTag == latest) PortStatus.UpToDate else PortStatus.UpdateAvailable(latest)
+        if (installedTag == latest) return PortStatus.UpToDate
+        // A newer build installed by hand (a preview the catalog skips): the catalog's would be a downgrade.
+        if (isNewer(installed, release, installedTag)) return PortStatus.UpToDate
+        return PortStatus.UpdateAvailable(latest)
+    }
+
+    /**
+     * Whether [installed] is a later build than [release]: by versionCode when the catalog has
+     * it, else, only for a build Recompa did not install, when both versions read as numbers
+     * with the same number of parts (`0.3.55-preview` after `v0.3.54`).
+     */
+    internal fun isNewer(installed: InstalledPackage, release: Release, installedTag: String?): Boolean {
+        val code = release.asset.versionCode
+        if (code != null && installed.versionCode != null) return installed.versionCode > code
+        if (installedTag != null) return false
+        val mine = numbers(installed.versionName) ?: return false
+        val theirs = numbers(release.tag) ?: return false
+        if (mine.size != theirs.size) return false
+        for (i in mine.indices) {
+            if (mine[i] != theirs[i]) return mine[i] > theirs[i]
+        }
+        return false
+    }
+
+    private val VERSION = Regex("""^[vV]?(\d+(?:\.\d+)+)(?:[-+ _].*)?$""")
+
+    private fun numbers(version: String?): List<Long>? {
+        val match = VERSION.matchEntire(version?.trim() ?: return null) ?: return null
+        return match.groupValues[1].split('.').map { it.toLongOrNull() ?: return null }
     }
 }

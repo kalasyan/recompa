@@ -65,4 +65,4 @@ val PackageInfo.versionCodeCompat: Long
     get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode else versionCode.toLong()
 
 fun PackageInfo.toInstalledPackage(): InstalledPackage =
-    InstalledPackage(packageName, versionName, signerSha256())
+    InstalledPackage(packageName, versionName, signerSha256(), versionCodeCompat)

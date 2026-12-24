@@ -58,6 +58,33 @@ class PortStatusTest {
     }
 
     @Test
+    fun aNewerBuildInstalledByHandIsNotOfferedAnOlderOne() {
+        // Banana Native: v0.3.55-preview (versionCode 42) installed by hand, the catalog has v0.3.54 (41).
+        val withCode = Fork(
+            repo = "main/port",
+            assetPattern = "\\.apk$",
+            packageName = "com.example.port",
+            signerSha256 = "aa",
+            release = Release("v0.3.54", "v0.3.54",
+                asset = ReleaseAsset("p.apk", "https://example.com/p.apk", versionCode = 41)),
+        )
+        fun build(name: String, code: Long?) = InstalledPackage("com.example.port", name, listOf("aa"), code)
+        assertEquals(PortStatus.UpToDate, PortStatusResolver.resolve(withCode, listOf(withCode), build("0.3.55-preview", 42), null))
+        assertEquals(PortStatus.UpToDate, PortStatusResolver.resolve(withCode, listOf(withCode), build("0.3.55", 42), "v0.3.50"))
+        assertEquals(PortStatus.UpdateAvailable("v0.3.54"),
+            PortStatusResolver.resolve(withCode, listOf(withCode), build("0.3.53-preview", 40), null))
+        // Without the catalog's versionCode, the version names decide, for a build Recompa did not install.
+        val noCode = withCode.copy(release = release("v0.3.54"))
+        assertEquals(PortStatus.UpToDate, PortStatusResolver.resolve(noCode, listOf(noCode), build("0.3.55-preview", 42), null))
+        assertEquals(PortStatus.UpdateAvailable("v0.3.54"),
+            PortStatusResolver.resolve(noCode, listOf(noCode), build("0.3.53", 40), null))
+        assertEquals(PortStatus.UpdateAvailable("v0.3.54"),
+            PortStatusResolver.resolve(noCode, listOf(noCode), build("2.0", 99), null))
+        assertEquals(PortStatus.UpdateAvailable("v0.3.54"),
+            PortStatusResolver.resolve(noCode, listOf(noCode), build("0.3.60", 99), "v0.3.50"))
+    }
+
+    @Test
     fun detectsOtherForkAndUnknownSigner() {
         assertEquals(PortStatus.OtherFork(alt), PortStatusResolver.resolve(main, listOf(main, alt), installed("bb"), null))
         assertEquals(PortStatus.UnknownSigner, PortStatusResolver.resolve(main, listOf(main, alt), installed("cc"), null))

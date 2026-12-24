@@ -596,6 +596,8 @@ data class ReleaseAsset(
      * runs anywhere; null, that the catalog did not say (see `AbiChoice`).
      */
     val abis: List<String>? = null,
+    /** The APK's versionCode, when the catalog read it: a build installed by hand may be newer. */
+    @SerialName("version_code") val versionCode: Long? = null,
 )
 
 @Serializable
