@@ -180,7 +180,8 @@ fun EpicChooser(port: Port, asset: Asset, onChosen: () -> Unit, onDismiss: () ->
     var query by remember { mutableStateOf("") }
     val shown = remember(games, query) { EpicContent.search(port, app.epic.owned(), query) }
     val current = remember(games) { app.epic.match(port, asset)?.game?.appName }
-    val automatic = EpicIds.key(port, asset) !in app.epic.choices.value
+    val choices by app.epic.choices.collectAsStateWithLifecycle()
+    val automatic = EpicIds.key(port, asset) !in choices
     fun choose(appName: String?) {
         app.epic.choose(EpicIds.key(port, asset), appName)
         val match = app.epic.match(port, asset)
