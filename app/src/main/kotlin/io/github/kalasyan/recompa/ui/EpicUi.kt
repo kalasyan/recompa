@@ -31,8 +31,10 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.kalasyan.recompa.R
 import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.epic.EpicContent
+import io.github.kalasyan.recompa.core.epic.EpicIds
 import io.github.kalasyan.recompa.core.epic.EpicSignIn
 import io.github.kalasyan.recompa.core.sources.FileSource
 import io.github.kalasyan.recompa.epic.EpicAccount
@@ -171,18 +173,18 @@ private fun EpicTermsDialog(asked: EpicSignIn.ActionNeeded, onAccept: () -> Unit
  * "None of these" when Recompa found one that isn't it. Remembered for the port.
  */
 @Composable
-fun EpicChooser(port: Port, onChosen: () -> Unit, onDismiss: () -> Unit) {
+fun EpicChooser(port: Port, asset: Asset, onChosen: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val games by app.epic.library.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     val shown = remember(games, query) { EpicContent.search(port, games, query) }
-    val current = remember(games) { app.epic.match(port)?.game?.appName }
-    val automatic = port.id !in app.epic.choices.value
+    val current = remember(games) { app.epic.match(port, asset)?.game?.appName }
+    val automatic = EpicIds.key(port, asset) !in app.epic.choices.value
     fun choose(appName: String?) {
-        app.epic.choose(port.id, appName)
-        val match = app.epic.match(port)
-        app.sourceMatches.updateEpic(port, match)
+        app.epic.choose(EpicIds.key(port, asset), appName)
+        val match = app.epic.match(port, asset)
+        app.sourceMatches.updateEpic(port, EpicContent.matches(port, games, app.epic.choices.value))
         if (match != null) onChosen()
         onDismiss()
     }
@@ -210,6 +212,21 @@ fun EpicChooser(port: Port, onChosen: () -> Unit, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** What to check about the Epic game found for [asset]: that it's the right edition, or that the port takes Epic's build. */
+@Composable
+fun epicNote(port: Port, asset: Asset): String? {
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as RecompaApplication }
+    val games by app.epic.library.collectAsStateWithLifecycle()
+    val choices by app.epic.choices.collectAsStateWithLifecycle()
+    val match = remember(port, asset, games, choices) { app.epic.match(port, asset) } ?: return null
+    return when {
+        match.untested -> stringResource(R.string.epic_untested, match.game.title)
+        !match.sure -> stringResource(R.string.epic_by_title, match.game.title)
+        else -> null
+    }
 }
 
 /** Whether [port]'s game is surely in the player's Epic library (the catalog names it, not just a title that looks the same). */

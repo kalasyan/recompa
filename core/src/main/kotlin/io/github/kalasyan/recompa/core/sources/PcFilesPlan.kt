@@ -3,6 +3,7 @@ package io.github.kalasyan.recompa.core.sources
 import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.PcFiles
 import io.github.kalasyan.recompa.core.catalog.Port
+import io.github.kalasyan.recompa.core.epic.EpicIds
 import java.util.Locale
 
 /** One file of a game's install: its path from the game's folder (with `/`) and its size. */
@@ -140,7 +141,7 @@ object PcFilesPlan {
 object PcSourceRules {
     /** A PC game: on PC in the catalog, or with a store id. */
     fun isPcPort(port: Port): Boolean =
-        port.originalPlatform == "pc" || port.steam != null || port.gogId != null || port.epic != null ||
+        port.originalPlatform == "pc" || port.steam != null || port.gogId != null || port.epic != null || EpicIds.knows(port) ||
             port.forks.any { it.steam != null || it.gogId != null || it.epic != null }
 
     /**
@@ -150,7 +151,7 @@ object PcSourceRules {
     fun canTakeFromInstall(port: Port, asset: Asset): Boolean {
         if (!isPcPort(port)) return false
         if (!asset.manual) return true
-        return asset.pcFiles != null || port.steam != null || port.gogId != null || port.epic != null
+        return asset.pcFiles != null || port.steam != null || port.gogId != null || port.epic != null || EpicIds.knows(port)
     }
 
     /** True when the port takes a build GameNative doesn't download (it only has Windows builds). */

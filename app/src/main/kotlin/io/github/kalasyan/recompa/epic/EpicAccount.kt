@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import io.github.kalasyan.recompa.core.epic.EpicContent
+import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.epic.EpicGame
+import io.github.kalasyan.recompa.core.epic.EpicIds
 import io.github.kalasyan.recompa.core.epic.EpicMatch
 import io.github.kalasyan.recompa.data.Http
 import io.github.kalasyan.recompa.data.SecureStore
@@ -67,17 +69,18 @@ class EpicAccount(val context: Context) {
     private val _choices = MutableStateFlow(prefs.all.mapNotNull { (k, v) ->
         if (k.startsWith(CHOICE) && v is String) k.removePrefix(CHOICE) to v else null
     }.toMap())
-    /** The game the player chose for a port, by port id: its app name, or "" for none of them. */
+    /** The game the player chose for a port, by [EpicIds.key]: its app name, or "" for none of them. */
     val choices: StateFlow<Map<String, String>> = _choices.asStateFlow()
 
     /** Remembers the player's game for a port; null goes back to what Recompa finds. */
-    fun choose(portId: String, appName: String?) = synchronized(_choices) {
-        prefs.edit { if (appName == null) remove(CHOICE + portId) else putString(CHOICE + portId, appName) }
-        _choices.value = if (appName == null) _choices.value - portId else _choices.value + (portId to appName)
+    fun choose(key: String, appName: String?) = synchronized(_choices) {
+        prefs.edit { if (appName == null) remove(CHOICE + key) else putString(CHOICE + key, appName) }
+        _choices.value = if (appName == null) _choices.value - key else _choices.value + (key to appName)
     }
 
-    /** The owned game [port] takes. */
-    fun match(port: Port): EpicMatch? = EpicContent.match(port, _library.value, chose = _choices.value[port.id])
+    /** The owned game [port] takes for [asset]. */
+    fun match(port: Port, asset: Asset): EpicMatch? =
+        EpicContent.match(port, _library.value, chose = _choices.value[EpicIds.key(port, asset)], asset = asset)
 
     /** Whether a page the login has gone to is the one that says the code. */
     fun isLoginEnd(url: String): Boolean = url.toUri().let { it.scheme == "https" && it.host == "www.epicgames.com" && it.path == "/id/api/redirect" }

@@ -64,7 +64,7 @@ class SourceMatchStore(context: Context) {
         val sure = LinkedHashSet<String>()
         val likely = LinkedHashSet<String>()
         if (owned.isNotEmpty()) for (port in ports) {
-            val matches = (listOf(null) + port.forks.filter { it.epic != null }).mapNotNull { EpicContent.match(port, owned, it, choices[port.id]) }
+            val matches = EpicContent.matches(port, owned, choices)
             if (matches.any { it.sure }) sure += port.id else if (matches.isNotEmpty()) likely += port.id
         }
         set(EpicContent.SOURCE, sure)
@@ -72,10 +72,10 @@ class SourceMatchStore(context: Context) {
     }
 
     /** The player chose [port]'s Epic game: just that port, looked at again. */
-    fun updateEpic(port: Port, match: EpicMatch?) {
+    fun updateEpic(port: Port, matches: List<EpicMatch>) {
         val sure = bySource.value[EpicContent.SOURCE].orEmpty()
-        set(EpicContent.SOURCE, if (match?.sure == true) sure + port.id else sure - port.id)
-        _likelyEpic.value = if (match?.sure == false) _likelyEpic.value + port.id else _likelyEpic.value - port.id
+        set(EpicContent.SOURCE, if (matches.any { it.sure }) sure + port.id else sure - port.id)
+        _likelyEpic.value = if (matches.isNotEmpty() && matches.none { it.sure }) _likelyEpic.value + port.id else _likelyEpic.value - port.id
     }
 
     /** Disconnected from RomM: none of its matches count any more. */

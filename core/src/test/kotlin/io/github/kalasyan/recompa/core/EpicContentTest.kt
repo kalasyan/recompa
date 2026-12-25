@@ -1,5 +1,10 @@
 package io.github.kalasyan.recompa.core
 
+import io.github.kalasyan.recompa.core.sources.PcSourceRules
+import io.github.kalasyan.recompa.core.catalog.Game
+import io.github.kalasyan.recompa.core.catalog.DeliveryMode
+import io.github.kalasyan.recompa.core.catalog.Delivery
+import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.PcFiles
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.catalog.Requirements
@@ -303,6 +308,37 @@ class EpicContentTest {
         assertEquals(EpicMatch(game, sure = true), EpicContent.match(port("Fallout 2").copy(id = "fallout2-ce"), listOf(game)))
         assertNull(EpicContent.match(port("Fallout 2", epic = "Another").copy(id = "fallout2-ce"), listOf(game)))
         assertNull(EpicContent.match(port("Barony").copy(id = "barony"), listOf(game.copy(title = "Barony"))))
+    }
+
+    @Test
+    fun untestedGamesAreOfferedAndSaid() {
+        val rise = EpicGame(EpicIds.UNTESTED.getValue("rottr-android"), "n", "i", "1", "Rise of the Tomb Raider: 20 Year Celebration")
+        val rottr = port("Rise of the Tomb Raider").copy(id = "rottr-android")
+        assertEquals(EpicMatch(rise, sure = true, untested = true), EpicContent.match(rottr, listOf(rise)))
+        assertEquals(EpicMatch(rise, sure = true, untested = true), EpicContent.match(rottr, listOf(rise), chose = rise.appName))
+        // Another edition, by its title.
+        val plain = rise.copy(appName = "x", title = "Rise of the Tomb Raider")
+        assertEquals(EpicMatch(plain, sure = false), EpicContent.match(rottr, listOf(plain)))
+        assertTrue(EpicIds.GAMES.keys.none { it in EpicIds.UNTESTED || it in EpicIds.NOT_EPIC })
+        assertTrue(EpicIds.UNTESTED.keys.none { it in EpicIds.NOT_EPIC })
+    }
+
+    @Test
+    fun eachGameOfACollectionHasItsOwn() {
+        val asset = Asset("game", "Folder", manual = true, delivery = Delivery(DeliveryMode.IN_APP_PICKER))
+        val both = port("Fallout 3 & New Vegas").copy(id = "fallout-android", toolKind = Port.COLLECTION_KIND,
+            games = listOf(Game("fnv", "NV", assets = listOf(asset)), Game("fo3", "3", assets = listOf(asset))))
+        val (nv, three) = both.games.map { it.collectionAssets.single() }
+        val fo3 = EpicGame(EpicIds.UNTESTED.getValue("fallout-android/fo3-game"), "n", "i", "1", "Fallout 3: Game of the Year Edition")
+        assertEquals(EpicMatch(fo3, sure = true, untested = true), EpicContent.match(both, listOf(fo3), asset = three))
+        assertNull(EpicContent.match(both, listOf(fo3), asset = nv))
+        assertEquals(listOf(fo3), EpicContent.matches(both, listOf(fo3)).map { it.game })
+        assertEquals(emptyList(), EpicContent.matches(both, listOf(fo3), mapOf("fallout-android/fo3-game" to "")))
+        assertTrue(PcSourceRules.canTakeFromInstall(both, three))
+        // Cave Story+: a Switch port in the catalog that takes the PC files too.
+        val cave = port("Cave Story+", platform = "switch").copy(id = "doukutsu-rs")
+        assertTrue(PcSourceRules.canTakeFromInstall(cave, asset))
+        assertEquals(false, PcSourceRules.canTakeFromInstall(cave.copy(id = "other"), asset))
     }
 
     @Test

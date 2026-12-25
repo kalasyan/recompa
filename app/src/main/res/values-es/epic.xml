@@ -28,4 +28,5 @@
     <string name="epic_privacy_text">Epic pide que aceptes su política de privacidad antes de iniciar sesión. Si aceptas, Recompa se lo comunica a Epic.</string>
     <string name="epic_terms_read">Leer en la web de Epic</string>
     <string name="epic_terms_accept">Aceptar</string>
+    <string name="epic_untested">En tu biblioteca de Epic: «%s». Nadie ha confirmado que este port funcione con la versión de Epic: lee los pasos del port antes de descargar.</string>
 </resources>

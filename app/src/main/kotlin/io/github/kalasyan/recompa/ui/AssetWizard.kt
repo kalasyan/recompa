@@ -156,7 +156,12 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     val key = "${port.id}/${asset.id}"
     val connected = connectedSources()
-    val have = sourcesWith(port)
+    val epicGames by app.epic.library.collectAsStateWithLifecycle()
+    val epicChoices by app.epic.choices.collectAsStateWithLifecycle()
+    // In a collection, Epic may have one of its games and not this one.
+    val have = sourcesWith(port).let { all ->
+        if (port.isCollection && remember(port, asset, epicGames, epicChoices) { app.epic.match(port, asset) } == null) all - FileSource.EPIC else all
+    }
     var searchRomm by remember(key) { mutableStateOf(false) }
     var searchLocal by remember(key) { mutableStateOf(false) }
     var showingSettings by remember { mutableStateOf(false) }
@@ -308,7 +313,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
         }
     }
     if (showingSettings) GameSourcesDialog(onDismiss = { showingSettings = false })
-    if (choosingEpic) EpicChooser(port, onChosen = { app.storePlans.request(FileSource.EPIC, port, asset, again = true) }, onDismiss = { choosingEpic = false })
+    if (choosingEpic) EpicChooser(port, asset, onChosen = { app.storePlans.request(FileSource.EPIC, port, asset, again = true) }, onDismiss = { choosingEpic = false })
 }
 
 private val OkGreen = Color(0xFF2E7D32)

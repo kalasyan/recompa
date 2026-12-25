@@ -182,12 +182,7 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
         FileSource.EPIC -> app.epic.login.collectAsStateWithLifecycle().value?.expired
         else -> app.gog.login.collectAsStateWithLifecycle().value?.expired
     }
-    // Epic's game found by its title alone: said, for the player to check.
-    val epicGames by app.epic.library.collectAsStateWithLifecycle()
-    val epicChoices by app.epic.choices.collectAsStateWithLifecycle()
-    val byTitle = remember(source, port, epicGames, epicChoices) {
-        if (source == FileSource.EPIC) app.epic.match(port)?.takeIf { !it.sure }?.game?.title else null
-    }
+    val note = if (source == FileSource.EPIC) epicNote(port, asset) else null
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     val states by app.storePlans.states.collectAsStateWithLifecycle()
     val key = "${port.id}/${asset.id}"
@@ -232,7 +227,7 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
                 }
             }
             is StorePlans.State.Ready -> if (item?.status != GameDownloads.Status.Done) {
-                byTitle?.let { Text(stringResource(R.string.epic_by_title, it), style = MaterialTheme.typography.bodySmall) }
+                note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 OutlinedButton(onClick = { starter.start(s.planned) }, modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.store_download, storeName(source), Formatter.formatShortFileSize(context, s.planned.plan.totalBytes ?: 0)))
                 }

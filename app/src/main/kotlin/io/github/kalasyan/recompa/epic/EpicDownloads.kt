@@ -49,7 +49,7 @@ class EpicDownloads(private val account: EpicAccount) {
 
     suspend fun plan(port: Port, asset: Asset, language: String): Planned {
         account.completeDlc()
-        val game = account.match(port)?.game ?: throw EpicException(EpicException.Reason.NOT_OWNED)
+        val game = account.match(port, asset)?.game ?: throw EpicException(EpicException.Reason.NOT_OWNED)
         // Epic has no Linux builds.
         if (asset.pcFiles?.build == "linux") throw EpicException(EpicException.Reason.NO_BUILD)
         val read = mutableListOf(read(game, language))

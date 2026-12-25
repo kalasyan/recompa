@@ -1,5 +1,6 @@
 package io.github.kalasyan.recompa.core.epic
 
+import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.Fork
 import io.github.kalasyan.recompa.core.catalog.PcFiles
 import io.github.kalasyan.recompa.core.catalog.Port
@@ -36,8 +37,8 @@ data class EpicGame(
     val mainItem: String = "",
 )
 
-/** An owned game for a port: [sure] when the player chose it or the catalog names it, not when only the names look the same. */
-data class EpicMatch(val game: EpicGame, val sure: Boolean)
+/** An owned game for a port ([untested]: nobody has said that it takes Epic's build): [sure] when the player chose it or the catalog names it, not when only the names look the same. */
+data class EpicMatch(val game: EpicGame, val sure: Boolean, val untested: Boolean = false)
 
 /** Where a build's manifest is, as the launcher service says. */
 data class EpicBuild(
@@ -110,21 +111,33 @@ object EpicContent {
      * one the catalog names (app name or title) or [EpicIds] knows or, for a PC port neither says
      * anything of, one called the same.
      */
-    fun match(port: Port, games: List<EpicGame>, fork: Fork? = null, chose: String? = null): EpicMatch? {
+    fun match(port: Port, games: List<EpicGame>, fork: Fork? = null, chose: String? = null, asset: Asset? = null): EpicMatch? {
         val mine = games.filter { !it.dlc }
+        val key = EpicIds.key(port, asset)
+        val untested = EpicIds.UNTESTED[key]
         if (chose != null) {
             if (chose.isEmpty()) return null
-            mine.firstOrNull { it.appName == chose }?.let { return EpicMatch(it, sure = true) }
+            mine.firstOrNull { it.appName == chose }?.let { return EpicMatch(it, sure = true, untested = it.appName == untested) }
         }
         fun titled(name: String): EpicGame? {
             val wanted = GameNativeLayout.normalize(name).ifEmpty { return null }
             return mine.firstOrNull { GameNativeLayout.normalize(it.title) == wanted }
         }
-        (port.epicFor(fork) ?: EpicIds.GAMES[port.id])?.let { epic ->
+        (port.epicFor(fork) ?: EpicIds.GAMES[key])?.let { epic ->
             return (mine.firstOrNull { it.appName.equals(epic, ignoreCase = true) } ?: titled(epic))?.let { EpicMatch(it, sure = true) }
         }
+        // Another edition may still be found by its title.
+        mine.firstOrNull { it.appName == untested }?.let { return EpicMatch(it, sure = true, untested = true) }
         if (!PcSourceRules.isPcPort(port) || port.id in EpicIds.NOT_EPIC) return null
         return titled(port.game)?.let { EpicMatch(it, sure = false) }
+    }
+
+    /** The owned games of [port], its versions' and, in a collection, its games'; [choices] by [EpicIds.key]. */
+    fun matches(port: Port, games: List<EpicGame>, choices: Map<String, String> = emptyMap()): List<EpicMatch> {
+        if (games.isEmpty()) return emptyList()
+        val own = (listOf(null) + port.forks.filter { it.epic != null }).mapNotNull { match(port, games, it, choices[port.id]) }
+        if (!port.isCollection) return own
+        return own + port.games.flatMap { it.collectionAssets }.mapNotNull { match(port, games, null, choices[EpicIds.key(port, it)], it) }
     }
 
     /** The DLC of [game] among what the account owns. */

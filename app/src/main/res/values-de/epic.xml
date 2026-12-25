@@ -28,4 +28,5 @@
     <string name="epic_privacy_text">Epic möchte, dass du vor der Anmeldung die Datenschutzrichtlinie akzeptierst. Wenn du zustimmst, teilt Recompa das Epic mit.</string>
     <string name="epic_terms_read">Auf der Website von Epic lesen</string>
     <string name="epic_terms_accept">Akzeptieren</string>
+    <string name="epic_untested">In deiner Epic-Bibliothek: „%s“. Niemand hat bestätigt, dass dieser Port mit der Epic-Version funktioniert: Lies vor dem Herunterladen die Schritte des Ports.</string>
 </resources>
