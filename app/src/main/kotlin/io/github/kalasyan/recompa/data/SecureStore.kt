@@ -10,7 +10,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 /**
- * Each source's secrets (RomM, Steam, GOG: addresses, tokens, sessions), sealed with an AES key of
+ * Each source's secrets (RomM, Steam, GOG, Epic: addresses, tokens, sessions), sealed with an AES key of
  * Android's Keystore (alias `recompa_<source>`) in the app's no-backup folder: they never leave
  * the device in a backup, and are never logged.
  */

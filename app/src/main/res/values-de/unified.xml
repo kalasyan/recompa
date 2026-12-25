@@ -18,10 +18,10 @@
     <string name="update_failed">Die neue Version auf %s konnte nicht geprüft werden. Versuch es später erneut.</string>
     <string name="romm_search_in">In deinem RomM suchen</string>
     <string name="local_search_in">In deinem Ordner suchen</string>
-    <string name="sources_connect_hint">Verbinde Steam, GOG oder RomM unter Konten und Quellen, um die Dateien von dort zu holen.</string>
+    <string name="sources_connect_hint">Verbinde Steam, GOG, Epic Games oder RomM unter Konten und Quellen, um die Dateien von dort zu holen.</string>
     <string name="romm_take_size">Aus RomM holen · %s</string>
     <string name="filter_have">Hast du</string>
-    <string name="sources_accounts_notice">Recompa nutzt dein Konto nur, um die Spiele zu sehen und zu laden, die du schon besitzt. Steam und GOG sind nicht mit Recompa verbunden.</string>
+    <string name="sources_accounts_notice">Recompa nutzt dein Konto nur, um die Spiele zu sehen und zu laden, die du schon besitzt. Steam, GOG und Epic Games sind nicht mit Recompa verbunden.</string>
     <string name="files_pick_file">Wähle im Port diese Datei: %s</string>
     <string name="port_folder_title">Ordner des Ports</string>
     <string name="port_folder_help">Der Port sucht seine Dateien im Ordner %1$s des internen Speichers. Öffne im nächsten Bildschirm diesen Ordner (falls es ihn nicht gibt, erstelle ihn mit Neuer Ordner) und tippe auf Diesen Ordner verwenden.</string>
@@ -37,5 +37,5 @@
     <string name="sources_expired">Erneut anmelden</string>
     <string name="sources_connected_as">Verbunden als %s</string>
     <string name="asset_instructions">Anleitung des Ports</string>
-    <string name="sources_privacy">Recompa sammelt nichts über deine Anmeldungen: Du meldest dich direkt bei Steam und GOG an, und was du eingibst, geht direkt an sie. Recompa speichert nur auf diesem Gerät, verschlüsselt, das Token, das dein Konto verbunden hält, um deine Dateien zu laden.</string>
+    <string name="sources_privacy">Recompa sammelt nichts über deine Anmeldungen: Du meldest dich direkt bei Steam, GOG und Epic Games an, und was du eingibst, geht direkt an sie. Recompa speichert nur auf diesem Gerät, verschlüsselt, das Token, das dein Konto verbunden hält, um deine Dateien zu laden.</string>
 </resources>

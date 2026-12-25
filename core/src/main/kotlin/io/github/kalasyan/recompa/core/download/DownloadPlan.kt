@@ -12,7 +12,7 @@ import java.io.InputStream
 data class DownloadPlan(
     /** `<port>/<asset>`: one job per port's file. */
     val key: String,
-    /** The source that gives the bytes: "romm", "steam", "gog". */
+    /** The source that gives the bytes: "romm", "steam", "gog", "epic". */
     val source: String,
     /** What the notification and the card call it. */
     val label: String,

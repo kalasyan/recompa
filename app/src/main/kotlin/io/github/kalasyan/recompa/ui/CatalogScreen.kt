@@ -231,6 +231,9 @@ private fun Library(
     val gogGames by app.gog.library.collectAsStateWithLifecycle()
     val gogLogin by app.gog.login.collectAsStateWithLifecycle()
     LaunchedEffect(state.items, gogGames) { app.sourceMatches.updateGog(state.items.map { it.port }, gogGames) }
+    val epicGames by app.epic.library.collectAsStateWithLifecycle()
+    val epicLogin by app.epic.login.collectAsStateWithLifecycle()
+    LaunchedEffect(state.items, epicGames) { app.sourceMatches.updateEpic(state.items.map { it.port }, epicGames) }
     val readyIds by app.sourceMatches.ready.collectAsStateWithLifecycle()
     val bySource by app.sourceMatches.sources.collectAsStateWithLifecycle()
     val readyMarks by app.filesReady.ids.collectAsStateWithLifecycle()
@@ -314,7 +317,7 @@ private fun Library(
     }
     val hasDual = remember(state.items) { state.items.any { it.port.dualScreen } }
     val hasMali = remember(state.items) { state.items.any { it.port.maliGood } }
-    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasMali = hasMali, hasSources = gameNativeFolder != null || steamLogin != null || gogLogin != null || readyIds.isNotEmpty())
+    val filters = availableFilters(hasNew = newIds.isNotEmpty(), hasDual = hasDual, hasMali = hasMali, hasSources = gameNativeFolder != null || steamLogin != null || gogLogin != null || epicLogin != null || readyIds.isNotEmpty())
 
     val ui = LibraryUi(
         items = visible,

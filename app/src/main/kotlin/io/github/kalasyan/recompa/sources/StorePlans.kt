@@ -11,6 +11,7 @@ import io.github.kalasyan.recompa.core.sources.FileSource
 import io.github.kalasyan.recompa.core.sources.PortFolder
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
+import io.github.kalasyan.recompa.epic.EpicException
 import io.github.kalasyan.recompa.gog.GogException
 import io.github.kalasyan.recompa.steam.SteamException
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +26,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Downloads from the player's Steam and GOG, the same way for both: the plan of a port's file
+ * Downloads from the player's Steam, GOG and Epic, the same way for all: the plan of a port's file
  * (made once, to tell its size), where it goes (the games folder under the store's own folder
  * name, the port's own folder for `shared_folder`, or a .zip for `pc_files.as: zip`), the
  * download itself, and a new build of it (only the changed files).
@@ -67,8 +68,14 @@ class StorePlans(private val app: RecompaApplication) {
                 State.Error(steamMessage(e.reason))
             } catch (e: GogException) {
                 State.Error(gogMessage(e.reason))
+            } catch (e: EpicException) {
+                State.Error(epicMessage(e.reason))
             } catch (e: Exception) {
-                State.Error(if (source == FileSource.STEAM) R.string.steam_err_failed else R.string.gog_err_failed)
+                State.Error(when (source) {
+                    FileSource.STEAM -> R.string.steam_err_failed
+                    FileSource.EPIC -> R.string.epic_err_failed
+                    else -> R.string.gog_err_failed
+                })
             }
             _states.update { it + (k to state) }
         }
@@ -82,6 +89,12 @@ class StorePlans(private val app: RecompaApplication) {
             }
             FileSource.GOG -> app.gogDownloads.plan(port, null, asset, language).let { p ->
                 Planned(source, p.plan, p.installDirectory) { port.gogIdFor(null)?.let { app.gog.recordInstall(it, p.buildId) } }
+            }
+            FileSource.EPIC -> app.epicDownloads.plan(port, asset, language).let { p ->
+                Planned(source, p.plan, p.folderName) {
+                    app.epicDownloads.keep(p, app.gameDownloads.items.value.values.map { it.plan })
+                    app.epic.recordInstall(p.appName, p.build)
+                }
             }
             else -> error("not a store")
         }
@@ -141,6 +154,15 @@ class StorePlans(private val app: RecompaApplication) {
         SteamException.Reason.MISSING_DLC -> R.string.steam_err_dlc
         SteamException.Reason.RATE_LIMITED -> R.string.steam_err_limit
         SteamException.Reason.FAILED -> R.string.steam_err_failed
+    }
+
+    private fun epicMessage(r: EpicException.Reason): Int = when (r) {
+        EpicException.Reason.UNREACHABLE -> R.string.epic_err_unreachable
+        EpicException.Reason.SIGNED_OUT -> R.string.epic_expired
+        EpicException.Reason.NOT_OWNED -> R.string.epic_err_not_owned
+        EpicException.Reason.NO_BUILD -> R.string.epic_err_no_build
+        EpicException.Reason.WRONG_GAME -> R.string.epic_err_wrong_game
+        EpicException.Reason.FAILED -> R.string.epic_err_failed
     }
 
     private fun gogMessage(r: GogException.Reason): Int = when (r) {

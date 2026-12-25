@@ -28,7 +28,7 @@
     <string name="dual_screen">Dual-Screen</string>
     <string name="fork_release">%1$s · %2$s</string>
     <string name="fork_open_repo">Repository im Browser öffnen</string>
-    <string name="files_disclaimer">Recompa enthält keine Spiele. Du brauchst deine eigene legale Kopie: Wähle sie auf dem Gerät, lade sie von deinem Steam- oder GOG-Konto oder hol sie von deinem RomM-Server.</string>
+    <string name="files_disclaimer">Recompa enthält keine Spiele. Du brauchst deine eigene legale Kopie: Wähle sie auf dem Gerät, lade sie von deinem Steam-, GOG- oder Epic-Games-Konto oder hol sie von deinem RomM-Server.</string>
     <string name="phase_downloading">Wird heruntergeladen…</string>
     <string name="phase_paused">Pausiert</string>
     <string name="action_pause">Pausieren</string>

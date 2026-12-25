@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > Epic Games, and Download from Epic Games on a file's card. -->
+<resources>
+    <string name="epic_help">Inicia sesión en la página de Epic para descargar los archivos de los juegos que tienes en Epic Games.</string>
+    <string name="epic_sign_in">Iniciar sesión en Epic Games</string>
+    <string name="epic_connected">Conectado como %1$s · Juegos: %2$d</string>
+    <string name="epic_signed_out">Sesión de Epic Games cerrada en este dispositivo.</string>
+    <string name="epic_expired">Epic ya no acepta este inicio de sesión. Vuelve a iniciar sesión en Epic Games.</string>
+    <string name="epic_err_unreachable">No se puede llegar a Epic Games ahora. Revisa la conexión y vuelve a intentarlo.</string>
+    <string name="epic_err_failed">Algo ha fallado con Epic Games. Vuelve a intentarlo.</string>
+    <string name="epic_err_action">Epic necesita que aceptes algo antes, como sus condiciones. Inicia sesión una vez en el Epic Games Launcher o en epicgames.com y vuelve a intentarlo aquí.</string>
+    <string name="epic_err_not_owned">Esta cuenta de Epic no tiene el juego.</string>
+    <string name="epic_err_no_build">Epic no tiene una versión de este juego para lo que usa el port.</string>
+    <string name="epic_err_wrong_game">El juego de Epic no tiene los archivos que necesita el port: puede ser otra edición.</string>
+    <string name="epic_by_title">En tu biblioteca de Epic: «%s». Se ha encontrado por el nombre: comprueba que es la edición que necesita el port.</string>
+    <string name="epic_have_chip">Lo tienes en Epic</string>
+</resources>

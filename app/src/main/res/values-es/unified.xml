@@ -18,10 +18,10 @@
     <string name="update_failed">No se ha podido mirar la versión nueva en %s. Vuelve a intentarlo más tarde.</string>
     <string name="romm_search_in">Buscar en tu RomM</string>
     <string name="local_search_in">Buscar en tu carpeta</string>
-    <string name="sources_connect_hint">Conecta Steam, GOG o RomM en Cuentas y fuentes para traer los archivos desde ahí.</string>
+    <string name="sources_connect_hint">Conecta Steam, GOG, Epic Games o RomM en Cuentas y fuentes para traer los archivos desde ahí.</string>
     <string name="romm_take_size">Traer desde RomM · %s</string>
     <string name="filter_have">Lo tienes</string>
-    <string name="sources_accounts_notice">Recompa usa tu cuenta solo para ver y descargar los juegos que ya tienes. Steam y GOG no están afiliados a Recompa.</string>
+    <string name="sources_accounts_notice">Recompa usa tu cuenta solo para ver y descargar los juegos que ya tienes. Steam, GOG y Epic Games no están afiliados a Recompa.</string>
     <string name="files_pick_file">En el port, elige este archivo: %s</string>
     <string name="port_folder_title">Carpeta del port</string>
     <string name="port_folder_help">El port busca sus archivos en la carpeta %1$s del almacenamiento interno. En la siguiente pantalla, entra en esa carpeta (si no existe, créala con Nueva carpeta) y pulsa Usar esta carpeta.</string>
@@ -37,5 +37,5 @@
     <string name="sources_expired">Vuelve a iniciar sesión</string>
     <string name="sources_connected_as">Conectado como %s</string>
     <string name="asset_instructions">Instrucciones del port</string>
-    <string name="sources_privacy">Recompa no recopila ningún dato de tus inicios de sesión: inicias sesión directamente con Steam y GOG, y lo que escribes va directo a ellos. Recompa solo guarda en este dispositivo, cifrado, el token que mantiene tu cuenta vinculada para poder descargar tus archivos.</string>
+    <string name="sources_privacy">Recompa no recopila ningún dato de tus inicios de sesión: inicias sesión directamente con Steam, GOG y Epic Games, y lo que escribes va directo a ellos. Recompa solo guarda en este dispositivo, cifrado, el token que mantiene tu cuenta vinculada para poder descargar tus archivos.</string>
 </resources>

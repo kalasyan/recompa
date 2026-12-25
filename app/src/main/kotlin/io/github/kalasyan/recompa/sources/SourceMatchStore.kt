@@ -3,6 +3,8 @@ package io.github.kalasyan.recompa.sources
 import android.content.Context
 import androidx.core.content.edit
 import io.github.kalasyan.recompa.core.catalog.Port
+import io.github.kalasyan.recompa.core.epic.EpicContent
+import io.github.kalasyan.recompa.core.epic.EpicGame
 import io.github.kalasyan.recompa.core.sources.SourceMatches
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,14 @@ class SourceMatchStore(context: Context) {
     /** Port ids by source id ("gamenative", "romm"), for each source's chip. */
     val sources: StateFlow<Map<String, Set<String>>> = bySource.asStateFlow()
 
+    private val _likelyEpic = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Port ids whose game is in the player's Epic by its title alone (the catalog names no Epic
+     * game): their files are offered from there, but they don't count as "You have it".
+     */
+    val likelyEpic: StateFlow<Set<String>> = _likelyEpic.asStateFlow()
+
     /** RomM has (or no longer has) [portId]'s file, found by hash or chosen by the player. */
     fun markRomm(portId: String, present: Boolean) {
         val now = bySource.value[RommSource.ID].orEmpty()
@@ -46,6 +56,18 @@ class SourceMatchStore(context: Context) {
             (listOfNotNull(port.gogId) + port.forks.mapNotNull { it.gogId }).any { it in owned }
         }.mapTo(LinkedHashSet()) { it.id }
         set(GOG, ids)
+    }
+
+    /** Ports of [ports] whose Epic game (the port's or a version's) is among [owned]. */
+    fun updateEpic(ports: List<Port>, owned: List<EpicGame>) {
+        val sure = LinkedHashSet<String>()
+        val likely = LinkedHashSet<String>()
+        if (owned.isNotEmpty()) for (port in ports) {
+            val matches = (listOf(null) + port.forks.filter { it.epic != null }).mapNotNull { EpicContent.match(port, owned, it) }
+            if (matches.any { it.sure }) sure += port.id else if (matches.isNotEmpty()) likely += port.id
+        }
+        set(EpicContent.SOURCE, sure)
+        _likelyEpic.value = likely
     }
 
     /** Disconnected from RomM: none of its matches count any more. */
@@ -71,6 +93,6 @@ class SourceMatchStore(context: Context) {
     private companion object {
         const val STEAM = "steam"
         const val GOG = "gog"
-        val SOURCES = listOf(LocalFolderSource.ID, RommSource.ID, STEAM, GOG)
+        val SOURCES = listOf(LocalFolderSource.ID, RommSource.ID, STEAM, GOG, EpicContent.SOURCE)
     }
 }

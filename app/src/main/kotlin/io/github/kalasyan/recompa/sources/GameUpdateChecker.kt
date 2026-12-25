@@ -1,12 +1,13 @@
 package io.github.kalasyan.recompa.sources
 
 import io.github.kalasyan.recompa.RecompaApplication
+import io.github.kalasyan.recompa.core.epic.EpicContent
 import io.github.kalasyan.recompa.core.gog.GogContent
 import io.github.kalasyan.recompa.core.sources.GameUpdates
 import io.github.kalasyan.recompa.core.steam.SteamPlanner
 
 /**
- * After the daily look at a Steam or GOG library: for each game downloaded from it, whether the
+ * After the daily look at a Steam, GOG or Epic library: for each game downloaded from it, whether the
  * store has a newer build. It only marks the port's file ("There's a new version of the game"),
  * it never downloads anything by itself.
  */
@@ -22,6 +23,16 @@ class GameUpdateChecker(private val app: RecompaApplication) {
             val branch = ports[item.key.substringBefore('/')]?.steamFor(null)?.branch ?: "public"
             val current = runCatching { app.steamDownloads.currentRecord(appId, branch, saved.manifests.keys) }.getOrNull() ?: continue
             if (GameUpdates.steamChanged(saved, current)) app.updateFlags.mark(item.key, SteamPlanner.SOURCE, current.encode())
+        }
+    }
+
+    /** Right after the library was looked up: it already says each game's current build. */
+    fun checkEpic() {
+        val library = app.epic.library.value.associateBy { it.appName }
+        for (item in done(EpicContent.SOURCE)) {
+            val appName = item.plan.files.firstNotNullOfOrNull { EpicContent.parseRef(it.ref) }?.appName ?: continue
+            val current = library[appName]?.build
+            if (GameUpdates.epicChanged(app.epic.installedBuild(appName), current)) app.updateFlags.mark(item.key, EpicContent.SOURCE, current!!)
         }
     }
 

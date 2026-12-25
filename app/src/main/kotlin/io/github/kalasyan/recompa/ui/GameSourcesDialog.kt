@@ -69,6 +69,7 @@ fun gameSourcesSummary(): String {
     val names = buildList {
         if (FileSource.STEAM in connected) add("Steam")
         if (FileSource.GOG in connected) add("GOG")
+        if (FileSource.EPIC in connected) add("Epic Games")
         if (FileSource.ROMM in connected) add("RomM")
         (local as? LocalFolderSource.State.Connected)?.let { s ->
             add(stringResource(R.string.local_title) + ": " + pluralStringResource(R.plurals.sources_gn_found, s.games.size, s.games.size))
@@ -79,8 +80,8 @@ fun gameSourcesSummary(): String {
 }
 
 /**
- * Settings > Accounts and sources: where Recompa gets the player's own copies of games. Steam and
- * GOG, the player's RomM server, a local folder of PC games, and the games folder where
+ * Settings > Accounts and sources: where Recompa gets the player's own copies of games. Steam,
+ * GOG, Epic Games, the player's RomM server, a local folder of PC games, and the games folder where
  * what Recompa brings is written. Every control is a button, so a gamepad reaches all.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -114,13 +115,14 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
     val detail: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // How the sign-in works, where the player signs in.
-            if (pane == SourcePane.STEAM || pane == SourcePane.GOG) {
+            if (pane == SourcePane.STEAM || pane == SourcePane.GOG || pane == SourcePane.EPIC) {
                 Text(stringResource(R.string.sources_privacy), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when (pane) {
                 SourcePane.STEAM -> SteamSection()
                 SourcePane.GOG -> GogSection()
+                SourcePane.EPIC -> EpicSection()
                 SourcePane.ROMM -> RommSection()
                 SourcePane.LOCAL -> {
                     Text(stringResource(R.string.local_title), style = MaterialTheme.typography.titleMedium)
@@ -198,7 +200,7 @@ fun GameSourcesDialog(onDismiss: () -> Unit) {
     }
 }
 
-private enum class SourcePane { STEAM, GOG, ROMM, LOCAL, GAMES }
+private enum class SourcePane { STEAM, GOG, EPIC, ROMM, LOCAL, GAMES }
 
 /**
  * The sources, one per line with how each stands ("Connected as …", "Not connected"): choosing one
@@ -210,6 +212,7 @@ private fun SourceList(selected: SourcePane, wide: Boolean, first: FocusRequeste
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val steam by app.steam.login.collectAsStateWithLifecycle()
     val gog by app.gog.login.collectAsStateWithLifecycle()
+    val epic by app.epic.login.collectAsStateWithLifecycle()
     val romm by app.romm.connection.collectAsStateWithLifecycle()
     val local by app.localFolder.state.collectAsStateWithLifecycle()
     val games by app.prefs.gamesFolder.collectAsStateWithLifecycle()
@@ -218,6 +221,7 @@ private fun SourceList(selected: SourcePane, wide: Boolean, first: FocusRequeste
     val rows = listOf(
         Triple(SourcePane.STEAM, "Steam", steam?.let { if (it.expired) expired else stringResource(R.string.sources_connected_as, it.accountName) } ?: off),
         Triple(SourcePane.GOG, "GOG", gog?.let { if (it.expired) expired else stringResource(R.string.sources_connected_as, it.name) } ?: off),
+        Triple(SourcePane.EPIC, "Epic Games", epic?.let { if (it.expired) expired else stringResource(R.string.sources_connected_as, it.name) } ?: off),
         Triple(SourcePane.ROMM, stringResource(R.string.sources_romm), romm?.let { it.url.substringAfter("://").substringBefore('/') } ?: off),
         Triple(SourcePane.LOCAL, stringResource(R.string.local_title), (local as? LocalFolderSource.State.Connected)?.let {
             pluralStringResource(R.plurals.sources_gn_found, it.games.size, it.games.size)
@@ -226,7 +230,7 @@ private fun SourceList(selected: SourcePane, wide: Boolean, first: FocusRequeste
             ?: stringResource(R.string.games_folder_none)),
     )
     val on = mapOf(
-        SourcePane.STEAM to (steam?.expired == false), SourcePane.GOG to (gog?.expired == false), SourcePane.ROMM to (romm != null),
+        SourcePane.STEAM to (steam?.expired == false), SourcePane.GOG to (gog?.expired == false), SourcePane.EPIC to (epic?.expired == false), SourcePane.ROMM to (romm != null),
         SourcePane.LOCAL to (local is LocalFolderSource.State.Connected), SourcePane.GAMES to (games != null),
     )
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -256,7 +260,7 @@ private fun SourceList(selected: SourcePane, wide: Boolean, first: FocusRequeste
 }
 
 /**
- * The games folder: where game files brought from Steam, GOG or RomM are written, one subfolder per
+ * The games folder: where game files brought from Steam, GOG, Epic or RomM are written, one subfolder per
  * game, in internal storage or on an SD card. Chosen with the system's folder picker (it opens at
  * `Juegos`); its free space is shown.
  */

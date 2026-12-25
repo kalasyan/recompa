@@ -186,7 +186,7 @@ class GameDownloads(
         val started = System.currentTimeMillis()
         var startBytes = -1L
         var last = 0L
-        val parallel = if (item.plan.source == "steam" || item.plan.source == "gog") DownloadTuning.FILES else 1
+        val parallel = if (item.plan.source in CHUNKED) DownloadTuning.FILES else 1
         val job = DownloadJob(item.plan, writer, source, state, { s -> state = s; writeState(key, s) }, { bytes ->
             if (startBytes < 0) startBytes = bytes
             val now = System.currentTimeMillis()
@@ -282,5 +282,7 @@ class GameDownloads(
 
     private companion object {
         const val MAX_PARALLEL = 2
+        /** Sources whose files come in chunks: several files at a time. */
+        val CHUNKED = setOf("steam", "gog", "epic")
     }
 }

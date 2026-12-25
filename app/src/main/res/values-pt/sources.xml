@@ -2,7 +2,7 @@
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
     <string name="sources_title">Contas e fontes</string>
-    <string name="sources_help">De onde o Recompa pega suas próprias cópias dos jogos: Steam, GOG, seu servidor RomM e uma pasta local.</string>
+    <string name="sources_help">De onde o Recompa pega suas próprias cópias dos jogos: Steam, GOG, Epic Games, seu servidor RomM e uma pasta local.</string>
     <string name="sources_gn_no_folder">Escolha uma pasta com seus jogos de PC, uma pasta por jogo (por exemplo, a pasta do GameNative se você usa microSD).</string>
     <string name="sources_gn_pick">Escolher pasta</string>
     <string name="sources_gn_scanning">Procurando jogos…</string>
@@ -45,7 +45,7 @@
     <string name="gn_have_chip">Você tem na sua pasta</string>
     <string name="local_title">Pasta local</string>
     <string name="games_folder_title">Pasta de jogos</string>
-    <string name="games_folder_help">Onde o Recompa coloca os arquivos de jogo que traz da Steam, GOG ou RomM: uma pasta por jogo. Memória interna ou cartão SD.</string>
+    <string name="games_folder_help">Onde o Recompa coloca os arquivos de jogo que traz da Steam, GOG, Epic Games ou RomM: uma pasta por jogo. Memória interna ou cartão SD.</string>
     <string name="games_folder_none">Ainda não escolhida. Uma pasta Juegos na memória interna serve.</string>
     <string name="games_folder_free">%1$s · %2$s livres</string>
     <string name="games_folder_pick">Escolher pasta</string>

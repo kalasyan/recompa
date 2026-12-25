@@ -22,6 +22,8 @@ import io.github.kalasyan.recompa.sources.RommChoices
 import io.github.kalasyan.recompa.sources.RommDownloads
 import io.github.kalasyan.recompa.sources.GameDownloads
 import io.github.kalasyan.recompa.steam.SteamAccount
+import io.github.kalasyan.recompa.epic.EpicAccount
+import io.github.kalasyan.recompa.epic.EpicDownloads
 import io.github.kalasyan.recompa.gog.GogAccount
 import io.github.kalasyan.recompa.gog.GogDownloads
 import io.github.kalasyan.recompa.steam.SteamConnect
@@ -57,11 +59,15 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
     val steamConnect: SteamConnect by lazy { SteamConnect(steam, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     val gog: GogAccount by lazy { GogAccount(this) }
     val gogDownloads: GogDownloads by lazy { GogDownloads(gog) }
+    val epic: EpicAccount by lazy { EpicAccount(this) }
+    val epicDownloads: EpicDownloads by lazy { EpicDownloads(epic) }
     val gameDownloads: GameDownloads by lazy {
         GameDownloads(this) { source ->
             when (source) {
                 io.github.kalasyan.recompa.core.gog.GogContent.SOURCE ->
                     gog.login.value?.takeIf { !it.expired }?.let { gogDownloads.byteSource }
+                io.github.kalasyan.recompa.core.epic.EpicContent.SOURCE ->
+                    epic.login.value?.takeIf { !it.expired }?.let { epicDownloads.byteSource }
                 io.github.kalasyan.recompa.core.steam.SteamPlanner.SOURCE ->
                     steam.login.value?.takeIf { !it.expired }?.let { steamDownloads.byteSource }
                 RommSource.ID -> romm.connection.value?.let { c ->
@@ -87,7 +93,7 @@ class RecompaApplication : Application(), SingletonImageLoader.Factory {
         // A port installed for the first time: is its ROM on the player's RomM?
         installManager.onFirstInstall = { portId ->
             if (romm.connection.value != null) rommSuggester.onFirstInstall(portId)
-            // A PC port: its page offers the game from Steam or GOG when the player has it there.
+            // A PC port: its page offers the game from Steam, GOG or Epic when the player has it there.
             storeOffers.offer(portId)
         }
         // The daily RomM sweep by hash runs only while connected.

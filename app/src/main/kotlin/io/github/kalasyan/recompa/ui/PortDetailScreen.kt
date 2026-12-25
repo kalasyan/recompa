@@ -219,6 +219,13 @@ private fun ClassicPortPage(item: PortItem, header: @Composable () -> Unit) {
                                 modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
                             )
                         }
+                        if (inEpic(port)) {
+                            Pill(
+                                stringResource(R.string.epic_have_chip),
+                                color = OkGreenChip,
+                                modifier = Modifier.focusRing().clickable { scope.launch { filesView.bringIntoView() } },
+                            )
+                        }
                         if (inRomm(port)) {
                             Pill(
                                 stringResource(R.string.romm_have_chip),

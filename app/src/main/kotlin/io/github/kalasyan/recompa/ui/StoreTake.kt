@@ -38,6 +38,7 @@ import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.DeliveryMode
 import io.github.kalasyan.recompa.core.catalog.Port
+import io.github.kalasyan.recompa.core.epic.EpicContent
 import io.github.kalasyan.recompa.core.sources.FileSource
 import io.github.kalasyan.recompa.core.sources.FileSources
 import io.github.kalasyan.recompa.core.sources.PcSourceRules
@@ -53,7 +54,11 @@ import java.io.File
 
 private val ReadyGreen = Color(0xFF2E7D32)
 
-private fun storeName(source: FileSource) = if (source == FileSource.STEAM) "Steam" else "GOG"
+private fun storeName(source: FileSource) = when (source) {
+    FileSource.STEAM -> "Steam"
+    FileSource.EPIC -> "Epic Games"
+    else -> "GOG"
+}
 
 /** The sources the player has connected now (a store whose sign-in expired doesn't count). */
 @Composable
@@ -62,25 +67,29 @@ fun connectedSources(): Set<FileSource> {
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val steam by app.steam.login.collectAsStateWithLifecycle()
     val gog by app.gog.login.collectAsStateWithLifecycle()
+    val epic by app.epic.login.collectAsStateWithLifecycle()
     val romm by app.romm.connection.collectAsStateWithLifecycle()
     val local by app.localFolder.state.collectAsStateWithLifecycle()
     return buildSet {
         if (steam?.expired == false) add(FileSource.STEAM)
         if (gog?.expired == false) add(FileSource.GOG)
+        if (epic?.expired == false) add(FileSource.EPIC)
         if (romm != null) add(FileSource.ROMM)
         if (local is LocalFolderSource.State.Connected) add(FileSource.LOCAL)
     }
 }
 
-/** The sources that have [port]'s game (exact matches), whether connected or not. */
+/** The sources that have [port]'s game, whether connected or not: exact matches, and Epic's by title. */
 @Composable
 fun sourcesWith(port: Port): Set<FileSource> {
     val context = LocalContext.current
-    val sources by remember(context) { (context.applicationContext as RecompaApplication).sourceMatches.sources }.collectAsStateWithLifecycle()
-    return FileSources.have(port.id, sources)
+    val matches = remember(context) { (context.applicationContext as RecompaApplication).sourceMatches }
+    val sources by matches.sources.collectAsStateWithLifecycle()
+    val likelyEpic by matches.likelyEpic.collectAsStateWithLifecycle()
+    return FileSources.have(port.id, sources) + if (port.id in likelyEpic) setOf(FileSource.EPIC) else emptySet()
 }
 
-/** Whether [source] (Steam or GOG) has [port]'s game, for its chip. */
+/** Whether [source] (Steam, GOG or Epic) has [port]'s game, for its chip. */
 @Composable
 fun inStore(port: Port, source: FileSource): Boolean = source in sourcesWith(port)
 
@@ -168,8 +177,16 @@ private fun portFolderIntent(path: String?): Intent = Intent(Intent.ACTION_OPEN_
 fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, String) -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
-    val expired = if (source == FileSource.STEAM) app.steam.login.collectAsStateWithLifecycle().value?.expired
-    else app.gog.login.collectAsStateWithLifecycle().value?.expired
+    val expired = when (source) {
+        FileSource.STEAM -> app.steam.login.collectAsStateWithLifecycle().value?.expired
+        FileSource.EPIC -> app.epic.login.collectAsStateWithLifecycle().value?.expired
+        else -> app.gog.login.collectAsStateWithLifecycle().value?.expired
+    }
+    // Epic's game found by its title alone: said, for the player to check.
+    val epicGames by app.epic.library.collectAsStateWithLifecycle()
+    val byTitle = remember(source, port, epicGames) {
+        if (source == FileSource.EPIC) EpicContent.match(port, epicGames)?.takeIf { !it.sure }?.game?.title else null
+    }
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     val states by app.storePlans.states.collectAsStateWithLifecycle()
     val key = "${port.id}/${asset.id}"
@@ -189,7 +206,11 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (expired == true) {
-            Text(stringResource(if (source == FileSource.STEAM) R.string.steam_expired else R.string.gog_expired),
+            Text(stringResource(when (source) {
+                FileSource.STEAM -> R.string.steam_expired
+                FileSource.EPIC -> R.string.epic_expired
+                else -> R.string.gog_expired
+            }),
                 color = MaterialTheme.colorScheme.error)
             TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
         }
@@ -210,6 +231,7 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
                 }
             }
             is StorePlans.State.Ready -> if (item?.status != GameDownloads.Status.Done) {
+                byTitle?.let { Text(stringResource(R.string.epic_by_title, it), style = MaterialTheme.typography.bodySmall) }
                 OutlinedButton(onClick = { starter.start(s.planned) }, modifier = Modifier.focusRing()) {
                     Text(stringResource(R.string.store_download, storeName(source), Formatter.formatShortFileSize(context, s.planned.plan.totalBytes ?: 0)))
                 }
@@ -279,7 +301,7 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
 }
 
 /**
- * A file downloaded from Steam or GOG into a folder: "Ready in <folder>", how the port takes it
+ * A file downloaded from Steam, GOG or Epic into a folder: "Ready in <folder>", how the port takes it
  * (choose that folder in the port, or nothing more when it went into the port's own folder), and
  * Delete files.
  */

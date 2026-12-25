@@ -18,10 +18,10 @@
     <string name="update_failed">Couldn\'t look at the new version on %s. Try again later.</string>
     <string name="romm_search_in">Search your RomM</string>
     <string name="local_search_in">Search your folder</string>
-    <string name="sources_connect_hint">Connect Steam, GOG or RomM in Accounts and sources to get the files from there.</string>
+    <string name="sources_connect_hint">Connect Steam, GOG, Epic Games or RomM in Accounts and sources to get the files from there.</string>
     <string name="romm_take_size">Bring from RomM · %s</string>
     <string name="filter_have">You have it</string>
-    <string name="sources_accounts_notice">Recompa only uses your account to see and download the games you already own. Steam and GOG aren\'t affiliated with Recompa.</string>
+    <string name="sources_accounts_notice">Recompa only uses your account to see and download the games you already own. Steam, GOG and Epic Games aren\'t affiliated with Recompa.</string>
     <string name="files_pick_file">In the port, choose this file: %s</string>
     <string name="port_folder_title">The port\'s folder</string>
     <string name="port_folder_help">The port looks for its files in the folder %1$s of the internal storage. In the next screen, open that folder (if it isn\'t there, create it with New folder) and tap Use this folder.</string>
@@ -37,5 +37,5 @@
     <string name="sources_expired">Sign in again</string>
     <string name="sources_connected_as">Connected as %s</string>
     <string name="asset_instructions">The port\'s instructions</string>
-    <string name="sources_privacy">Recompa doesn\'t collect anything about your sign-ins: you sign in with Steam and GOG themselves, and what you type goes straight to them. Recompa only keeps on this device, encrypted, the token that keeps your account linked so it can download your files.</string>
+    <string name="sources_privacy">Recompa doesn\'t collect anything about your sign-ins: you sign in with Steam, GOG and Epic Games themselves, and what you type goes straight to them. Recompa only keeps on this device, encrypted, the token that keeps your account linked so it can download your files.</string>
 </resources>

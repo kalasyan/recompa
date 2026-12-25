@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accounts and sources > Epic Games, and Download from Epic Games on a file's card. -->
+<resources>
+    <string name="epic_help">Sign in with Epic\'s own page to download the files of the games you own on Epic Games.</string>
+    <string name="epic_sign_in">Sign in to Epic Games</string>
+    <string name="epic_connected">Connected as %1$s · Games: %2$d</string>
+    <string name="epic_signed_out">Signed out of Epic Games on this device.</string>
+    <string name="epic_expired">Epic no longer accepts this sign-in. Sign in to Epic Games again.</string>
+    <string name="epic_err_unreachable">Can\'t reach Epic Games right now. Check your connection and try again.</string>
+    <string name="epic_err_failed">Something went wrong with Epic Games. Try again.</string>
+    <string name="epic_err_action">Epic needs you to accept something first, like its terms. Sign in once in the Epic Games Launcher or on epicgames.com, then try again here.</string>
+    <string name="epic_err_not_owned">This Epic account doesn\'t have the game.</string>
+    <string name="epic_err_no_build">Epic has no build of this game for the version the port takes.</string>
+    <string name="epic_err_wrong_game">The Epic game doesn\'t have the files the port needs: it may be another edition.</string>
+    <string name="epic_by_title">In your Epic library: “%s”. It was found by its name: check that it\'s the edition the port needs.</string>
+    <string name="epic_have_chip">You have it on Epic</string>
+</resources>

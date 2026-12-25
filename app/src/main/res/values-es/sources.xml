@@ -2,7 +2,7 @@
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
     <string name="sources_title">Cuentas y fuentes</string>
-    <string name="sources_help">De dónde saca Recompa tus propias copias de los juegos: Steam, GOG, tu servidor RomM y una carpeta local.</string>
+    <string name="sources_help">De dónde saca Recompa tus propias copias de los juegos: Steam, GOG, Epic Games, tu servidor RomM y una carpeta local.</string>
     <string name="sources_gn_no_folder">Elige una carpeta con tus juegos de PC, una carpeta por juego (por ejemplo, la carpeta de GameNative si usas microSD).</string>
     <string name="sources_gn_pick">Elegir carpeta</string>
     <string name="sources_gn_scanning">Buscando juegos…</string>
@@ -45,7 +45,7 @@
     <string name="gn_have_chip">Lo tienes en tu carpeta</string>
     <string name="local_title">Carpeta local</string>
     <string name="games_folder_title">Carpeta de juegos</string>
-    <string name="games_folder_help">Donde Recompa deja los archivos de juego que trae de Steam, GOG o RomM: una carpeta por juego. Memoria interna o tarjeta SD.</string>
+    <string name="games_folder_help">Donde Recompa deja los archivos de juego que trae de Steam, GOG, Epic Games o RomM: una carpeta por juego. Memoria interna o tarjeta SD.</string>
     <string name="games_folder_none">Aún sin elegir. Una carpeta Juegos en la memoria interna va bien.</string>
     <string name="games_folder_free">%1$s · %2$s libres</string>
     <string name="games_folder_pick">Elegir carpeta</string>

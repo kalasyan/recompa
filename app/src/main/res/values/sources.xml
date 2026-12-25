@@ -2,7 +2,7 @@
 <!-- Settings > Game sources: GameNative (and later RomM). -->
 <resources>
     <string name="sources_title">Accounts and sources</string>
-    <string name="sources_help">Where Recompa gets your own copies of games: Steam, GOG, your RomM server and a local folder.</string>
+    <string name="sources_help">Where Recompa gets your own copies of games: Steam, GOG, Epic Games, your RomM server and a local folder.</string>
     <string name="sources_gn_no_folder">Choose a folder with your PC games, one folder per game (for example, GameNative\'s folder if you use a microSD card).</string>
     <string name="sources_gn_pick">Choose folder</string>
     <string name="sources_gn_scanning">Looking for games…</string>
@@ -44,7 +44,7 @@
     <string name="gn_have_chip">You have it in your folder</string>
     <string name="local_title">Local folder</string>
     <string name="games_folder_title">Games folder</string>
-    <string name="games_folder_help">Where Recompa puts the game files it brings from Steam, GOG or RomM: one folder per game. Internal storage or an SD card.</string>
+    <string name="games_folder_help">Where Recompa puts the game files it brings from Steam, GOG, Epic Games or RomM: one folder per game. Internal storage or an SD card.</string>
     <string name="games_folder_none">Not chosen yet. A Juegos folder in internal storage works well.</string>
     <string name="games_folder_free">%1$s · %2$s free</string>
     <string name="games_folder_pick">Choose folder</string>

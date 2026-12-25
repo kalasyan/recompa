@@ -84,6 +84,7 @@ fun AssetWizard(port: Port, assets: List<Asset> = port.assets) {
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (inSteam(port)) Pill(stringResource(R.string.steam_have_chip), color = OkGreen, textColor = Color.White)
                 if (inGog(port)) Pill(stringResource(R.string.gog_have_chip), color = OkGreen, textColor = Color.White)
+                if (inEpic(port)) Pill(stringResource(R.string.epic_have_chip), color = OkGreen, textColor = Color.White)
                 if (inRomm(port)) Pill(stringResource(R.string.romm_have_chip), color = OkGreen, textColor = Color.White)
                 if (inGameNative(port)) Pill(stringResource(R.string.gn_have_chip), color = OkGreen, textColor = Color.White)
             }
@@ -175,8 +176,8 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
             }
 
             UpdateNotice(port, asset)
-            // Downloaded from Steam or GOG into a folder: ready, and nothing else to choose.
-            val stored = downloads[key]?.takeIf { (it.plan.source == "steam" || it.plan.source == "gog") && it.zip == null }
+            // Downloaded from Steam, GOG or Epic into a folder: ready, and nothing else to choose.
+            val stored = downloads[key]?.takeIf { (it.plan.source == "steam" || it.plan.source == "gog" || it.plan.source == "epic") && it.zip == null }
             if (stored?.status == GameDownloads.Status.Done) {
                 ReadyFromStore(port, asset, stored)
                 return@Column
@@ -234,7 +235,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                     DeleteFilesButton {
                         val size = ready.file.length()
                         ready.file.delete()
-                        // A .zip made from a Steam or GOG download: that job goes too.
+                        // A .zip made from a Steam, GOG or Epic download: that job goes too.
                         downloads[key]?.let { app.gameDownloads.deleteFiles(it.key, keepFolder = false) }
                         app.filesReady.mark(port.id, false)
                         step = AssetStep.Idle
@@ -243,13 +244,13 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 }
             }
 
-            // Where the player has the game: Steam, GOG, RomM, the local folder; only those that have it.
+            // Where the player has the game: Steam, GOG, Epic, RomM, the local folder; only those that have it.
             val card = FileSources.card(have, connected)
             if (ready == null && !working) {
                 val pc = PcSourceRules.canTakeFromInstall(port, asset)
                 card.shown.forEach { source ->
                     when (source) {
-                        FileSource.STEAM, FileSource.GOG -> if (pc) StoreTake(source, port, asset, onFileReady)
+                        FileSource.STEAM, FileSource.GOG, FileSource.EPIC -> if (pc) StoreTake(source, port, asset, onFileReady)
                         FileSource.ROMM -> if (rommFits(asset)) {
                             RommSuggestion(port, asset, files.workDir(port))
                             RommTake(port, asset, files.workDir(port)) { file, name -> launchStep { stepOf(files.prepareFile(port, asset, file, name)) } }
