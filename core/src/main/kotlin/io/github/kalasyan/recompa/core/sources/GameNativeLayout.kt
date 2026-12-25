@@ -153,13 +153,17 @@ object GameNativeLayout {
     fun pickerPath(store: PcStore, folderName: String): List<String> =
         listOf(ROOT_NAME) + (STORE_PATHS[store] ?: emptyList()) + folderName
 
+    private val MARKS = Regex("[™®©]")
+    private val ACCENTS = Regex("\\p{M}+")
+    private val SYMBOLS = Regex("[^a-z0-9]+")
+
     /** A game name without accents, symbols, punctuation, case or a leading "The". */
     fun normalize(name: String): String {
-        val plain = Normalizer.normalize(name.replace(Regex("[™®©]"), ""), Normalizer.Form.NFKD)
-            .replace(Regex("\\p{M}+"), "")
+        val plain = Normalizer.normalize(name.replace(MARKS, ""), Normalizer.Form.NFKD)
+            .replace(ACCENTS, "")
             .lowercase(Locale.ROOT)
             .replace("&", " and ")
-            .replace(Regex("[^a-z0-9]+"), " ")
+            .replace(SYMBOLS, " ")
             .trim()
         return plain.removePrefix("the ").trim()
     }

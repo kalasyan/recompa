@@ -234,7 +234,7 @@ private fun Library(
     val epicGames by app.epic.library.collectAsStateWithLifecycle()
     val epicLogin by app.epic.login.collectAsStateWithLifecycle()
     val epicChoices by app.epic.choices.collectAsStateWithLifecycle()
-    LaunchedEffect(state.items, epicGames, epicChoices) { app.sourceMatches.updateEpic(state.items.map { it.port }, epicGames, epicChoices) }
+    LaunchedEffect(state.items, epicGames, epicChoices) { app.sourceMatches.updateEpic(state.items.map { it.port }, epicChoices, app.epic::owned) }
     val readyIds by app.sourceMatches.ready.collectAsStateWithLifecycle()
     val bySource by app.sourceMatches.sources.collectAsStateWithLifecycle()
     val readyMarks by app.filesReady.ids.collectAsStateWithLifecycle()

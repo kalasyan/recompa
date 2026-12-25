@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.core.content.edit
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.epic.EpicContent
-import io.github.kalasyan.recompa.core.epic.EpicGame
 import io.github.kalasyan.recompa.core.epic.EpicMatch
+import io.github.kalasyan.recompa.core.epic.EpicOwned
 import io.github.kalasyan.recompa.core.sources.SourceMatches
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 
 /**
  * The ports the player can play now: their game is surely in a source (see [SourceMatches]). Kept
@@ -59,16 +61,26 @@ class SourceMatchStore(context: Context) {
         set(GOG, ids)
     }
 
-    /** Ports of [ports] whose Epic game (the port's or a version's) is among [owned]. */
-    fun updateEpic(ports: List<Port>, owned: List<EpicGame>, choices: Map<String, String> = emptyMap()) {
+    /** Ports of [ports] whose Epic game (the port's or a version's) is among those [owned]. */
+    suspend fun updateEpic(ports: List<Port>, choices: Map<String, String>, owned: () -> EpicOwned) {
         val sure = LinkedHashSet<String>()
         val likely = LinkedHashSet<String>()
-        if (owned.isNotEmpty()) for (port in ports) {
-            val matches = EpicContent.matches(port, owned, choices)
-            if (matches.any { it.sure }) sure += port.id else if (matches.isNotEmpty()) likely += port.id
+        // Off the screen's thread: it's every port against the whole library.
+        withContext(Dispatchers.Default) {
+            val games = owned()
+            for (port in ports) {
+                val matches = EpicContent.matches(port, games, choices)
+                if (matches.any { it.sure }) sure += port.id else if (matches.isNotEmpty()) likely += port.id
+            }
         }
         set(EpicContent.SOURCE, sure)
         _likelyEpic.value = likely
+    }
+
+    /** Signed out of Epic: none of its matches count any more. */
+    fun clearEpic() {
+        set(EpicContent.SOURCE, emptySet())
+        _likelyEpic.value = emptySet()
     }
 
     /** The player chose [port]'s Epic game: just that port, looked at again. */

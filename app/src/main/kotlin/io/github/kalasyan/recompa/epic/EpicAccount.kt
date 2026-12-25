@@ -9,6 +9,7 @@ import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.epic.EpicGame
 import io.github.kalasyan.recompa.core.epic.EpicIds
 import io.github.kalasyan.recompa.core.epic.EpicMatch
+import io.github.kalasyan.recompa.core.epic.EpicOwned
 import io.github.kalasyan.recompa.data.Http
 import io.github.kalasyan.recompa.data.SecureStore
 import kotlinx.coroutines.CancellationException
@@ -78,9 +79,14 @@ class EpicAccount(val context: Context) {
         _choices.value = if (appName == null) _choices.value - key else _choices.value + (key to appName)
     }
 
+    @Volatile private var lookup = EpicOwned(emptyList())
+
+    /** [library], ready to look games up. */
+    fun owned(): EpicOwned = _library.value.let { games -> lookup.takeIf { it.all === games } ?: EpicOwned(games).also { lookup = it } }
+
     /** The owned game [port] takes for [asset]. */
     fun match(port: Port, asset: Asset): EpicMatch? =
-        EpicContent.match(port, _library.value, chose = _choices.value[EpicIds.key(port, asset)], asset = asset)
+        EpicContent.match(port, owned(), chose = _choices.value[EpicIds.key(port, asset)], asset = asset)
 
     /** Whether a page the login has gone to is the one that says the code. */
     fun isLoginEnd(url: String): Boolean = url.toUri().let { it.scheme == "https" && it.host == "www.epicgames.com" && it.path == "/id/api/redirect" }

@@ -86,7 +86,7 @@ fun EpicSection() {
             TextButton(enabled = !busy, onClick = {
                 app.epic.signOut()
                 app.epicDownloads.signOut()
-                app.sourceMatches.updateEpic(emptyList(), emptyList())
+                app.sourceMatches.clearEpic()
                 EpicLibraryWorker.cancel(context)
                 note = signedOut
             }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.steam_sign_out)) }
@@ -178,13 +178,13 @@ fun EpicChooser(port: Port, asset: Asset, onChosen: () -> Unit, onDismiss: () ->
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val games by app.epic.library.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
-    val shown = remember(games, query) { EpicContent.search(port, games, query) }
+    val shown = remember(games, query) { EpicContent.search(port, app.epic.owned(), query) }
     val current = remember(games) { app.epic.match(port, asset)?.game?.appName }
     val automatic = EpicIds.key(port, asset) !in app.epic.choices.value
     fun choose(appName: String?) {
         app.epic.choose(EpicIds.key(port, asset), appName)
         val match = app.epic.match(port, asset)
-        app.sourceMatches.updateEpic(port, EpicContent.matches(port, games, app.epic.choices.value))
+        app.sourceMatches.updateEpic(port, EpicContent.matches(port, app.epic.owned(), app.epic.choices.value))
         if (match != null) onChosen()
         onDismiss()
     }

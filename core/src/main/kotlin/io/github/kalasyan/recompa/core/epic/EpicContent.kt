@@ -111,33 +111,28 @@ object EpicContent {
      * one the catalog names (app name or title) or [EpicIds] knows or, for a PC port neither says
      * anything of, one called the same.
      */
-    fun match(port: Port, games: List<EpicGame>, fork: Fork? = null, chose: String? = null, asset: Asset? = null): EpicMatch? {
-        val mine = games.filter { !it.dlc }
+    fun match(port: Port, owned: EpicOwned, fork: Fork? = null, chose: String? = null, asset: Asset? = null): EpicMatch? {
         val key = EpicIds.key(port, asset)
         val untested = EpicIds.UNTESTED[key]
         if (chose != null) {
             if (chose.isEmpty()) return null
-            mine.firstOrNull { it.appName == chose }?.let { return EpicMatch(it, sure = true, untested = it.appName == untested) }
-        }
-        fun titled(name: String): EpicGame? {
-            val wanted = GameNativeLayout.normalize(name).ifEmpty { return null }
-            return mine.firstOrNull { GameNativeLayout.normalize(it.title) == wanted }
+            owned.app(chose)?.let { return EpicMatch(it, sure = true, untested = it.appName == untested) }
         }
         (port.epicFor(fork) ?: EpicIds.GAMES[key])?.let { epic ->
-            return (mine.firstOrNull { it.appName.equals(epic, ignoreCase = true) } ?: titled(epic))?.let { EpicMatch(it, sure = true) }
+            return (owned.app(epic) ?: owned.titled(epic))?.let { EpicMatch(it, sure = true) }
         }
         // Another edition may still be found by its title.
-        mine.firstOrNull { it.appName == untested }?.let { return EpicMatch(it, sure = true, untested = true) }
+        untested?.let(owned::app)?.let { return EpicMatch(it, sure = true, untested = true) }
         if (!PcSourceRules.isPcPort(port) || port.id in EpicIds.NOT_EPIC) return null
-        return titled(port.game)?.let { EpicMatch(it, sure = false) }
+        return owned.titled(port.game)?.let { EpicMatch(it, sure = false) }
     }
 
     /** The owned games of [port], its versions' and, in a collection, its games'; [choices] by [EpicIds.key]. */
-    fun matches(port: Port, games: List<EpicGame>, choices: Map<String, String> = emptyMap()): List<EpicMatch> {
-        if (games.isEmpty()) return emptyList()
-        val own = (listOf(null) + port.forks.filter { it.epic != null }).mapNotNull { match(port, games, it, choices[port.id]) }
+    fun matches(port: Port, owned: EpicOwned, choices: Map<String, String> = emptyMap()): List<EpicMatch> {
+        if (owned.games.isEmpty()) return emptyList()
+        val own = (listOf(null) + port.forks.filter { it.epic != null }).mapNotNull { match(port, owned, it, choices[port.id]) }
         if (!port.isCollection) return own
-        return own + port.games.flatMap { it.collectionAssets }.mapNotNull { match(port, games, null, choices[EpicIds.key(port, it)], it) }
+        return own + port.games.flatMap { it.collectionAssets }.mapNotNull { match(port, owned, null, choices[EpicIds.key(port, it)], it) }
     }
 
     /** The DLC of [game] among what the account owns. */
@@ -147,13 +142,13 @@ object EpicContent {
      * The owned games to choose from for [port]: those with every word of [query] in their title or,
      * without one, all of them with the likeliest (most words in common with the port's game) first.
      */
-    fun search(port: Port, games: List<EpicGame>, query: String): List<EpicGame> {
+    fun search(port: Port, owned: EpicOwned, query: String): List<EpicGame> {
         fun words(name: String) = GameNativeLayout.normalize(name).split(' ').filter { it.isNotEmpty() }
-        val mine = games.filter { !it.dlc && it.title.isNotEmpty() }.sortedBy { GameNativeLayout.normalize(it.title) }
+        val mine = owned.games.filter { it.second.isNotEmpty() }
         val typed = words(query)
-        if (typed.isNotEmpty()) return mine.filter { g -> GameNativeLayout.normalize(g.title).let { t -> typed.all { it in t } } }
+        if (typed.isNotEmpty()) return mine.filter { (_, title) -> typed.all { it in title } }.map { it.first }
         val wanted = words(port.game).filter { it.length > 2 || it.any(Char::isDigit) }.toSet() - setOf("the", "and", "for")
-        return mine.sortedByDescending { g -> words(g.title).toSet().count { it in wanted } }
+        return mine.map { (game, title) -> game to title.split(' ').toSet().count { it in wanted } }.sortedByDescending { it.second }.map { it.first }
     }
 
     /** The launcher service's answer about a game's manifest; null when it has no build. */

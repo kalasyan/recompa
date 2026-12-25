@@ -17,6 +17,7 @@ import io.github.kalasyan.recompa.core.epic.EpicGame
 import io.github.kalasyan.recompa.core.epic.EpicIds
 import io.github.kalasyan.recompa.core.epic.EpicManifest
 import io.github.kalasyan.recompa.core.epic.EpicMatch
+import io.github.kalasyan.recompa.core.epic.EpicOwned
 import io.github.kalasyan.recompa.core.epic.EpicPart
 import io.github.kalasyan.recompa.core.epic.EpicSignIn
 import io.github.kalasyan.recompa.core.sources.GameUpdates
@@ -220,6 +221,23 @@ class EpicContentTest {
 
     private fun port(game: String, epic: String? = null, platform: String = "pc") = Port(id = "p", name = game, game = game, originalPlatform = platform,
         type = "source-port", forks = emptyList(), requirements = Requirements(listOf("arm64-v8a"), 24), assets = emptyList(), epic = epic)
+
+    private fun EpicContent.match(port: Port, games: List<EpicGame>, chose: String? = null, asset: Asset? = null) = match(port, EpicOwned(games), null, chose, asset)
+    private fun EpicContent.matches(port: Port, games: List<EpicGame>, choices: Map<String, String> = emptyMap()) = matches(port, EpicOwned(games), choices)
+    private fun EpicContent.search(port: Port, games: List<EpicGame>, query: String) = search(port, EpicOwned(games), query)
+
+    @Test
+    fun aBigLibraryAgainstTheWholeCatalogIsQuick() {
+        val games = (1..2000).map { EpicGame("app$it", "n", "i$it", "1", "The Game™ of Número $it: Édition") }
+        val ports = (1..2000).map { port("Game of Numero $it Edition").copy(id = "p$it") }
+        val start = System.nanoTime()
+        val owned = EpicOwned(games)
+        assertEquals(2000, ports.sumOf { EpicContent.matches(it, owned).size })
+        val ms = (System.nanoTime() - start) / 1_000_000
+        println("matching took $ms ms")
+        // Tens of ms; making every name comparable again for every port takes many seconds.
+        assertTrue(ms < 2000, "$ms ms")
+    }
 
     @Test
     fun matchesByCatalogThenByTitle() {
