@@ -112,6 +112,10 @@ class PcCopyService : Service() {
                         fraction?.let { getString(R.string.romm_dl_percent, (it * 100).toInt()) }
                             ?: Formatter.formatShortFileSize(this, st.bytes), fraction, rom = true)
                 }
+                is GameDownloads.Status.Checking -> Line(item.key, getString(R.string.files_checking_title, item.label),
+                    st.total?.takeIf { it > 0 }?.let { getString(R.string.romm_dl_percent, (st.bytes * 100 / it).toInt()) }
+                        ?: Formatter.formatShortFileSize(this, st.bytes),
+                    st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }, rom = true)
                 GameDownloads.Status.Queued -> Line(item.key, getString(R.string.romm_dl_title, item.label),
                     getString(R.string.romm_dl_queued), null, rom = true)
                 else -> null

@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -38,7 +39,6 @@ import io.github.kalasyan.recompa.RecompaApplication
 import io.github.kalasyan.recompa.core.catalog.Asset
 import io.github.kalasyan.recompa.core.catalog.DeliveryMode
 import io.github.kalasyan.recompa.core.catalog.Port
-import io.github.kalasyan.recompa.core.epic.EpicContent
 import io.github.kalasyan.recompa.core.sources.FileSource
 import io.github.kalasyan.recompa.core.sources.FileSources
 import io.github.kalasyan.recompa.core.sources.PcSourceRules
@@ -184,8 +184,9 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
     }
     // Epic's game found by its title alone: said, for the player to check.
     val epicGames by app.epic.library.collectAsStateWithLifecycle()
-    val byTitle = remember(source, port, epicGames) {
-        if (source == FileSource.EPIC) EpicContent.match(port, epicGames)?.takeIf { !it.sure }?.game?.title else null
+    val epicChoices by app.epic.choices.collectAsStateWithLifecycle()
+    val byTitle = remember(source, port, epicGames, epicChoices) {
+        if (source == FileSource.EPIC) app.epic.match(port)?.takeIf { !it.sure }?.game?.title else null
     }
     val downloads by app.gameDownloads.items.collectAsStateWithLifecycle()
     val states by app.storePlans.states.collectAsStateWithLifecycle()
@@ -250,6 +251,8 @@ fun StoreTake(source: FileSource, port: Port, asset: Asset, onZipReady: (File, S
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DownloadProgress(context: Context, item: GameDownloads.Item, running: String, paused: String, downloads: GameDownloads, key: String) {
+    // Cancel deletes the files: not offered while a finished game is being repaired.
+    val repairing = remember(key, item.status::class) { downloads.isRepairing(key) }
     when (val st = item.status) {
         is GameDownloads.Status.Running -> {
             val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
@@ -264,8 +267,15 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
             ).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { downloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_pause)) }
-                TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
             }
+        }
+        is GameDownloads.Status.Checking -> {
+            Text(stringResource(R.string.files_checking), style = MaterialTheme.typography.bodySmall)
+            val fraction = st.total?.takeIf { it > 0 }?.let { st.bytes.toFloat() / it }
+            if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+            else LinearProgressIndicator(Modifier.fillMaxWidth())
+            TextButton(onClick = { downloads.pause(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_check_stop)) }
         }
         is GameDownloads.Status.Zipping -> {
             Text(stringResource(R.string.store_zipping), style = MaterialTheme.typography.bodySmall)
@@ -278,7 +288,7 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
             Text(paused, style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_resume)) }
-                TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
             }
         }
         is GameDownloads.Status.NoSpace, is GameDownloads.Status.Failed -> {
@@ -293,7 +303,7 @@ private fun DownloadProgress(context: Context, item: GameDownloads.Item, running
             // Carries on from what is already there (a damaged file is fetched again).
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { downloads.resume(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.store_retry)) }
-                TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
+                if (!repairing) TextButton(onClick = { downloads.cancel(key) }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) }
             }
         }
         GameDownloads.Status.Done -> Unit
@@ -331,8 +341,36 @@ fun ReadyFromStore(port: Port, asset: Asset, item: GameDownloads.Item) {
                     manager.packageName(port)?.let { pkg -> context.packageManager.getLaunchIntentForPackage(pkg)?.let(context::startSafely) }
                 }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.gn_open_port)) }
             }
+            RepairButton { app.gameDownloads.repair(item.key) }
             DeleteFilesButton { app.gameDownloads.deleteFiles(item.key, keepFolder = ownFolder) }
         }
+        val repairs by app.gameDownloads.repairs.collectAsStateWithLifecycle()
+        when (val r = repairs[item.key]) {
+            is GameDownloads.Repair.Found -> Text(
+                if (r.files == 0) stringResource(R.string.files_all_good) else pluralStringResource(R.plurals.files_repaired, r.files, r.files),
+                style = MaterialTheme.typography.bodySmall)
+            GameDownloads.Repair.CouldNotCheck -> Text(stringResource(R.string.files_check_failed), color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall)
+            null -> Unit
+        }
+    }
+}
+
+/** "Check and repair", after saying that changed files go back to the store's. */
+@Composable
+private fun RepairButton(repair: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    TextButton(onClick = { asking = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_repair)) }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.files_repair)) },
+            text = { Text(stringResource(R.string.files_repair_text)) },
+            confirmButton = {
+                TextButton(onClick = { asking = false; repair() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.files_repair)) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 

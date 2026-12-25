@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import io.github.kalasyan.recompa.core.epic.EpicContent
+import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.epic.EpicGame
+import io.github.kalasyan.recompa.core.epic.EpicMatch
 import io.github.kalasyan.recompa.data.Http
 import io.github.kalasyan.recompa.data.SecureStore
 import kotlinx.coroutines.CancellationException
@@ -24,8 +26,10 @@ import okhttp3.Credentials
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -60,6 +64,21 @@ class EpicAccount(val context: Context) {
     /** What the account owns with files to download, DLC included. */
     val library: StateFlow<List<EpicGame>> = _library.asStateFlow()
 
+    private val _choices = MutableStateFlow(prefs.all.mapNotNull { (k, v) ->
+        if (k.startsWith(CHOICE) && v is String) k.removePrefix(CHOICE) to v else null
+    }.toMap())
+    /** The game the player chose for a port, by port id: its app name, or "" for none of them. */
+    val choices: StateFlow<Map<String, String>> = _choices.asStateFlow()
+
+    /** Remembers the player's game for a port; null goes back to what Recompa finds. */
+    fun choose(portId: String, appName: String?) = synchronized(_choices) {
+        prefs.edit { if (appName == null) remove(CHOICE + portId) else putString(CHOICE + portId, appName) }
+        _choices.value = if (appName == null) _choices.value - portId else _choices.value + (portId to appName)
+    }
+
+    /** The owned game [port] takes. */
+    fun match(port: Port): EpicMatch? = EpicContent.match(port, _library.value, chose = _choices.value[port.id])
+
     /** Whether a page the login has gone to is the one that says the code. */
     fun isLoginEnd(url: String): Boolean = url.toUri().let { it.scheme == "https" && it.host == "www.epicgames.com" && it.path == "/id/api/redirect" }
 
@@ -92,6 +111,24 @@ class EpicAccount(val context: Context) {
         access = o.getString("access_token")
         accessUntil = System.currentTimeMillis() + o.optLong("expires_in", 3600) * 1000 - 60_000
         return o
+    }
+
+    /**
+     * Tells Epic the player accepted the terms their sign-in waits on ([path] and [continuation]
+     * from the login page). Only after they said so.
+     */
+    suspend fun acceptTerms(path: String, continuation: String) = withContext(Dispatchers.IO) {
+        fun send(request: Request): String = try {
+            client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body.string() else throw EpicException(EpicException.Reason.FAILED) }
+        } catch (e: IOException) {
+            throw EpicException(EpicException.Reason.UNREACHABLE)
+        }
+        // Nobody is signed in yet: the launcher's own token, not an account's.
+        val token = JSONObject(send(Request.Builder().url(TOKEN).header("Authorization", Credentials.basic(CLIENT_ID, CLIENT_SECRET))
+            .post(FormBody.Builder().add("grant_type", "client_credentials").build()).build())).getString("access_token")
+        send(Request.Builder().url("$CORRECTIONS/$path").header("Authorization", "Bearer $token")
+            .put(JSONObject().put("continuation", continuation).toString().toRequestBody("application/json".toMediaType())).build())
+        Unit
     }
 
     private suspend fun accessToken(): String = mutex.withLock {
@@ -150,13 +187,21 @@ class EpicAccount(val context: Context) {
         val slots = Semaphore(6)
         val games = coroutineScope {
             owned.map { game ->
-                val old = known[game.appName]?.takeIf { it.title.isNotEmpty() }
-                if (old != null) async { game.copy(title = old.title, dlc = old.dlc) } else async { slots.withPermit { withDetails(game) } }
+                val old = known[game.appName]
+                val now = if (old == null) game else game.copy(title = old.title, dlc = old.dlc, mainItem = old.mainItem)
+                async { if (isComplete(now)) now else slots.withPermit { withDetails(now) } }
             }.awaitAll()
         }
         prefs.edit { putString(GAMES, EpicContent.encodeLibrary(games)) }
         _library.value = games
         return games.count { !it.dlc }
+    }
+
+    private fun isComplete(game: EpicGame) = game.title.isNotEmpty() && (!game.dlc || game.mainItem.isNotEmpty())
+
+    /** A library kept by a version that didn't note which game each DLC is for: asked again, once per DLC. */
+    suspend fun completeDlc() {
+        if (_library.value.any { it.dlc && it.mainItem.isEmpty() }) refreshLibrary()
     }
 
     /** A title that can't be had now is asked again on the next look at the library. */
@@ -184,6 +229,7 @@ class EpicAccount(val context: Context) {
         access = null
         _login.value = null
         _library.value = emptyList()
+        _choices.value = emptyMap()
     }
 
     fun recordInstall(appName: String, build: String) = prefs.edit { putString("install_$appName", build) }
@@ -194,12 +240,16 @@ class EpicAccount(val context: Context) {
     companion object {
         private const val GAMES = "games"
         private const val EXPIRED = "expired"
+        private const val CHOICE = "choice_"
         // The Epic Games Launcher's public client (the one Legendary, Heroic and GameNative also use).
         private const val CLIENT_ID = "34a02cf8f4414e29b15921876da36f9a"
         private const val CLIENT_SECRET = "daafbccc737745039dffe53d94fc76cf"
         private const val TOKEN = "https://account-public-service-prod03.ol.epicgames.com/account/api/oauth/token"
+        private const val CORRECTIONS = "https://account-public-service-prod03.ol.epicgames.com/account/api/public/corrections"
         private const val LAUNCHER = "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/public"
         private const val CATALOG = "https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared"
+        const val EULA_URL = "https://legal.epicgames.com/store/eula"
+        const val PRIVACY_URL = "https://legal.epicgames.com/privacy-policy"
         const val LOGIN_URL = "https://www.epicgames.com/id/login?redirectUrl=" +
             "https%3A%2F%2Fwww.epicgames.com%2Fid%2Fapi%2Fredirect%3FclientId%3D$CLIENT_ID%26responseType%3Dcode"
     }

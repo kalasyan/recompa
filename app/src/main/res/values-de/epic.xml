@@ -14,4 +14,18 @@
     <string name="epic_err_wrong_game">Dem Spiel von Epic fehlen Dateien, die der Port braucht: Vielleicht ist es eine andere Edition.</string>
     <string name="epic_by_title">In deiner Epic-Bibliothek: „%s“. Es wurde über den Namen gefunden: Prüfe, ob es die Edition ist, die der Port braucht.</string>
     <string name="epic_have_chip">Du hast es bei Epic</string>
+    <string name="epic_choose">Aus deiner Epic-Bibliothek wählen</string>
+    <string name="epic_choose_other">Anderes Epic-Spiel wählen</string>
+    <string name="epic_choose_title">Dein Epic-Spiel für %s</string>
+    <string name="epic_choose_text">Wähle das Spiel, aus dem dieser Port seine Dateien nimmt. Recompa merkt es sich.</string>
+    <string name="epic_choose_search">Epic-Bibliothek durchsuchen</string>
+    <string name="epic_choose_nothing">Kein Spiel mit diesem Namen.</string>
+    <string name="epic_choose_none">Keines davon</string>
+    <string name="epic_choose_auto">Recompa suchen lassen</string>
+    <string name="epic_eula_title">Lizenzvereinbarung von Epic</string>
+    <string name="epic_eula_text">Epic möchte, dass du vor der Anmeldung die Lizenzvereinbarung akzeptierst. Wenn du zustimmst, teilt Recompa das Epic mit.</string>
+    <string name="epic_privacy_title">Datenschutzrichtlinie von Epic</string>
+    <string name="epic_privacy_text">Epic möchte, dass du vor der Anmeldung die Datenschutzrichtlinie akzeptierst. Wenn du zustimmst, teilt Recompa das Epic mit.</string>
+    <string name="epic_terms_read">Auf der Website von Epic lesen</string>
+    <string name="epic_terms_accept">Akzeptieren</string>
 </resources>

@@ -10,8 +10,10 @@ import io.github.kalasyan.recompa.core.download.DownloadSpace
 import io.github.kalasyan.recompa.core.download.DownloadState
 import io.github.kalasyan.recompa.core.download.DownloadTuning
 import io.github.kalasyan.recompa.core.download.ZipPack
+import io.github.kalasyan.recompa.core.download.FileCheck
 import io.github.kalasyan.recompa.core.download.GameFileWriter
 import io.github.kalasyan.recompa.core.download.LocalFileWriter
+import io.github.kalasyan.recompa.core.download.ParallelChunkSource
 import io.github.kalasyan.recompa.core.download.SourceException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +52,8 @@ class GameDownloads(
         data class Paused(val bytes: Long, val total: Long?) : Status
         /** The files are downloaded and being packed into the port's .zip. */
         data class Zipping(val bytes: Long, val total: Long?) : Status
+        /** A finished download's files, being looked at again ([repair]). */
+        data class Checking(val bytes: Long, val total: Long?) : Status
         data class NoSpace(val neededBytes: Long) : Status
         data class Failed(val reason: SourceException.Reason?, val badHash: Boolean = false) : Status
         data object Done : Status
@@ -75,6 +79,16 @@ class GameDownloads(
     private val _items = MutableStateFlow(restore())
 
     val items: StateFlow<Map<String, Item>> = _items.asStateFlow()
+
+    private val _repairs = MutableStateFlow<Map<String, Repair>>(emptyMap())
+    /** How the last [repair] of each job went, since Recompa was opened. */
+    val repairs: StateFlow<Map<String, Repair>> = _repairs.asStateFlow()
+
+    /** [Found.files] had to be fetched again: 0 when all were whole. */
+    sealed interface Repair {
+        data class Found(val files: Int) : Repair
+        data object CouldNotCheck : Repair
+    }
 
     /**
      * Queues [plan] into [target]; [spaceFactor] 2 leaves room to prepare the file afterwards, and
@@ -109,12 +123,65 @@ class GameDownloads(
     }
 
     /**
+     * Looks at every file of a finished download and fetches again those missing or damaged. While
+     * it looks, the job is still finished on disk: stopping it, or closing Recompa, changes nothing.
+     */
+    fun repair(key: String) {
+        synchronized(jobs) {
+            val item = _items.value[key] ?: return
+            // Packed into a .zip, the files themselves are gone.
+            if (item.status != Status.Done || item.zip != null || jobs[key]?.isActive == true) return
+            stopping.remove(key)
+            _repairs.update { it - key }
+            set(key, Status.Checking(0, item.plan.totalBytes), save = false)
+            jobs[key] = scope.launch { slots.withPermit { check(key, item) } }
+        }
+        PcCopyService.start(context)
+    }
+
+    /** Kept on disk while a repair fetches files, also if Recompa closes: the rest of the game is whole, so it's never deleted. */
+    private fun repairMark(key: String) = File(dir(key), "repair")
+
+    /** Whether [key]'s download is of the files a [repair] found missing or damaged. */
+    fun isRepairing(key: String): Boolean = repairMark(key).exists()
+
+    private fun check(key: String, item: Item) {
+        var last = 0L
+        val good = try {
+            val own = (sources(item.plan.source) as? ParallelChunkSource)?.check
+            // Without its hashes (signed out of GOG), the sizes alone would call a damaged file whole.
+            if (own == null && item.plan.files.any { it.sha1 == null && it.version != null }) throw SourceException(SourceException.Reason.UNAUTHORIZED)
+            FileCheck(item.plan, writer(item.target), own, { bytes ->
+                val now = System.currentTimeMillis()
+                if (now - last >= 250) {
+                    last = now
+                    set(key, Status.Checking(bytes, item.plan.totalBytes), save = false)
+                }
+            }, { synchronized(jobs) { key in stopping } }).run()
+        } catch (e: Exception) {
+            _repairs.update { it + (key to Repair.CouldNotCheck) }
+            null
+        }
+        if (good == null || good.size == item.plan.files.size) {
+            if (good != null) _repairs.update { it + (key to Repair.Found(0)) }
+            return set(key, Status.Done, save = false)
+        }
+        _repairs.update { it + (key to Repair.Found(item.plan.files.size - good.size)) }
+        writeState(key, DownloadState(done = good))
+        repairMark(key).createNewFile()
+        set(key, Status.Queued)
+        run(key)
+    }
+
+    /**
      * A new build of a downloaded game: [plan] is the whole new build, and only the files not in
      * [unchanged] are fetched (the rest are already there).
      */
     fun startUpdate(plan: DownloadPlan, target: Target, unchanged: Set<String>, zip: File? = null, spaceFactor: Int = 1) {
         synchronized(jobs) { if (jobs[plan.key]?.isActive == true) return }
         _items.update { it - plan.key }
+        _repairs.update { it - plan.key }
+        repairMark(plan.key).delete()
         dir(plan.key).deleteRecursively()
         writeState(plan.key, DownloadState(done = unchanged))
         start(plan, target, spaceFactor, zip)
@@ -161,7 +228,7 @@ class GameDownloads(
                 val writer = writer(item.target)
                 item.plan.files.forEach { f ->
                     writer.delete(f.path + DownloadJob.PART)
-                    if (item.status != Status.Done) writer.delete(f.path)
+                    if (item.status != Status.Done && item.status !is Status.Checking && !isRepairing(key)) writer.delete(f.path)
                 }
             }
         }
@@ -173,6 +240,7 @@ class GameDownloads(
 
     private fun forget(key: String) {
         _items.update { it - key }
+        _repairs.update { it - key }
         dir(key).deleteRecursively()
     }
 
@@ -197,6 +265,7 @@ class GameDownloads(
             }
         }, { synchronized(jobs) { key in stopping } }, parallelFiles = parallel)
         val outcome = runCatching { job.run() }.getOrElse { DownloadJob.Outcome.Failed(SourceException.Reason.SERVER) }
+        if (outcome == DownloadJob.Outcome.Done) repairMark(key).delete()
         when (outcome) {
             DownloadJob.Outcome.Done -> if (item.zip != null) pack(key, item) else set(key, Status.Done)
             DownloadJob.Outcome.Stopped -> if (_items.value.containsKey(key)) set(key, Status.Paused(job.doneBytes(), item.plan.totalBytes))

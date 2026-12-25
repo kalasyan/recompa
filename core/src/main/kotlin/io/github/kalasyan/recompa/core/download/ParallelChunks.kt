@@ -45,6 +45,8 @@ object ChunkResume {
 class ParallelChunkSource(
     private val files: ChunkedFiles,
     private val parallel: Int = DownloadTuning.CHUNKS,
+    /** Tells whether a file already written is whole, for a store without SHA-1s ([FileCheck]). */
+    val check: ((PlannedFile, InputStream) -> Boolean)? = null,
 ) : ByteSource, Closeable {
     private val pool: ExecutorService = Executors.newFixedThreadPool(parallel) { r -> Thread(r, "chunks").apply { isDaemon = true } }
 

@@ -160,6 +160,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
     var searchRomm by remember(key) { mutableStateOf(false) }
     var searchLocal by remember(key) { mutableStateOf(false) }
     var showingSettings by remember { mutableStateOf(false) }
+    var choosingEpic by remember(key) { mutableStateOf(false) }
     val onFileReady: (File, String) -> Unit = { file, name -> step = AssetStep.Ready(file, name, verified = false, sha1 = null) }
     // A file prepared or handed over counts for "Ready to play".
     LaunchedEffect(step) {
@@ -282,6 +283,11 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                     if (FileSource.LOCAL in connected && FileSource.LOCAL !in card.shown && gameNativeOffered(port, asset) && !searchLocal) {
                         TextButton(onClick = { searchLocal = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.local_search_in)) }
                     }
+                    if (FileSource.EPIC in connected && PcSourceRules.canTakeFromInstall(port, asset) && !PcSourceRules.needsLinuxBuild(asset) && stored == null) {
+                        TextButton(onClick = { choosingEpic = true }, modifier = Modifier.focusRing()) {
+                            Text(stringResource(if (FileSource.EPIC in card.shown) R.string.epic_choose_other else R.string.epic_choose))
+                        }
+                    }
                     if (card.connectHint) {
                         TextButton(onClick = { showingSettings = true }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.sources_title)) }
                     }
@@ -302,6 +308,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
         }
     }
     if (showingSettings) GameSourcesDialog(onDismiss = { showingSettings = false })
+    if (choosingEpic) EpicChooser(port, onChosen = { app.storePlans.request(FileSource.EPIC, port, asset, again = true) }, onDismiss = { choosingEpic = false })
 }
 
 private val OkGreen = Color(0xFF2E7D32)

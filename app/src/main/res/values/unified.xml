@@ -38,4 +38,15 @@
     <string name="sources_connected_as">Connected as %s</string>
     <string name="asset_instructions">The port\'s instructions</string>
     <string name="sources_privacy">Recompa doesn\'t collect anything about your sign-ins: you sign in with Steam, GOG and Epic Games themselves, and what you type goes straight to them. Recompa only keeps on this device, encrypted, the token that keeps your account linked so it can download your files.</string>
+    <string name="files_repair">Check and repair</string>
+    <string name="files_repair_text">Recompa looks at every file of the game, and downloads again those missing or different from the store\'s. Files you changed (mods, settings) also go back to the original.</string>
+    <string name="files_checking">Checking the game\'s files…</string>
+    <string name="files_checking_title">Checking: %s</string>
+    <string name="files_check_stop">Stop checking</string>
+    <string name="files_all_good">All the files are fine.</string>
+    <string name="files_check_failed">Couldn\'t check the files. Check your connection and your account, and try again.</string>
+    <plurals name="files_repaired">
+        <item quantity="one">%d file repaired.</item>
+        <item quantity="other">%d files repaired.</item>
+    </plurals>
 </resources>

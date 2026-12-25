@@ -38,4 +38,16 @@
     <string name="sources_connected_as">Connecté en tant que %s</string>
     <string name="asset_instructions">Instructions du port</string>
     <string name="sources_privacy">Recompa ne collecte rien sur vos connexions : vous vous connectez directement auprès de Steam, GOG et Epic Games, et ce que vous saisissez leur est envoyé directement. Recompa garde seulement sur cet appareil, chiffré, le jeton qui maintient votre compte lié pour télécharger vos fichiers.</string>
+    <string name="files_repair">Vérifier et réparer</string>
+    <string name="files_repair_text">Recompa examine tous les fichiers du jeu et télécharge à nouveau ceux qui manquent ou diffèrent de ceux de la boutique. Ceux que vous avez modifiés (mods, réglages) reviennent aussi à l\'original.</string>
+    <string name="files_checking">Vérification des fichiers du jeu…</string>
+    <string name="files_checking_title">Vérification : %s</string>
+    <string name="files_check_stop">Arrêter la vérification</string>
+    <string name="files_all_good">Tous les fichiers sont en bon état.</string>
+    <string name="files_check_failed">Impossible de vérifier les fichiers. Vérifiez la connexion et votre compte, puis réessayez.</string>
+    <plurals name="files_repaired">
+        <item quantity="one">%d fichier réparé.</item>
+        <item quantity="many">%d fichiers réparés.</item>
+        <item quantity="other">%d fichiers réparés.</item>
+    </plurals>
 </resources>

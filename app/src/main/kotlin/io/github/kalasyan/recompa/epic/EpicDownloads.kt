@@ -13,6 +13,7 @@ import io.github.kalasyan.recompa.core.epic.EpicBuild
 import io.github.kalasyan.recompa.core.epic.EpicContent
 import io.github.kalasyan.recompa.core.epic.EpicFile
 import io.github.kalasyan.recompa.core.epic.EpicFormatException
+import io.github.kalasyan.recompa.core.epic.EpicGame
 import io.github.kalasyan.recompa.core.epic.EpicManifest
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -21,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Downloads from the player's Epic Games account: [plan] turns a port's file into a [DownloadPlan]
- * (the game's current build, the files for the system's language, those pc_files takes), and
+ * (the current build of the game and of its DLC in the account, the files for the system's language, those pc_files takes), and
  * [byteSource] gives each file's bytes, cut from the build's chunks.
  *
  * Epic only tells about a game's current build, so the manifest a download was planned from is kept
@@ -41,30 +42,47 @@ class EpicDownloads(private val account: EpicAccount) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Opened>) = size > 3
     }
 
-    class Planned(val plan: DownloadPlan, val folderName: String, val appName: String, val build: String, val hash: String, val manifest: ByteArray)
+    /** A build in a plan, with its manifest as downloaded. */
+    class Build(val appName: String, val version: String, val hash: String, val manifest: ByteArray)
+
+    class Planned(val plan: DownloadPlan, val folderName: String, val builds: List<Build>)
 
     suspend fun plan(port: Port, asset: Asset, language: String): Planned {
-        val game = EpicContent.match(port, account.library.value)?.game ?: throw EpicException(EpicException.Reason.NOT_OWNED)
+        account.completeDlc()
+        val game = account.match(port)?.game ?: throw EpicException(EpicException.Reason.NOT_OWNED)
         // Epic has no Linux builds.
         if (asset.pcFiles?.build == "linux") throw EpicException(EpicException.Reason.NO_BUILD)
-        val build = build(game.namespace, game.itemId, game.appName, fresh = true)
-        val bytes = download(build)
-        val manifest = EpicManifest.parse(bytes, build.secrets)
-        val files = EpicContent.chooseFiles(manifest.files, language)
-        val plan = when (val p = EpicContent.plan("${port.id}/${asset.id}", port.name, game, build.hash, files, asset.pcFiles)) {
+        val read = mutableListOf(read(game, language))
+        for (dlc in EpicContent.dlcOf(game, account.library.value)) {
+            try {
+                read += read(dlc, language)
+            } catch (e: EpicException) {
+                // A DLC with nothing to download (it only unlocks something): the game goes without it.
+                if (e.reason != EpicException.Reason.NO_BUILD && e.reason != EpicException.Reason.NOT_OWNED) throw e
+            }
+        }
+        val plan = when (val p = EpicContent.plan("${port.id}/${asset.id}", port.name, read.map { it.first }, asset.pcFiles)) {
             is EpicContent.Planned.Ok -> p.plan
             is EpicContent.Planned.WrongGame -> throw EpicException(EpicException.Reason.WRONG_GAME)
         }
-        return Planned(plan, EpicContent.folderName(game.title).ifEmpty { game.appName }, game.appName, build.version, build.hash, bytes)
+        return Planned(plan, EpicContent.folderName(game.title).ifEmpty { game.appName }, read.map { it.second })
     }
 
-    /** Keeps the manifest of a download about to start, and lets go of those no job in [plans] uses. */
+    /** The files of [game]'s current build in [language]. */
+    private suspend fun read(game: EpicGame, language: String): Pair<EpicContent.Part, Build> {
+        val build = build(game.namespace, game.itemId, game.appName, fresh = true)
+        val bytes = download(build)
+        val files = EpicContent.chooseFiles(EpicManifest.parse(bytes, build.secrets).files, language)
+        return EpicContent.Part(game, build.hash, files) to Build(game.appName, build.version, build.hash, bytes)
+    }
+
+    /** Keeps the manifests of a download about to start, and lets go of those no job in [plans] uses. */
     fun keep(planned: Planned, plans: Collection<DownloadPlan>) {
         val used = plans.filter { it.source == EpicContent.SOURCE }
-            .mapNotNullTo(HashSet()) { p -> p.files.firstOrNull()?.let { EpicContent.parseRef(it.ref) }?.hash } + planned.hash
+            .flatMapTo(HashSet()) { p -> p.files.mapNotNull { EpicContent.parseRef(it.ref)?.hash } } + planned.builds.map { it.hash }
         folder.mkdirs()
         folder.listFiles().orEmpty().filter { it.name !in used }.forEach { it.delete() }
-        file(planned.hash).writeBytes(planned.manifest)
+        planned.builds.forEach { file(it.hash).writeBytes(it.manifest) }
     }
 
     private fun file(hash: String) = File(folder, hash)

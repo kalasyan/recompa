@@ -38,4 +38,16 @@
     <string name="sources_connected_as">Conectado como %s</string>
     <string name="asset_instructions">Instrucciones del port</string>
     <string name="sources_privacy">Recompa no recopila ningún dato de tus inicios de sesión: inicias sesión directamente con Steam, GOG y Epic Games, y lo que escribes va directo a ellos. Recompa solo guarda en este dispositivo, cifrado, el token que mantiene tu cuenta vinculada para poder descargar tus archivos.</string>
+    <string name="files_repair">Comprobar y reparar</string>
+    <string name="files_repair_text">Recompa mira todos los archivos del juego y vuelve a descargar los que falten o sean distintos de los de la tienda. Los que hayas cambiado (mods, ajustes) también vuelven al original.</string>
+    <string name="files_checking">Comprobando los archivos del juego…</string>
+    <string name="files_checking_title">Comprobando: %s</string>
+    <string name="files_check_stop">Dejar de comprobar</string>
+    <string name="files_all_good">Todos los archivos están bien.</string>
+    <string name="files_check_failed">No se han podido comprobar los archivos. Revisa la conexión y tu cuenta, y vuelve a intentarlo.</string>
+    <plurals name="files_repaired">
+        <item quantity="one">%d archivo reparado.</item>
+        <item quantity="many">%d archivos reparados.</item>
+        <item quantity="other">%d archivos reparados.</item>
+    </plurals>
 </resources>

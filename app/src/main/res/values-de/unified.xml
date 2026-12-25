@@ -38,4 +38,15 @@
     <string name="sources_connected_as">Verbunden als %s</string>
     <string name="asset_instructions">Anleitung des Ports</string>
     <string name="sources_privacy">Recompa sammelt nichts über deine Anmeldungen: Du meldest dich direkt bei Steam, GOG und Epic Games an, und was du eingibst, geht direkt an sie. Recompa speichert nur auf diesem Gerät, verschlüsselt, das Token, das dein Konto verbunden hält, um deine Dateien zu laden.</string>
+    <string name="files_repair">Prüfen und reparieren</string>
+    <string name="files_repair_text">Recompa prüft alle Dateien des Spiels und lädt fehlende oder vom Store abweichende neu. Auch von dir geänderte Dateien (Mods, Einstellungen) werden auf das Original zurückgesetzt.</string>
+    <string name="files_checking">Spieldateien werden geprüft…</string>
+    <string name="files_checking_title">Prüfung: %s</string>
+    <string name="files_check_stop">Prüfung beenden</string>
+    <string name="files_all_good">Alle Dateien sind in Ordnung.</string>
+    <string name="files_check_failed">Die Dateien konnten nicht geprüft werden. Prüfe die Verbindung und dein Konto und versuch es erneut.</string>
+    <plurals name="files_repaired">
+        <item quantity="one">%d Datei repariert.</item>
+        <item quantity="other">%d Dateien repariert.</item>
+    </plurals>
 </resources>

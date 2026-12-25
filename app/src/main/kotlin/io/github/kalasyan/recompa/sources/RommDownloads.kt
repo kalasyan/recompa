@@ -61,6 +61,7 @@ class RommDownloads(private val account: RommAccount, private val games: GameDow
         GameDownloads.Status.Queued -> Status.Queued
         is GameDownloads.Status.Running -> Status.Running(s.bytes, s.total, s.bytesPerSecond)
         is GameDownloads.Status.Paused -> Status.Paused(s.bytes, s.total)
+        is GameDownloads.Status.Checking -> Status.Running(s.bytes, s.total, 0)
         is GameDownloads.Status.Zipping -> Status.Running(s.bytes, s.total, 0)
         is GameDownloads.Status.NoSpace -> Status.NoSpace(s.neededBytes)
         is GameDownloads.Status.Failed -> Status.Failed(

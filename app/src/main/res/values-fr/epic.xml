@@ -14,4 +14,18 @@
     <string name="epic_err_wrong_game">Le jeu d\'Epic n\'a pas les fichiers dont le port a besoin : c\'est peut-être une autre édition.</string>
     <string name="epic_by_title">Dans votre bibliothèque Epic : « %s ». Il a été trouvé par son nom : vérifiez que c\'est l\'édition dont le port a besoin.</string>
     <string name="epic_have_chip">Vous l\'avez sur Epic</string>
+    <string name="epic_choose">Choisir dans votre bibliothèque Epic</string>
+    <string name="epic_choose_other">Choisir un autre jeu Epic</string>
+    <string name="epic_choose_title">Votre jeu Epic pour %s</string>
+    <string name="epic_choose_text">Choisissez le jeu dont ce port prend les fichiers. Recompa s\'en souvient.</string>
+    <string name="epic_choose_search">Chercher dans votre bibliothèque Epic</string>
+    <string name="epic_choose_nothing">Aucun jeu avec ce nom.</string>
+    <string name="epic_choose_none">Aucun de ceux-ci</string>
+    <string name="epic_choose_auto">Laisser Recompa le trouver</string>
+    <string name="epic_eula_title">Contrat de licence d\'Epic</string>
+    <string name="epic_eula_text">Epic vous demande d\'accepter son contrat de licence avant de vous connecter. Si vous acceptez, Recompa en informe Epic.</string>
+    <string name="epic_privacy_title">Politique de confidentialité d\'Epic</string>
+    <string name="epic_privacy_text">Epic vous demande d\'accepter sa politique de confidentialité avant de vous connecter. Si vous acceptez, Recompa en informe Epic.</string>
+    <string name="epic_terms_read">Lire sur le site d\'Epic</string>
+    <string name="epic_terms_accept">Accepter</string>
 </resources>

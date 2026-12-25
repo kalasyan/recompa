@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.epic.EpicContent
 import io.github.kalasyan.recompa.core.epic.EpicGame
+import io.github.kalasyan.recompa.core.epic.EpicMatch
 import io.github.kalasyan.recompa.core.sources.SourceMatches
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,15 +60,22 @@ class SourceMatchStore(context: Context) {
     }
 
     /** Ports of [ports] whose Epic game (the port's or a version's) is among [owned]. */
-    fun updateEpic(ports: List<Port>, owned: List<EpicGame>) {
+    fun updateEpic(ports: List<Port>, owned: List<EpicGame>, choices: Map<String, String> = emptyMap()) {
         val sure = LinkedHashSet<String>()
         val likely = LinkedHashSet<String>()
         if (owned.isNotEmpty()) for (port in ports) {
-            val matches = (listOf(null) + port.forks.filter { it.epic != null }).mapNotNull { EpicContent.match(port, owned, it) }
+            val matches = (listOf(null) + port.forks.filter { it.epic != null }).mapNotNull { EpicContent.match(port, owned, it, choices[port.id]) }
             if (matches.any { it.sure }) sure += port.id else if (matches.isNotEmpty()) likely += port.id
         }
         set(EpicContent.SOURCE, sure)
         _likelyEpic.value = likely
+    }
+
+    /** The player chose [port]'s Epic game: just that port, looked at again. */
+    fun updateEpic(port: Port, match: EpicMatch?) {
+        val sure = bySource.value[EpicContent.SOURCE].orEmpty()
+        set(EpicContent.SOURCE, if (match?.sure == true) sure + port.id else sure - port.id)
+        _likelyEpic.value = if (match?.sure == false) _likelyEpic.value + port.id else _likelyEpic.value - port.id
     }
 
     /** Disconnected from RomM: none of its matches count any more. */

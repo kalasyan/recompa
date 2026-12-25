@@ -6,6 +6,7 @@ import io.github.kalasyan.recompa.core.catalog.Port
 import io.github.kalasyan.recompa.core.download.DownloadPlan
 import io.github.kalasyan.recompa.core.download.ChunkSpan
 import io.github.kalasyan.recompa.core.download.ChunkedFiles
+import io.github.kalasyan.recompa.core.download.FileCheck
 import io.github.kalasyan.recompa.core.download.ParallelChunkSource
 import io.github.kalasyan.recompa.core.download.PlannedFile
 import io.github.kalasyan.recompa.core.download.SourceException
@@ -63,7 +64,7 @@ class GogDownloads(private val account: GogAccount) {
     private val chunked = object : ChunkedFiles {
         private val files = ConcurrentHashMap<String, Pair<GogContent.Ref, GogFile>>()
 
-        private fun fileOf(file: PlannedFile): Pair<GogContent.Ref, GogFile> = files.getOrPut(file.ref) {
+        fun fileOf(file: PlannedFile): Pair<GogContent.Ref, GogFile> = files.getOrPut(file.ref) {
             val ref = GogContent.parseRef(file.ref) ?: throw SourceException(SourceException.Reason.NOT_FOUND)
             val data = try {
                 runBlocking { depotFilesOf(ref.depotManifest) }
@@ -85,7 +86,9 @@ class GogDownloads(private val account: GogAccount) {
     }
 
     /** The bytes of a planned GOG file, from the first chunk not fully written. */
-    val byteSource = ParallelChunkSource(chunked)
+    val byteSource = ParallelChunkSource(chunked, check = { file, input ->
+        FileCheck.matchesChunks(input, chunked.fileOf(file).second.chunks.map { it.size to it.md5 })
+    })
 
     private suspend fun fetch(productId: String, chunk: io.github.kalasyan.recompa.core.gog.GogChunk): ByteArray {
         var last: Exception? = null

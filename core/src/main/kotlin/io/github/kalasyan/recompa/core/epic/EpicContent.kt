@@ -32,9 +32,11 @@ data class EpicGame(
     val title: String = "",
     /** A DLC, not a game of its own. */
     val dlc: Boolean = false,
+    /** For a DLC, its game's [itemId]. */
+    val mainItem: String = "",
 )
 
-/** An owned game for a port: [sure] when the catalog names it, not when only the names look the same. */
+/** An owned game for a port: [sure] when the player chose it or the catalog names it, not when only the names look the same. */
 data class EpicMatch(val game: EpicGame, val sure: Boolean)
 
 /** Where a build's manifest is, as the launcher service says. */
@@ -52,8 +54,19 @@ data class EpicBuild(
 /** What Epic's page says once the player signed in. */
 sealed interface EpicSignIn {
     data class Code(val code: String) : EpicSignIn
-    /** The account has something to accept with Epic first (its terms, say). */
-    data object ActionNeeded : EpicSignIn
+    /**
+     * The account has something to do with Epic first: [action] ("EULA_ACCEPTANCE"...), and the
+     * [continuation] that tells Epic which sign-in it was for.
+     */
+    data class ActionNeeded(val action: String, val continuation: String) : EpicSignIn {
+        /** Where the account service takes a yes to these terms; null for what only Epic's website can do. */
+        val acceptPath: String? get() = when {
+            continuation.isEmpty() -> null
+            action == "EULA_ACCEPTANCE" -> "acceptEula"
+            action == "PRIVACY_POLICY_ACCEPTANCE" -> "acceptPrivacyPolicy"
+            else -> null
+        }
+    }
 }
 
 /**
@@ -68,7 +81,9 @@ object EpicContent {
     fun signIn(pageText: String): EpicSignIn? {
         val o = runCatching { json.parseToJsonElement(pageText.trim()).jsonObject }.getOrNull() ?: return null
         o.str("authorizationCode")?.takeIf { it.isNotEmpty() }?.let { return EpicSignIn.Code(it) }
-        return if (o.str("errorCode").orEmpty().endsWith("corrective_action_required")) EpicSignIn.ActionNeeded else null
+        if (!o.str("errorCode").orEmpty().endsWith("corrective_action_required")) return null
+        val details = o["metadata"] as? JsonObject ?: o
+        return EpicSignIn.ActionNeeded(details.str("correctiveAction").orEmpty(), details.str("continuation").orEmpty())
     }
 
     /** The account's downloads (launcher service, `assets/Windows`), without Unreal Engine's. */
@@ -81,7 +96,8 @@ object EpicContent {
     /** [game] with its title and kind from Epic's catalog (`bulk/items`); as it was when it isn't there. */
     fun withDetails(game: EpicGame, body: String): EpicGame {
         val item = json.parseToJsonElement(body).jsonObject[game.itemId] as? JsonObject ?: return game
-        return game.copy(title = item.str("title").orEmpty(), dlc = item["mainGameItem"].let { it != null && it != JsonNull })
+        val main = item["mainGameItem"] as? JsonObject
+        return game.copy(title = item.str("title").orEmpty(), dlc = main != null, mainItem = main?.str("id").orEmpty())
     }
 
     fun encodeLibrary(games: List<EpicGame>): String = json.encodeToString(ListSerializer(EpicGame.serializer()), games)
@@ -90,20 +106,41 @@ object EpicContent {
         text?.let { runCatching { json.decodeFromString(ListSerializer(EpicGame.serializer()), it) }.getOrNull() }.orEmpty()
 
     /**
-     * The owned game [port] takes: the one the catalog names (app name or title) or, for a PC port
-     * whose catalog entry says nothing of Epic, one called the same.
+     * The owned game [port] takes: the one the player [chose] (an app name; "" is none of them), the
+     * one the catalog names (app name or title) or [EpicIds] knows or, for a PC port neither says
+     * anything of, one called the same.
      */
-    fun match(port: Port, games: List<EpicGame>, fork: Fork? = null): EpicMatch? {
+    fun match(port: Port, games: List<EpicGame>, fork: Fork? = null, chose: String? = null): EpicMatch? {
         val mine = games.filter { !it.dlc }
+        if (chose != null) {
+            if (chose.isEmpty()) return null
+            mine.firstOrNull { it.appName == chose }?.let { return EpicMatch(it, sure = true) }
+        }
         fun titled(name: String): EpicGame? {
             val wanted = GameNativeLayout.normalize(name).ifEmpty { return null }
             return mine.firstOrNull { GameNativeLayout.normalize(it.title) == wanted }
         }
-        port.epicFor(fork)?.let { epic ->
+        (port.epicFor(fork) ?: EpicIds.GAMES[port.id])?.let { epic ->
             return (mine.firstOrNull { it.appName.equals(epic, ignoreCase = true) } ?: titled(epic))?.let { EpicMatch(it, sure = true) }
         }
-        if (!PcSourceRules.isPcPort(port)) return null
+        if (!PcSourceRules.isPcPort(port) || port.id in EpicIds.NOT_EPIC) return null
         return titled(port.game)?.let { EpicMatch(it, sure = false) }
+    }
+
+    /** The DLC of [game] among what the account owns. */
+    fun dlcOf(game: EpicGame, games: List<EpicGame>): List<EpicGame> = games.filter { it.dlc && it.mainItem == game.itemId }
+
+    /**
+     * The owned games to choose from for [port]: those with every word of [query] in their title or,
+     * without one, all of them with the likeliest (most words in common with the port's game) first.
+     */
+    fun search(port: Port, games: List<EpicGame>, query: String): List<EpicGame> {
+        fun words(name: String) = GameNativeLayout.normalize(name).split(' ').filter { it.isNotEmpty() }
+        val mine = games.filter { !it.dlc && it.title.isNotEmpty() }.sortedBy { GameNativeLayout.normalize(it.title) }
+        val typed = words(query)
+        if (typed.isNotEmpty()) return mine.filter { g -> GameNativeLayout.normalize(g.title).let { t -> typed.all { it in t } } }
+        val wanted = words(port.game).filter { it.length > 2 || it.any(Char::isDigit) }.toSet() - setOf("the", "and", "for")
+        return mine.sortedByDescending { g -> words(g.title).toSet().count { it in wanted } }
     }
 
     /** The launcher service's answer about a game's manifest; null when it has no build. */
@@ -157,14 +194,23 @@ object EpicContent {
         data class WrongGame(val missing: List<String>) : Planned
     }
 
-    /** The plan for a port's file from [game]'s build: the files pc_files takes. */
-    fun plan(key: String, label: String, game: EpicGame, hash: String, files: List<EpicFile>, pc: PcFiles?): Planned {
-        val byPath = files.filter { f -> f.path.isNotEmpty() && f.path.split('/').none { it == ".." } }.associateBy { it.path }
-        val copy = PcFilesPlan.plan(byPath.values.map { PcEntry(it.path, it.size) }, pc)
+    /** The [files] of [game]'s build (or a DLC's), from the manifest [hash]. */
+    data class Part(val game: EpicGame, val hash: String, val files: List<EpicFile>)
+
+    /**
+     * The plan for a port's file from a game's build and its DLC's: the files pc_files takes. They
+     * all go in one folder; a file in several is the last one's.
+     */
+    fun plan(key: String, label: String, parts: List<Part>, pc: PcFiles?): Planned {
+        val byPath = LinkedHashMap<String, Pair<Part, EpicFile>>()
+        for (part in parts) for (f in part.files) {
+            if (f.path.isNotEmpty() && f.path.split('/').none { it == ".." }) byPath[f.path.lowercase(Locale.ROOT)] = part to f
+        }
+        val copy = PcFilesPlan.plan(byPath.values.map { (_, f) -> PcEntry(f.path, f.size) }, pc)
         if (copy.missingRequired.isNotEmpty() || copy.items.isEmpty()) return Planned.WrongGame(copy.missingRequired)
         return Planned.Ok(DownloadPlan(key, SOURCE, label, copy.items.map { item ->
-            val f = byPath.getValue(item.source)
-            PlannedFile(item.target, f.size, f.sha1.ifEmpty { null }, Ref(game.appName, game.namespace, game.itemId, hash, f.path).encode())
+            val (part, f) = byPath.getValue(item.source.lowercase(Locale.ROOT))
+            PlannedFile(item.target, f.size, f.sha1.ifEmpty { null }, Ref(part.game.appName, part.game.namespace, part.game.itemId, part.hash, f.path).encode())
         }))
     }
 

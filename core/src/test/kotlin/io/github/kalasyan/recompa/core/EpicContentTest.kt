@@ -9,7 +9,9 @@ import io.github.kalasyan.recompa.core.epic.EpicContent
 import io.github.kalasyan.recompa.core.epic.EpicFile
 import io.github.kalasyan.recompa.core.epic.EpicFormatException
 import io.github.kalasyan.recompa.core.epic.EpicGame
+import io.github.kalasyan.recompa.core.epic.EpicIds
 import io.github.kalasyan.recompa.core.epic.EpicManifest
+import io.github.kalasyan.recompa.core.epic.EpicMatch
 import io.github.kalasyan.recompa.core.epic.EpicPart
 import io.github.kalasyan.recompa.core.epic.EpicSignIn
 import io.github.kalasyan.recompa.core.sources.GameUpdates
@@ -184,7 +186,15 @@ class EpicContentTest {
     @Test
     fun readsTheSignInPage() {
         assertEquals(EpicSignIn.Code("abc"), EpicContent.signIn("""{"redirectUrl":"https://localhost/?code=abc","authorizationCode":"abc","sid":null}"""))
-        assertEquals(EpicSignIn.ActionNeeded, EpicContent.signIn("""{"errorCode":"errors.com.epicgames.oauth.corrective_action_required","correctiveAction":"EULA_ACCEPTANCE"}"""))
+        val error = "\"errorCode\":\"errors.com.epicgames.oauth.corrective_action_required\""
+        val eula = assertIs<EpicSignIn.ActionNeeded>(EpicContent.signIn("""{$error,"metadata":{"correctiveAction":"EULA_ACCEPTANCE","continuation":"c1"}}"""))
+        assertEquals("acceptEula", eula.acceptPath)
+        assertEquals("c1", eula.continuation)
+        val privacy = assertIs<EpicSignIn.ActionNeeded>(EpicContent.signIn("""{$error,"correctiveAction":"PRIVACY_POLICY_ACCEPTANCE","continuation":"c2"}"""))
+        assertEquals("acceptPrivacyPolicy", privacy.acceptPath)
+        // Something only Epic's website can do.
+        assertNull(EpicSignIn.ActionNeeded("DATE_OF_BIRTH", "c").acceptPath)
+        assertNull(EpicSignIn.ActionNeeded("EULA_ACCEPTANCE", "").acceptPath)
         assertNull(EpicContent.signIn("""{"redirectUrl":"x","authorizationCode":null}"""))
         assertNull(EpicContent.signIn("Loading..."))
     }
@@ -195,7 +205,9 @@ class EpicContentTest {
             {"appName":"UE_5","buildVersion":"5","catalogItemId":"i2","namespace":"ue"}]""")
         assertEquals(listOf(EpicGame("Fox", "n1", "i1", "1.2")), games)
         assertEquals("Fox Tale", EpicContent.withDetails(games[0], """{"i1":{"title":"Fox Tale"}}""").title)
-        assertTrue(EpicContent.withDetails(games[0], """{"i1":{"title":"Fox Tale: Hats","mainGameItem":{"id":"x"}}}""").dlc)
+        assertTrue(EpicContent.withDetails(games[0], """{"i1":{"title":"Fox Tale: Hats","mainGameItem":{"id":"x"}}}""").let { it.dlc && it.mainItem == "x" })
+        // As kept by the version before DLC were downloaded.
+        assertEquals("", EpicContent.decodeLibrary("""[{"appName":"a","namespace":"n","itemId":"i","build":"1","dlc":true}]""").single().mainItem)
         assertEquals(games[0], EpicContent.withDetails(games[0], "{}"))
         assertEquals(games, EpicContent.decodeLibrary(EpicContent.encodeLibrary(games)))
         assertEquals(emptyList(), EpicContent.decodeLibrary("broken"))
@@ -248,7 +260,7 @@ class EpicContentTest {
     fun plansWhatThePortTakes() {
         val game = EpicGame("Fox", "n", "i", "1", "Fox Tale")
         val files = listOf(file("Fox/Data/a:b.pak"), file("Fox/fox.exe"), file("../evil"))
-        fun plan(pc: PcFiles?) = EpicContent.plan("p/a", "Fox", game, "h", files, pc)
+        fun plan(pc: PcFiles?) = EpicContent.plan("p/a", "Fox", listOf(EpicContent.Part(game, "h", files)), pc)
         val all = assertIs<EpicContent.Planned.Ok>(plan(null)).plan
         assertEquals(listOf("Fox/Data/a:b.pak", "Fox/fox.exe"), all.files.map { it.path })
         assertEquals("epic", all.source)
@@ -257,6 +269,49 @@ class EpicContentTest {
         assertEquals(listOf("Data/a:b.pak"), some.files.map { it.path })
         // Another game with the same name: it isn't downloaded.
         assertEquals(listOf("Base"), assertIs<EpicContent.Planned.WrongGame>(plan(PcFiles(required = listOf("Base")))).missing)
+    }
+
+    @Test
+    fun plansTheDlcWithTheGame() {
+        val game = EpicGame("Fox", "n", "i", "1", "Fox Tale")
+        val hats = EpicGame("Hats", "n", "i2", "1", "Fox Tale: Hats", dlc = true, mainItem = "i")
+        val other = EpicGame("Other", "n", "i3", "1", "Other DLC", dlc = true, mainItem = "x")
+        assertEquals(listOf(hats), EpicContent.dlcOf(game, listOf(game, hats, other)))
+        val plan = assertIs<EpicContent.Planned.Ok>(EpicContent.plan("p/a", "Fox", listOf(
+            EpicContent.Part(game, "h1", listOf(file("fox.exe"), file("Data/list.txt"))),
+            EpicContent.Part(hats, "h2", listOf(file("data/list.txt"), file("Data/hats.pak"))),
+        ), PcFiles(required = listOf("fox.exe", "Data/hats.pak")))).plan
+        assertEquals(listOf("fox.exe" to "Fox", "data/list.txt" to "Hats", "Data/hats.pak" to "Hats"),
+            plan.files.map { it.path to EpicContent.parseRef(it.ref)!!.appName })
+    }
+
+    @Test
+    fun thePlayersChoiceWins() {
+        val fox = EpicGame("Fox", "n", "i1", "1", "Fox Tale")
+        val gold = EpicGame("Gold", "n", "i2", "1", "Fox Tale: A Very Long Subtitle")
+        val games = listOf(fox, gold)
+        assertEquals(EpicMatch(gold, sure = true), EpicContent.match(port("Fox Tale", epic = "Fox"), games, chose = "Gold"))
+        assertNull(EpicContent.match(port("Fox Tale"), games, chose = ""))
+        // No longer in the account: as if nothing was chosen.
+        assertEquals(EpicMatch(fox, sure = false), EpicContent.match(port("Fox Tale"), games, chose = "Gone"))
+    }
+
+    @Test
+    fun knownIdsWithoutTheCatalog() {
+        val id = EpicIds.GAMES.getValue("fallout2-ce")
+        val game = EpicGame(id, "n", "i", "1", "Fallout 2: A Post Nuclear Role Playing Game")
+        assertEquals(EpicMatch(game, sure = true), EpicContent.match(port("Fallout 2").copy(id = "fallout2-ce"), listOf(game)))
+        assertNull(EpicContent.match(port("Fallout 2", epic = "Another").copy(id = "fallout2-ce"), listOf(game)))
+        assertNull(EpicContent.match(port("Barony").copy(id = "barony"), listOf(game.copy(title = "Barony"))))
+    }
+
+    @Test
+    fun searchesTheLibraryLikeliestFirst() {
+        val games = listOf("Alan Wake", "Fallout Tactics", "Fallout 2: A Post Nuclear Role Playing Game", "Zuma").mapIndexed { i, t -> EpicGame("$i", "n", "$i", "1", t) } +
+            EpicGame("d", "n", "d", "1", "Fallout DLC", dlc = true)
+        assertEquals(listOf("2", "1", "0", "3"), EpicContent.search(port("Fallout 2"), games, "").map { it.appName })
+        assertEquals(listOf("2"), EpicContent.search(port("x"), games, "nucl fall").map { it.appName })
+        assertEquals(emptyList(), EpicContent.search(port("x"), games, "nothing"))
     }
 
     @Test

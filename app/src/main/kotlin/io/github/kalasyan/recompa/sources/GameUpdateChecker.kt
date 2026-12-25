@@ -30,9 +30,11 @@ class GameUpdateChecker(private val app: RecompaApplication) {
     fun checkEpic() {
         val library = app.epic.library.value.associateBy { it.appName }
         for (item in done(EpicContent.SOURCE)) {
-            val appName = item.plan.files.firstNotNullOfOrNull { EpicContent.parseRef(it.ref) }?.appName ?: continue
-            val current = library[appName]?.build
-            if (GameUpdates.epicChanged(app.epic.installedBuild(appName), current)) app.updateFlags.mark(item.key, EpicContent.SOURCE, current!!)
+            // The game, and the DLC downloaded with it.
+            val games = item.plan.files.mapNotNullTo(LinkedHashSet()) { EpicContent.parseRef(it.ref)?.appName }.mapNotNull { library[it] }
+            if (games.any { GameUpdates.epicChanged(app.epic.installedBuild(it.appName), it.build) }) {
+                app.updateFlags.mark(item.key, EpicContent.SOURCE, games.joinToString(",") { it.build })
+            }
         }
     }
 

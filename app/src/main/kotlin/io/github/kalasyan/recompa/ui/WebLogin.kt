@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -55,9 +56,13 @@ fun WebLoginDialog(
     isEnd: (String) -> Boolean,
     onEnd: (String) -> Unit = {},
     onEndPage: ((String) -> Unit)? = null,
+    /** A new number loads the current page again. */
+    reload: Int = 0,
     onDismiss: () -> Unit,
 ) {
     var popup by remember { mutableStateOf<WebView?>(null) }
+    var page by remember { mutableStateOf<WebView?>(null) }
+    LaunchedEffect(reload) { if (reload > 0) page?.reload() }
     fun wipe() {
         CookieManager.getInstance().removeAllCookies(null)
         CookieManager.getInstance().flush()
@@ -140,6 +145,7 @@ fun WebLoginDialog(
                                 setUp()
                                 webChromeClient = chrome
                                 loadUrl(url)
+                                page = this
                             }
                         },
                         modifier = Modifier.fillMaxSize(),

@@ -50,15 +50,19 @@ class StorePlans(private val app: RecompaApplication) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _states = MutableStateFlow<Map<String, State>>(emptyMap())
     val states: StateFlow<Map<String, State>> = _states.asStateFlow()
+    /** The last plan asked for each key: an earlier one that ends later doesn't count. */
+    private val asked = HashMap<String, Any>()
 
     fun key(source: FileSource, port: Port, asset: Asset) = "${source.id}:${port.id}/${asset.id}"
 
     /** Plans [asset] from [source] once ([again] to plan anew: a new build, or after an error). */
     fun request(source: FileSource, port: Port, asset: Asset, again: Boolean = false) {
         val k = key(source, port, asset)
+        val mine = Any()
         synchronized(this) {
             val current = _states.value[k]
             if (!again && (current == State.Planning || current is State.Ready)) return
+            asked[k] = mine
             _states.update { it + (k to State.Planning) }
         }
         scope.launch {
@@ -77,7 +81,7 @@ class StorePlans(private val app: RecompaApplication) {
                     else -> R.string.gog_err_failed
                 })
             }
-            _states.update { it + (k to state) }
+            synchronized(this@StorePlans) { if (asked[k] === mine) _states.update { it + (k to state) } }
         }
     }
 
@@ -93,7 +97,7 @@ class StorePlans(private val app: RecompaApplication) {
             FileSource.EPIC -> app.epicDownloads.plan(port, asset, language).let { p ->
                 Planned(source, p.plan, p.folderName) {
                     app.epicDownloads.keep(p, app.gameDownloads.items.value.values.map { it.plan })
-                    app.epic.recordInstall(p.appName, p.build)
+                    p.builds.forEach { app.epic.recordInstall(it.appName, it.version) }
                 }
             }
             else -> error("not a store")

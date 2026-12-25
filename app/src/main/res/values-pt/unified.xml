@@ -38,4 +38,16 @@
     <string name="sources_connected_as">Conectado como %s</string>
     <string name="asset_instructions">Instruções do port</string>
     <string name="sources_privacy">O Recompa não coleta nenhum dado dos seus logins: você entra diretamente na Steam, na GOG e na Epic Games, e o que você digita vai direto para elas. O Recompa só guarda neste dispositivo, com criptografia, o token que mantém sua conta vinculada para baixar seus arquivos.</string>
+    <string name="files_repair">Verificar e reparar</string>
+    <string name="files_repair_text">O Recompa examina todos os arquivos do jogo e baixa de novo os que faltam ou são diferentes dos da loja. Os que você mudou (mods, configurações) também voltam ao original.</string>
+    <string name="files_checking">Verificando os arquivos do jogo…</string>
+    <string name="files_checking_title">Verificando: %s</string>
+    <string name="files_check_stop">Parar a verificação</string>
+    <string name="files_all_good">Todos os arquivos estão em ordem.</string>
+    <string name="files_check_failed">Não foi possível verificar os arquivos. Confira a conexão e sua conta e tente de novo.</string>
+    <plurals name="files_repaired">
+        <item quantity="one">%d arquivo reparado.</item>
+        <item quantity="many">%d arquivos reparados.</item>
+        <item quantity="other">%d arquivos reparados.</item>
+    </plurals>
 </resources>
