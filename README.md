@@ -27,13 +27,13 @@
 
 ## 📖 About
 
-**Recompa** is an Android launcher for **over 250 native game ports**: recompilations, decompilations and source ports that run without emulation.
+**Recompa** is an Android launcher for **over 1,100 native game ports**: recompilations, decompilations and source ports that run without emulation.
 
 Pick a game, install its port straight from the author's GitHub, set up your copy of the game and play. Recompa is built for controllers and handhelds like the AYN Thor.
 
 ## ✨ Features
 
-- 🎮 **Over 250 ports** from PC, N64, Xbox 360, GameCube, GBA, PSP and more: recompilations, decompilations, source ports and games packaged with an embedded emulator.
+- 🎮 **Over 1,100 ports** from PC, N64, Xbox 360, GameCube, GBA, PSP and more: recompilations, decompilations, source ports and games packaged with an embedded emulator.
 - 🎨 **Six styles:** Classic, Shelves, List, Arcade, Mosaic and Showcase. Each one changes the layout of the library, port pages and Settings, not just the colors (Settings → Style).
 - 🖥 **Second screen:** on dual-screen handhelds like the AYN Thor, the bottom screen shows the port's page, its gallery and the download queue.
 - 🗂 **One page per game:** when a game has several ports, they share one page where you pick which one to install, each with its own ratings.
