@@ -129,6 +129,12 @@ class InstallManager(
     /** Ports whose uninstaller was opened, to tell a cancelled one from a page shown again. */
     private val uninstallLaunched = ConcurrentHashMap<String, Boolean>()
     private val jobs = ConcurrentHashMap<String, Job>()
+
+    /** The system's session and confirmation of each port that waits for the player to accept it. */
+    private val confirmations = ConcurrentHashMap<String, Confirmation>()
+
+    /** Sessions the player cancelled here: their result, which comes later, is not the port's any more. */
+    private val abandoned: MutableSet<Int> = ConcurrentHashMap.newKeySet()
     private val calls = ConcurrentHashMap<String, Call>()
 
     private val _phases = MutableStateFlow<Map<String, InstallPhase>>(emptyMap())
@@ -651,7 +657,35 @@ class InstallManager(
         job.start()
     }
 
-    internal fun onAwaitingUser(portId: String) = setPhase(portId, InstallPhase.AwaitingUser)
+    internal fun onAwaitingUser(portId: String, sessionId: Int, confirm: Intent?) {
+        if (confirm != null) confirmations[portId] = Confirmation(sessionId, confirm)
+        setPhase(portId, InstallPhase.AwaitingUser)
+    }
+
+    /** True when [sessionId] was cancelled with [cancelConfirmation], so its result is ignored. */
+    internal fun isAbandoned(sessionId: Int): Boolean = sessionId in abandoned
+
+    /**
+     * The system's confirmation of [portId] again: some phones close it on a touch outside, or
+     * never show it, and report nothing, so the install would wait for ever.
+     */
+    fun confirmationIntent(portId: String): Intent? = confirmations[portId]?.intent?.let(::Intent)
+
+    /** Gives up on an install that waits for the system's confirmation. */
+    fun cancelConfirmation(portId: String) {
+        if (phaseOf(portId) != InstallPhase.AwaitingUser) return
+        confirmations.remove(portId)?.sessionId?.takeIf { it > 0 }?.let { id ->
+            abandoned += id
+            runCatching { context.packageManager.packageInstaller.abandonSession(id) }
+                .onFailure { Log.w(TAG, "Could not abandon the install session of $portId", it) }
+        }
+        synchronized(pending) { pending.remove(portId) }
+        apkFile(dirOf(portId), portId).delete()
+        pendingReinstalls.remove(portId)?.apkPath?.let { File(it).delete() }
+        DownloadService.cancelConfirm(context, portId)
+        setPhase(portId, InstallPhase.Idle)
+        refresh()
+    }
 
     /**
      * The catalog's emulators by id: once one is installed, its verified APK is also kept in
@@ -663,6 +697,7 @@ class InstallManager(
     @Volatile var onFirstInstall: ((String) -> Unit)? = null
 
     internal fun onInstalled(portId: String) {
+        confirmations.remove(portId)
         val record = synchronized(pending) { pending.remove(portId) }
         val first = record != null && records.get(portId, record.repo) == null
         record?.let { records.put(portId, it) }
@@ -691,6 +726,7 @@ class InstallManager(
     }
 
     internal fun onFailed(portId: String, status: Int, message: String?) {
+        confirmations.remove(portId)
         Log.w(TAG, "Install of $portId failed: status $status, $message")
         synchronized(pending) { pending.remove(portId) }
         apkFile(dirOf(portId), portId).delete()
@@ -989,6 +1025,8 @@ class InstallManager(
     private fun phaseOf(portId: String) = _phases.value[portId] ?: InstallPhase.Idle
 
     private fun setPhase(portId: String, phase: InstallPhase) = _phases.update { it + (portId to phase) }
+
+    private data class Confirmation(val sessionId: Int, val intent: Intent)
 
     private data class InstallRequest(
         val port: Port,

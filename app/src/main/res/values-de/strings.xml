@@ -36,6 +36,7 @@
     <string name="phase_verifying">APK wird geprüft…</string>
     <string name="phase_installing">Wird installiert…</string>
     <string name="phase_awaiting_user">Bestätige die Installation im Systemdialog.</string>
+    <string name="action_confirm_again">Dialog erneut anzeigen</string>
     <string name="needs_permission">Um Ports zu installieren, erlaube Recompa, unbekannte Apps zu installieren.</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="dismiss">Schließen</string>

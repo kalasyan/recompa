@@ -72,7 +72,9 @@ object PortStatusResolver {
         if (installed == null) return PortStatus.NotInstalled
         fun signs(candidate: Fork) = candidate.signerSha256 != null &&
             installed.signerSha256.any { it.equals(candidate.signerSha256, ignoreCase = true) }
-        val owner = if (signs(fork)) fork else forks.firstOrNull(::signs) ?: claimedBy
+        // Two versions by one author can share package and key: the one Recompa installed is there.
+        val claimed = claimedBy?.takeIf { installedTag == null && signs(it) }
+        val owner = claimed ?: if (signs(fork)) fork else forks.firstOrNull(::signs) ?: claimedBy
         if (owner != null && owner.repo != fork.repo) return PortStatus.OtherFork(owner)
         val release = fork.release ?: return PortStatus.UpToDate
         val latest = release.tag

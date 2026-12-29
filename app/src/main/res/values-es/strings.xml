@@ -36,6 +36,7 @@
     <string name="phase_verifying">Comprobando el APK…</string>
     <string name="phase_installing">Instalando…</string>
     <string name="phase_awaiting_user">Confirma la instalación en la ventana del sistema.</string>
+    <string name="action_confirm_again">Volver a mostrar la ventana</string>
     <string name="needs_permission">Para instalar ports, permite a Recompa instalar apps desconocidas.</string>
     <string name="open_settings">Abrir ajustes</string>
     <string name="dismiss">Cerrar</string>

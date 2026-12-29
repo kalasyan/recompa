@@ -79,6 +79,21 @@ fun rememberSecondScreen(): SecondScreen {
     return remember { (context.applicationContext as RecompaApplication).secondScreen }
 }
 
+/** For an install that waits for the system's confirmation: show it again, or give up. */
+@Composable
+internal fun ConfirmationButtons(manager: InstallManager, portId: String) {
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { manager.confirmationIntent(portId)?.let(context::startSafely) },
+            modifier = Modifier.focusRing(),
+        ) { Text(stringResource(R.string.action_confirm_again)) }
+        TextButton(onClick = { manager.cancelConfirmation(portId) }, modifier = Modifier.focusRing()) {
+            Text(stringResource(R.string.cancel))
+        }
+    }
+}
+
 /**
  * Install, update, open and uninstall buttons for [fork], the version of the port the player
  * picked, with progress and errors.
@@ -193,7 +208,10 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
             }
             InstallPhase.Verifying -> Busy(stringResource(R.string.phase_verifying))
             InstallPhase.Installing -> Busy(stringResource(R.string.phase_installing))
-            InstallPhase.AwaitingUser -> Busy(stringResource(R.string.phase_awaiting_user))
+            InstallPhase.AwaitingUser -> {
+                Busy(stringResource(R.string.phase_awaiting_user))
+                ConfirmationButtons(manager, port.id)
+            }
             InstallPhase.NeedsPermission -> {
                 Text(stringResource(R.string.needs_permission))
                 Button(modifier = Modifier.focusRing(), onClick = {
@@ -278,10 +296,20 @@ fun InstallActions(item: PortItem, fork: Fork, manager: InstallManager = remembe
                 PortStatus.UpToDate, PortStatus.UnknownSigner,
                 is PortStatus.SignatureChanged, is PortStatus.PackageChanged -> OpenButton(manager, item, fork, Modifier.weight(1f))
                 // The package is taken by another version: it has to go first.
-                is PortStatus.OtherFork -> OutlinedButton(
-                    onClick = { manager.uninstallIntent(port, status.fork)?.let(context::startSafely) },
-                    modifier = Modifier.weight(1f).focusRing(),
-                ) { Text(stringResource(R.string.action_uninstall_other, forkLabel(status.fork))) }
+                is PortStatus.OtherFork -> {
+                    // Signed with the same key, Android installs it over the other one and keeps its data.
+                    if (fork.signerSha256 != null && fork.signerSha256.equals(status.fork.signerSha256, ignoreCase = true)) {
+                        Button(
+                            onClick = { manager.install(port, fork) },
+                            enabled = canInstall,
+                            modifier = Modifier.weight(1f).focusRing(),
+                        ) { Text(stringResource(R.string.action_install)) }
+                    }
+                    OutlinedButton(
+                        onClick = { manager.uninstallIntent(port, status.fork)?.let(context::startSafely) },
+                        modifier = Modifier.weight(1f).focusRing(),
+                    ) { Text(stringResource(R.string.action_uninstall_other, forkLabel(status.fork))) }
+                }
             }
         }
         // What the update brings: the notes of every release after the installed one.

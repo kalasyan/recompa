@@ -76,8 +76,12 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.update_available, available.version), style = MaterialTheme.typography.titleSmall)
             when (phase) {
-                is InstallPhase.Downloading, InstallPhase.Verifying, InstallPhase.Installing, InstallPhase.AwaitingUser ->
+                is InstallPhase.Downloading, InstallPhase.Verifying, InstallPhase.Installing ->
                     LinearProgressIndicator(Modifier.fillMaxWidth())
+                InstallPhase.AwaitingUser -> {
+                    Text(stringResource(R.string.phase_awaiting_user))
+                    ConfirmationButtons(manager, AppUpdater.UPDATE_ID)
+                }
                 is InstallPhase.Paused -> Text(stringResource(R.string.phase_paused))
                 InstallPhase.NeedsPermission -> Text(stringResource(R.string.needs_permission))
                 is InstallPhase.Failed -> {

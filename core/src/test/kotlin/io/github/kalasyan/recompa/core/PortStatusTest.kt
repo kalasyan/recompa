@@ -98,6 +98,19 @@ class PortStatusTest {
     }
 
     @Test
+    fun twoVersionsWithTheSamePackageAndKeyDoNotOfferEachOthersReleases() {
+        // Spirit Tracks: the author's old and new repositories sign the same package.
+        val old = fork("author/old", "aa", tag = "v0.5.7")
+        val new = fork("author/new", "aa", tag = "st-v0.6.3")
+        val forks = listOf(old, new)
+        assertEquals(PortStatus.UpToDate, PortStatusResolver.resolve(new, forks, installed("aa"), "st-v0.6.3"))
+        assertEquals(PortStatus.OtherFork(new),
+            PortStatusResolver.resolve(old, forks, installed("aa"), null, claimedBy = new))
+        // With no record of either, both still match what is installed.
+        assertEquals(PortStatus.UpdateAvailable("v0.5.7"), PortStatusResolver.resolve(old, forks, installed("aa"), null))
+    }
+
+    @Test
     fun anOldSigningLineNeedsAnUninstall() {
         val changed = changedFork()
         val status = PortStatusResolver.resolve(changed, listOf(changed), installed("aa"), null)

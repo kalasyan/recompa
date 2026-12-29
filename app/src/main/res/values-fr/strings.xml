@@ -36,6 +36,7 @@
     <string name="phase_verifying">Vérification de l\'APK…</string>
     <string name="phase_installing">Installation…</string>
     <string name="phase_awaiting_user">Confirmez l\'installation dans la fenêtre du système.</string>
+    <string name="action_confirm_again">Afficher à nouveau la fenêtre</string>
     <string name="needs_permission">Pour installer des ports, autorisez Recompa à installer des applications inconnues.</string>
     <string name="open_settings">Ouvrir les paramètres</string>
     <string name="dismiss">Fermer</string>

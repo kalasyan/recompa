@@ -14,6 +14,8 @@ class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val portId = intent.getStringExtra(EXTRA_PORT_ID) ?: return
         val manager = (context.applicationContext as RecompaApplication).installManager
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (manager.isAbandoned(sessionId)) return
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
@@ -22,7 +24,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                     context.startActivity(confirm)
                     DownloadService.notifyConfirm(context, portId, manager.label(portId), confirm)
                 }
-                manager.onAwaitingUser(portId)
+                manager.onAwaitingUser(portId, sessionId, confirm)
             }
             PackageInstaller.STATUS_SUCCESS -> manager.onInstalled(portId)
             else -> manager.onFailed(portId, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
