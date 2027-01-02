@@ -34,7 +34,7 @@ sealed interface RommMatch {
     data class NotFound(val term: String, val platformName: String) : RommMatch
     data class Error(val result: RommResult<Nothing>) : RommMatch
 
-    /** Not something RomM has (romm: false, or set up by hand). */
+    /** Not something RomM has (romm: false). */
     data object NotApplicable : RommMatch
 }
 
@@ -60,7 +60,8 @@ object RommMatcher {
         val term: String? = null,
     )
 
-    fun canUse(asset: Asset): Boolean = asset.romm != false && !asset.manual
+    /** A file set up by hand counts too: RomM brings it and the player takes it on to the port. */
+    fun canUse(asset: Asset): Boolean = asset.romm
 
     fun match(input: Input, lookup: RommLookup): RommMatch {
         val asset = input.asset

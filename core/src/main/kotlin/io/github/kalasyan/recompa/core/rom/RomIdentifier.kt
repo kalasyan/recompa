@@ -63,6 +63,41 @@ object RomIdentifier {
         return identifySource(asset, source, originalName, workDir)
     }
 
+    /**
+     * A [file] brought for an asset the player sets up by hand: the port itself reads it, so it is
+     * kept as it came, under its own name. Only a .zip around a single file is taken off; one with
+     * several (a disc's .cue and .bin, a whole folder) stays whole. Never a wrong version: the
+     * catalog's hashes, if any, can only confirm it.
+     */
+    fun keepFile(asset: Asset, file: File, originalName: String, workDir: File): RomMatch {
+        workDir.mkdirs()
+        val output = File(workDir, "${asset.id}.prepared")
+        val source = File(workDir, "${asset.id}.source")
+        moveTo(file, source)
+        try {
+            var current = source
+            var name = originalName.substringAfterLast('/')
+            if (header(source).startsWith(ZIP_MAGICS[0]) && hasSingleFile(source)) {
+                val extracted = File(workDir, "${asset.id}.unzipped")
+                extractLargestEntry(source, extracted)?.let { name = it; current = extracted }
+            }
+            val sha1 = sha1Hex(current)
+            val match = asset.accepted.firstOrNull { it.sha1.equals(sha1, ignoreCase = true) }
+            val kept = moveTo(current, output)
+            return if (match != null) RomMatch.Accepted(match, kept, name, null) else RomMatch.Unverifiable(sha1, kept, name)
+        } finally {
+            workDir.listFiles()?.filter { it.name.startsWith("${asset.id}.") && it != output }?.forEach { it.delete() }
+        }
+    }
+
+    private fun hasSingleFile(zip: File): Boolean = try {
+        ZipFile(zip).use { archive ->
+            archive.entries().asSequence().filter { !it.isDirectory && !it.name.substringAfterLast('/').startsWith(".") }.take(2).count() == 1
+        }
+    } catch (e: java.util.zip.ZipException) {
+        false   // a file that only looks like a .zip
+    }
+
     private fun identifySource(asset: Asset, source: File, originalName: String, workDir: File): RomMatch {
         val output = File(workDir, "${asset.id}.prepared")
         try {

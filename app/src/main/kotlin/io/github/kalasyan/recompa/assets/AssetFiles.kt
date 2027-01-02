@@ -36,9 +36,10 @@ class AssetFiles(
         input.use { RomIdentifier.identify(asset, it, displayName(source) ?: asset.id, workDir(port)) }
     }
 
-    /** Prepares a file already in [workDir] (a RomM download): moved, never copied. */
+    /** Prepares a file already in [workDir] (a RomM download): moved, never copied. One set up by hand is kept as it came. */
     suspend fun prepareFile(port: Port, asset: Asset, file: File, name: String): RomMatch = withContext(Dispatchers.IO) {
-        RomIdentifier.identifyFile(asset, file, name, workDir(port))
+        if (asset.manual) RomIdentifier.keepFile(asset, file, name, workDir(port))
+        else RomIdentifier.identifyFile(asset, file, name, workDir(port))
     }
 
     /** Writes [file] to a document the user created with the system file picker. */

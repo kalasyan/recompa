@@ -62,7 +62,7 @@ private sealed interface RommStep {
     data class Failed(val why: RommResult<Nothing>) : RommStep
 }
 
-/** Whether "Bring from RomM" fits [asset]: something RomM has, not set up by hand. */
+/** Whether "Bring from RomM" fits [asset]: something RomM has. */
 fun rommFits(asset: Asset): Boolean = RommMatcher.canUse(asset)
 
 /** Whether [port]'s game is surely on the player's RomM (found by hash, or chosen). */
@@ -99,11 +99,14 @@ fun RommTake(port: Port, asset: Asset, workDir: File, onFile: (File, String) -> 
     var showingSettings by remember { mutableStateOf(false) }
     val slugs = LocalPlatformRomm.current[port.originalPlatform].orEmpty()
     val platformName = platformName(port.originalPlatform)
+    val allPlatforms = stringResource(R.string.romm_all_platforms)
 
-    fun search(term: String? = null) {
+    // [everywhere]: on all the server's platforms, for a port that takes another console's copy too.
+    fun search(term: String? = null, everywhere: Boolean = false) {
         step = RommStep.Searching
         scope.launch {
-            step = when (val m = app.rommSource.match(port, asset, slugs, platformName, term = term)) {
+            step = when (val m = app.rommSource.match(port, asset, if (everywhere) emptyList() else slugs,
+                if (everywhere) allPlatforms else platformName, term = term)) {
                 is RommMatch.Exact -> {
                     app.sourceMatches.markRomm(port.id, true)
                     RommStep.Found(m.pick)
@@ -187,7 +190,7 @@ fun RommTake(port: Port, asset: Asset, workDir: File, onFile: (File, String) -> 
             }
             is RommStep.Candidates -> {
                 Text(stringResource(R.string.romm_candidates), style = MaterialTheme.typography.bodySmall)
-                s.picks.forEach { pick -> Candidate(pick) { fetch(pick, exact = false) } }
+                s.picks.forEach { pick -> Candidate(pick, otherPlatform(pick, slugs)) { fetch(pick, exact = false) } }
             }
             is RommStep.NotFound -> Text(stringResource(R.string.romm_not_found, s.term, s.platform), style = MaterialTheme.typography.bodySmall)
             is RommStep.NoPlatform -> Text(stringResource(R.string.romm_no_platform, s.platform), style = MaterialTheme.typography.bodySmall)
@@ -212,6 +215,12 @@ fun RommTake(port: Port, asset: Asset, workDir: File, onFile: (File, String) -> 
             } else if (step == RommStep.Idle || step is RommStep.Failed) {
                 OutlinedButton(onClick = { search() }, modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_bring_from)) }
             }
+            val missed = step
+            if (slugs.isNotEmpty() && (missed is RommStep.NoPlatform || missed is RommStep.NotFound && missed.platform != allPlatforms)) {
+                OutlinedButton(onClick = { search((missed as? RommStep.NotFound)?.term, everywhere = true) }, modifier = Modifier.focusRing()) {
+                    Text(stringResource(R.string.romm_search_everywhere))
+                }
+            }
             if (step is RommStep.NotFound || step is RommStep.Candidates) {
                 TextButton(onClick = { otherName = (step as? RommStep.NotFound)?.term ?: (step as? RommStep.Candidates)?.term ?: port.game },
                     modifier = Modifier.focusRing()) { Text(stringResource(R.string.romm_other_name)) }
@@ -233,9 +242,17 @@ private fun FailureText(why: RommResult<Nothing>, openSettings: () -> Unit) {
     }
 }
 
-/** One game of the player's RomM to choose: cover, name, regions, revision and size. */
+/** The name of [pick]'s platform when it isn't one of the port's ([slugs]). */
 @Composable
-private fun Candidate(pick: RommPick, onPick: () -> Unit) {
+private fun otherPlatform(pick: RommPick, slugs: List<String>): String? {
+    val slug = pick.rom.platformSlug?.takeIf { s -> slugs.isNotEmpty() && slugs.none { it.equals(s, ignoreCase = true) } } ?: return null
+    val id = LocalPlatformRomm.current.entries.firstOrNull { (_, names) -> names.any { it.equals(slug, ignoreCase = true) } }?.key
+    return if (id != null) platformName(id) else slug
+}
+
+/** One game of the player's RomM to choose: cover, name, [platform] (when it isn't the port's), regions, revision and size. */
+@Composable
+private fun Candidate(pick: RommPick, platform: String?, onPick: () -> Unit) {
     val context = LocalContext.current
     val app = remember(context) { context.applicationContext as RecompaApplication }
     val connection by app.romm.connection.collectAsStateWithLifecycle()
@@ -263,7 +280,7 @@ private fun Candidate(pick: RommPick, onPick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(pick.rom.title, style = MaterialTheme.typography.bodyMedium)
             Text(
-                listOfNotNull(pick.rom.regions.joinToString().ifEmpty { null }, pick.rom.revision?.ifEmpty { null },
+                listOfNotNull(platform, pick.rom.regions.joinToString().ifEmpty { null }, pick.rom.revision?.ifEmpty { null },
                     pick.file?.fileName, sizeText(context, pick.sizeBytes)).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

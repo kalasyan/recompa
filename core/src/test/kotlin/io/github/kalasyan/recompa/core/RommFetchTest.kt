@@ -126,7 +126,6 @@ class RommFetchTest {
         assertEquals(RommMatch.NotFound("Super Game", "Nintendo 64"), RommMatcher.match(input(), Fake()))
         assertEquals(RommMatch.Error(RommResult.Unauthorized), RommMatcher.match(input(), Fake(fail = RommResult.Unauthorized)))
         assertEquals(RommMatch.NotApplicable, RommMatcher.match(input(asset.copy(romm = false)), Fake()))
-        assertEquals(RommMatch.NotApplicable, RommMatcher.match(input(asset.copy(manual = true)), Fake()))
         // After an install: only the hashes, never a search.
         val quiet = Fake()
         assertIs<RommMatch.NotFound>(RommMatcher.match(input(hashOnly = true), quiet))
@@ -136,6 +135,41 @@ class RommFetchTest {
         val counted = Fake()
         RommMatcher.match(input(many), counted)
         assertEquals(RommMatcher.MAX_HASH_CALLS, counted.hashCalls.size)
+    }
+
+    @Test
+    fun aFileSetUpByHandIsSearchedTooAndOnEveryPlatformWhenAsked() {
+        // Vexx: a GameCube port that also takes the PS2 disc, with no hashes in the catalog.
+        val disc = Asset(id = "disc", label = "Disc", manual = true, delivery = Delivery(DeliveryMode.IN_APP_PICKER))
+        val ngc = Fake(search = { listOf(rom(30, "ngc", emptyList(), name = "Vexx")) }, platforms = listOf(RommPlatform(3, "ngc")))
+        assertIs<RommMatch.Candidates>(RommMatcher.match(input(disc, listOf("ngc")), ngc))
+        val ps2 = Fake(search = { listOf(rom(31, "ps2", emptyList(), name = "Vexx")) }, platforms = listOf(RommPlatform(4, "ps2")))
+        assertIs<RommMatch.NoPlatform>(RommMatcher.match(input(disc, listOf("ngc")), ps2))
+        val found = RommMatcher.match(input(disc, emptyList()), ps2)
+        assertIs<RommMatch.Candidates>(found)
+        assertEquals("ps2", found.picks.single().rom.platformSlug)
+    }
+
+    private fun zip(name: String, vararg entries: String) = File(tmp, name).apply {
+        java.util.zip.ZipOutputStream(outputStream()).use { z ->
+            entries.forEach { z.putNextEntry(java.util.zip.ZipEntry(it)); z.write(it.toByteArray()); z.closeEntry() }
+        }
+    }
+
+    @Test
+    fun aFileSetUpByHandIsKeptAsItCame() {
+        val disc = Asset(id = "disc", label = "Disc", accepted = listOf(AcceptedFile(sha)), manual = true, delivery = Delivery(DeliveryMode.IN_APP_PICKER))
+        val work = File(tmp, "w")
+        // Another hash than the catalog's is no wrong version here.
+        val plain = RomIdentifier.keepFile(disc, File(tmp, "x").apply { writeText("rvz") }, "Vexx (Europe).rvz", work)
+        assertIs<RomMatch.Unverifiable>(plain)
+        assertEquals("Vexx (Europe).rvz", plain.fileName)
+        val one = RomIdentifier.keepFile(disc, zip("one.zip", "Vexx.iso"), "Vexx.zip", work) as RomMatch.Unverifiable
+        assertEquals("Vexx.iso", one.fileName)
+        assertEquals("Vexx.iso", one.file.readText())
+        val two = RomIdentifier.keepFile(disc, zip("two.zip", "Vexx.cue", "Vexx.bin"), "Vexx.zip", work) as RomMatch.Unverifiable
+        assertEquals("Vexx.zip", two.fileName)
+        assertEquals(listOf("disc.prepared"), work.list()!!.toList())
     }
 
     private val tmp = Files.createTempDirectory("romm").toFile()

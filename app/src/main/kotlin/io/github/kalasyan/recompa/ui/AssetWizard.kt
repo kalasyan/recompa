@@ -182,7 +182,7 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 return@Column
             }
 
-            if (!asset.manual) when (val current = step) {
+            when (val current = step) {
                 AssetStep.Idle -> Unit
                 AssetStep.Working -> {
                     Text(stringResource(R.string.asset_working))
@@ -191,6 +191,8 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 is AssetStep.Ready -> ReadyBox {
                     if (current.verified) {
                         Text(stringResource(R.string.asset_verified, current.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
+                    } else if (asset.manual) {
+                        Text(stringResource(R.string.asset_brought, current.fileName), color = OkGreen, style = MaterialTheme.typography.titleSmall)
                     } else {
                         Text(stringResource(R.string.asset_unverifiable, current.fileName), style = MaterialTheme.typography.titleSmall)
                         current.sha1?.let { Sha1(it) }
@@ -267,10 +269,11 @@ private fun AssetCard(port: Port, asset: Asset, files: AssetFiles) {
                 }
             }
 
-            // The port's own steps: open when nothing here can do it for the player.
+            // The port's own steps: open when nothing here can do it for the player, or when what's left is theirs to do.
             val instructions = instructionsText(asset)
             val sourceCanDoIt = card.shown.isNotEmpty() || stored != null
-            var instructionsOpen by remember(key, ready == null && !sourceCanDoIt) { mutableStateOf(ready == null && !sourceCanDoIt) }
+            val stepsFirst = if (ready == null) !sourceCanDoIt else asset.manual
+            var instructionsOpen by remember(key, stepsFirst) { mutableStateOf(stepsFirst) }
             // The quieter ways, in one row: search a source that isn't known to have it, pick by hand, the steps.
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

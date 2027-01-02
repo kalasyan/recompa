@@ -38,4 +38,7 @@
     <string name="sources_connected_as">Conectado como %s</string>
     <string name="asset_instructions">Instrucciones del port</string>
     <string name="sources_privacy">Recompa no recopila ningún dato de tus inicios de sesión: inicias sesión directamente con Steam y GOG, y lo que escribes va directo a ellos. Recompa solo guarda en este dispositivo, cifrado, el token que mantiene tu cuenta vinculada para poder descargar tus archivos.</string>
+    <string name="asset_brought">%1$s ya está aquí. Llévalo al port con los pasos de abajo.</string>
+    <string name="romm_search_everywhere">Buscar en todas las plataformas</string>
+    <string name="romm_all_platforms">todas las plataformas</string>
 </resources>

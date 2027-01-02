@@ -38,4 +38,7 @@
     <string name="sources_connected_as">Connecté en tant que %s</string>
     <string name="asset_instructions">Instructions du port</string>
     <string name="sources_privacy">Recompa ne collecte rien sur vos connexions : vous vous connectez directement auprès de Steam et GOG, et ce que vous saisissez leur est envoyé directement. Recompa garde seulement sur cet appareil, chiffré, le jeton qui maintient votre compte lié pour télécharger vos fichiers.</string>
+    <string name="asset_brought">%1$s est là. Passez-le au port avec les étapes ci-dessous.</string>
+    <string name="romm_search_everywhere">Chercher sur toutes les plateformes</string>
+    <string name="romm_all_platforms">toutes les plateformes</string>
 </resources>
