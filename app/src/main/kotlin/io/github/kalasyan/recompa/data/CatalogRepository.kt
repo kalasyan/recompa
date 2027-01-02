@@ -29,38 +29,41 @@ sealed interface CatalogRefreshResult {
 
 /**
  * Downloads `index.json` and keeps the last good copy in [cacheFile], so the
- * catalog still opens without a connection. The servers in [catalogUrls] are
- * tried in order, and the last good copy is used when none answers.
+ * catalog still opens without a connection. Its ETag is kept beside it, so a
+ * catalog that did not change is not downloaded again. The servers in
+ * [catalogUrls] are tried in order, and the last good copy is used when none answers.
  */
 class CatalogRepository(
     private val catalogUrls: List<String>,
     private val cacheFile: File,
     private val client: OkHttpClient = Http.client,
 ) {
+    private val etagFile = File(cacheFile.path + ".etag")
+
+    /** The current catalog: the copy on disk when a server says it has not changed, else a new download. */
     suspend fun load(): LoadedCatalog = withContext(Dispatchers.IO) {
         try {
-            val fetched = downloadAny(ifNoneMatch = null) as Fetch.Body
-            val index = CatalogParser.parse(fetched.body)
-            save(fetched.body)
-            LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag)
+            when (val fetched = downloadAny(savedEtag())) {
+                is Fetch.Body -> keep(fetched)
+                // A copy that can no longer be read is downloaded again.
+                Fetch.NotModified -> readCache()?.copy(source = CatalogSource.NETWORK)
+                    ?: keep(downloadAny(ifNoneMatch = null) as Fetch.Body)
+            }
         } catch (e: IOException) {
             readCache() ?: throw e
         }
     }
 
     /**
-     * Asks for the catalog again with [ifNoneMatch] (the ETag of the last good download).
-     * A 304 means the copy on disk is still current; a 200 is parsed and replaces it.
+     * Asks for the catalog again with [ifNoneMatch], the ETag of the catalog the caller is showing
+     * (the copy on disk may be newer: the background check replaces it too). A 304 means the
+     * caller's is still current; a 200 is parsed and replaces the copy on disk.
      */
     suspend fun refresh(ifNoneMatch: String?): CatalogRefreshResult = withContext(Dispatchers.IO) {
         try {
             when (val fetched = downloadAny(ifNoneMatch)) {
                 Fetch.NotModified -> CatalogRefreshResult.NotModified
-                is Fetch.Body -> {
-                    val index = CatalogParser.parse(fetched.body)
-                    save(fetched.body)
-                    CatalogRefreshResult.Updated(LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag))
-                }
+                is Fetch.Body -> CatalogRefreshResult.Updated(keep(fetched))
             }
         } catch (e: CancellationException) {
             throw e
@@ -69,9 +72,33 @@ class CatalogRepository(
         }
     }
 
-    private fun save(text: String) {
+    /** Parses a download and, only if it is a catalog, makes it the copy on disk. */
+    private fun keep(fetched: Fetch.Body): LoadedCatalog {
+        val index = CatalogParser.parse(fetched.body)
+        save(fetched)
+        return LoadedCatalog(index, CatalogSource.NETWORK, fetched.etag)
+    }
+
+    /**
+     * The old ETag goes first and the new one is written last: whatever fails in between, no ETag
+     * is left beside a catalog it does not describe, and the next check downloads it in full.
+     */
+    private fun save(fetched: Fetch.Body) = synchronized(DISK) {
         cacheFile.parentFile?.mkdirs()
-        cacheFile.writeText(text)
+        val part = File(cacheFile.path + ".part")
+        try {
+            part.writeText(fetched.body)
+            if (etagFile.exists() && !etagFile.delete()) throw IOException("Can't replace $etagFile")
+            if (!part.renameTo(cacheFile)) throw IOException("Can't replace $cacheFile")
+        } finally {
+            part.delete()
+        }
+        if (fetched.etag != null) etagFile.writeText(fetched.etag)
+    }
+
+    private fun savedEtag(): String? = synchronized(DISK) {
+        if (!cacheFile.exists() || !etagFile.exists()) return null
+        runCatching { etagFile.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
     private fun downloadAny(ifNoneMatch: String?): Fetch {
@@ -100,13 +127,20 @@ class CatalogRepository(
     }
 
     private fun readCache(): LoadedCatalog? {
-        if (!cacheFile.exists()) return null
-        return runCatching { LoadedCatalog(CatalogParser.parse(cacheFile.readText()), CatalogSource.CACHE) }
-            .getOrNull()
+        val (text, etag) = synchronized(DISK) {
+            if (!cacheFile.exists()) return null
+            (runCatching { cacheFile.readText() }.getOrNull() ?: return null) to savedEtag()
+        }
+        return runCatching { LoadedCatalog(CatalogParser.parse(text), CatalogSource.CACHE, etag) }.getOrNull()
     }
 
     private sealed interface Fetch {
         data object NotModified : Fetch
         data class Body(val body: String, val etag: String?) : Fetch
+    }
+
+    private companion object {
+        /** The app and the background check have their own repository over the same files. */
+        val DISK = Any()
     }
 }

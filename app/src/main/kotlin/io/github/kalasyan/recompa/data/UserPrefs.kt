@@ -140,11 +140,6 @@ class UserPrefs(private val context: Context) {
         prefs.edit().putLong(LAST_CATALOG_CHECK, now).apply()
     }
 
-    /** The ETag of the last catalog downloaded, to ask for it conditionally. */
-    var catalogEtag: String?
-        get() = prefs.getString(CATALOG_ETAG, null)
-        set(value) = prefs.edit().putString(CATALOG_ETAG, value).apply()
-
     /** When the version ping last succeeded, and when it was last attempted, in UTC. */
     fun lastVersionPingSuccess(): LocalDate? = prefs.getString(VERSION_PING_SUCCESS, null)?.let(LocalDate::parse)
 
@@ -257,7 +252,6 @@ class UserPrefs(private val context: Context) {
         const val VERSION_STATS = "version_stats"
         const val SIG_NOTIFIED = "signature_notified"
         const val LAST_CATALOG_CHECK = "last_catalog_check"
-        const val CATALOG_ETAG = "catalog_etag"
         const val VERSION_PING_SUCCESS = "version_ping_success"
         const val VERSION_PING_ATTEMPT = "version_ping_attempt"
         const val GAMENATIVE_TREE = "source_gamenative_tree"

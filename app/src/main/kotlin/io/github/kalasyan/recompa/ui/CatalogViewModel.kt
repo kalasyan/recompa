@@ -135,7 +135,6 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
                 val catalog = repository.load().also { loaded = it }
                 NewPortsNotifier.seen(getApplication(), catalog.index.ports)
                 if (catalog.source == CatalogSource.NETWORK) {
-                    prefs.catalogEtag = catalog.etag
                     prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
                 }
                 ready(catalog).also {
@@ -167,15 +166,21 @@ class CatalogViewModel(application: Application) : AndroidViewModel(application)
         prefs.recordCatalogCheck(now)
         refreshSections()
         loadJob = viewModelScope.launch {
-            when (val result = repository.refresh(prefs.catalogEtag)) {
-                CatalogRefreshResult.NotModified -> Log.i(TAG, "Catalog check: 304, unchanged")
+            when (val result = repository.refresh(loaded?.etag)) {
+                CatalogRefreshResult.NotModified -> {
+                    Log.i(TAG, "Catalog check: 304, unchanged")
+                    // Opened without a connection: the copy shown is now known to be current.
+                    loaded?.takeIf { it.source == CatalogSource.CACHE }?.let {
+                        loaded = it.copy(source = CatalogSource.NETWORK)
+                        republish()
+                    }
+                }
                 CatalogRefreshResult.Failed -> Log.w(TAG, "Catalog check failed")
                 is CatalogRefreshResult.Updated -> {
                     val catalog = result.catalog
                     Log.i(TAG, "Catalog check: 200, ${catalog.index.ports.size} ports")
                     loaded = catalog
                     NewPortsNotifier.seen(getApplication(), catalog.index.ports)
-                    prefs.catalogEtag = catalog.etag
                     prefs.saveServers(catalog.index.servers, catalog.index.feedbackUrl)
                     _state.value = ready(catalog)
                     followMerges()
